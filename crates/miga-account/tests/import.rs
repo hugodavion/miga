@@ -177,5 +177,8 @@ fn leyline_extras_are_read() {
     assert_eq!(e.welkin_days, Some(33));
     assert_eq!(e.expeditions[0].character, "Bennett");
     assert_eq!(e.saved_teams.len(), 1, "empty teams are dropped");
-    assert_eq!(e.saved_teams[0].characters, vec!["Bennett", "Xiangling", "TravelerAnemo"]);
+    assert_eq!(
+        e.saved_teams[0].characters,
+        vec!["Bennett", "Xiangling", "TravelerAnemo"]
+    );
 }

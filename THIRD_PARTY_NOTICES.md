@@ -8,5 +8,9 @@ file's `meta.source`), used under the MIT License:
 > MIT License — Copyright (c) 2020-present, frzyc
 > (full text: https://github.com/frzyc/genshin-optimizer/blob/master/LICENSE)
 
+`gamedata/kits.json`, `gamedata/manual/reaction_level_multipliers.json` and the reaction
+formulas in `crates/miga-engine` are derived from the same project (MIT), by static reading of
+its source files at the pinned commit.
+
 The underlying game values, names and texts are the property of HoYoverse. M.I.G.A. is an
 unofficial fan project, not affiliated with HoYoverse, and ships no game images or assets.

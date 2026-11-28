@@ -20,6 +20,9 @@ struct ImportView {
     /// Final stats (out of combat) per character key.
     stats: BTreeMap<String, miga_engine::stats::FinalStats>,
     quality: BTreeMap<String, BuildQuality>,
+    /// Damage of every resolvable hit, per character (default enemy).
+    damage: BTreeMap<String, Vec<miga_engine::damage::HitDamage>>,
+    enemy: miga_engine::damage::Enemy,
     actions: Vec<RankedAction>,
     extras: Extras,
     /// Localized names of every character, weapon and set key (for action texts).
@@ -53,21 +56,34 @@ fn import_good(json: String, lang: String) -> Result<ImportView, String> {
                 .map(|(k, v)| (k.clone(), v.names.get(lang).to_string())),
         )
         .collect();
+    let enemy = miga_engine::damage::Enemy::default();
+    let stats: BTreeMap<String, miga_engine::stats::FinalStats> = known
+        .clone()
+        .map(|c| {
+            let w = a.weapon_of(&c.key).map(|(_, w)| w);
+            let arts: Vec<_> = a.artifacts_of(&c.key).map(|(_, x)| x).collect();
+            (
+                c.key.clone(),
+                miga_engine::stats::final_stats(gd, c, w, &arts),
+            )
+        })
+        .collect();
     Ok(ImportView {
         source: a.source.clone(),
         summary: summary(a),
         audit: miga_audit::audit(a, gd, lang),
-        stats: known
-            .clone()
-            .map(|c| {
-                let w = a.weapon_of(&c.key).map(|(_, w)| w);
-                let arts: Vec<_> = a.artifacts_of(&c.key).map(|(_, x)| x).collect();
-                (
-                    c.key.clone(),
-                    miga_engine::stats::final_stats(gd, c, w, &arts),
-                )
+        damage: stats
+            .iter()
+            .filter_map(|(k, s)| {
+                let c = a.character(k)?;
+                Some((
+                    k.clone(),
+                    miga_engine::damage::character_hits(gd, c, s, enemy),
+                ))
             })
             .collect(),
+        enemy,
+        stats,
         quality: known
             .map(|c| (c.key.clone(), build_quality(a, &c.key)))
             .collect(),

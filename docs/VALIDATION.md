@@ -17,9 +17,11 @@ Plan détaillé : `ENGINE_DESIGN.md` §8.
 | Stats finales (couche 1) | Build calculé à la main (arme, passif R1, 2 artefacts, bonus 2 pièces) | Calcul manuel | ✅ exact |
 | Bonus de set 2 pièces | 65 entrées, chaque valeur retrouvée dans le texte du jeu | Textes localisés | ✅ |
 | Réactions classiques | Multiplicateur de niveau 80/90, bonus de maîtrise, Surcharge, Hyperfloraison, Intensification, RÉS, DÉF | Genshin Optimizer (MIT) + valeurs publiées | ✅ |
+| Kits de base (couche 3) | 1 893 coups sur 129 personnages ; toutes les références de lignes valides ; multiplicateurs de Bennett niv. 1 (44,55 % / 137,6 % / 232,8 %) | Valeurs affichées en jeu | ✅ |
+| Dégâts d’un coup | Compétence de Bennett recalculée à la main (ATQ, DÉF niv. 90 vs 100, RÉS 10 %, CRIT) ; bonus C3/C5 | Calcul manuel | ✅ |
 | Réactions Lunaires / Stellar | — | Aucune source primaire | ⛔ non vérifié : aucun chiffre affiché |
 
-À faire : comparer les stats finales de quelques personnages du compte réel à l'écran du jeu (demande à l'utilisateur).
+À faire : comparer des dégâts réels en jeu (écran de dégâts sur un mannequin) pour 2–3 coups, et les stats finales de quelques personnages du compte réel à l'écran du jeu (demande à l'utilisateur).
 
 ## Écarts connus
 _Aucun._

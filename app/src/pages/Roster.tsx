@@ -3,6 +3,7 @@ import { api, type CharacterDetail, type CharacterSummary, type Element, type Im
 import { fmtStat, tr, type Lang, type Strings } from "../i18n";
 import { RichText } from "../RichText";
 import { StatSheet } from "../StatSheet";
+import { DamageList } from "../DamageList";
 import { Dot, Stars } from "../ui";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
@@ -118,6 +119,7 @@ function Drawer({ t, lang, view, k, onClose }: { t: Strings; lang: Lang; view: I
           {row.activeBonuses.length > 0 && (
             <p className="small">{row.activeBonuses.map(([s, n]) => `${s} (${n})`).join(" + ")}</p>
           )}
+          {view?.damage[k] && <DamageList t={t} hits={view.damage[k]} enemy={view.enemy} />}
           {view?.stats[k] && <StatSheet t={t} s={view.stats[k]} />}
         </div>
       )}

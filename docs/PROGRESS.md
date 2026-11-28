@@ -51,16 +51,22 @@ _Dernière mise à jour : 2026-11-28_
 - Lecture des extensions Leyline (`miga-account::extras`), alias `Traveler` résolu dans les équipes et expéditions.
 - 36 tests verts. Vérifié à l’écran sur le compte réel.
 
+## Fait (suite 5, 2026-11-28) — moteur couche 3
+- `tools/extract-kits.mjs` : extraction statique des kits (coups, ligne de multiplicateur, stat de scaling, type d’attaque, élément, bonus C3/C5) → `gamedata/kits.json` : 1 893 coups, 192 non couverts (formules spéciales, listés).
+- `miga-engine::damage` : dégâts moyens / CRIT / sans CRIT de chaque coup avec les stats finales et les niveaux d’aptitude (+3 de constellation), contre un ennemi configurable.
+- Interface : section « Dégâts par coup » dans le panneau de chaque personnage, hypothèses affichées.
+- 41 tests verts.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
 - L’import via l’interface n’a pas encore été essayé à la main par l’utilisateur.
 
 ## Prochaines étapes
-1. Simulateur de vœux (M2) : probabilités, budget, pity ; puis historique automatique.
-2. Couche 3 du moteur : dégâts par coup, puis comparaisons d’armes/sets par personnage (« que changer »), pour alimenter « À faire » avec des gains chiffrés.
-3. Priorités de farm (domaines, boss, talents) à partir de l’inventaire de matériaux.
-4. Comparer 2–3 fiches de stats finales avec l’écran du jeu (utilisateur).
+1. Couche 4 : buffs (passifs, constellations, 4 pièces, armes, soutiens) déclarés par personnage, en commençant par les équipes enregistrées de l’utilisateur.
+2. Comparateur « et si » simple : changer d’arme / de set et voir l’écart de dégâts sur un coup ou une liste de coups.
+3. Réactions appliquées aux coups (vaporisation, fonte, additives).
+4. Simulateur de vœux (M2).
 
 ## Plus tard
 - M2 vœux (dont historique automatique), M3 moteur, M4 équipes et « et si », M5 capture (processus élevé séparé).

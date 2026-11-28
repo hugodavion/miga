@@ -179,8 +179,15 @@ pub fn normalize(file: GoodFile) -> Result<ImportReport, ImportError> {
                 *k = t.clone();
             }
         };
-        extras.saved_teams.iter_mut().flat_map(|x| x.characters.iter_mut()).for_each(fix);
-        extras.expeditions.iter_mut().for_each(|x| fix(&mut x.character));
+        extras
+            .saved_teams
+            .iter_mut()
+            .flat_map(|x| x.characters.iter_mut())
+            .for_each(fix);
+        extras
+            .expeditions
+            .iter_mut()
+            .for_each(|x| fix(&mut x.character));
     }
 
     Ok(ImportReport {

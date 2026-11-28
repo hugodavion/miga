@@ -58,6 +58,12 @@ export type Action =
   | { code: "unusedWeapons"; keys: string[] };
 export type RankedAction = Action & { priority: number; active: boolean };
 export interface BuildQuality { critValue: number; artifactCount: number; maxLevelCount: number }
+export interface HitDamage {
+  id: string; move: "normal" | "charged" | "plunging" | "skill" | "burst"; element: string;
+  multipliers: [string, number][]; nonCrit: number; crit: number; average: number;
+  conditional: boolean; partial: boolean; unverifiedMechanic: boolean;
+}
+export interface Enemy { level: number; res: number; defReduction: number; defIgnore: number }
 export interface ImportView {
   source: string;
   summary: Record<string, number>;
@@ -65,6 +71,8 @@ export interface ImportView {
   audit: { characters: CharacterRow[]; spareWeapons: SpareWeapon[]; issues: Issue[] };
   stats: Record<string, FinalStats>;
   quality: Record<string, BuildQuality>;
+  damage: Record<string, HitDamage[]>;
+  enemy: Enemy;
   actions: RankedAction[];
   extras: Extras;
   names: Record<string, string>;

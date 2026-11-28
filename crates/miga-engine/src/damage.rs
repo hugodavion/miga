@@ -1,0 +1,194 @@
+//! Layer 3: damage of a single hit, from a base kit (`gamedata/kits.json`), the
+//! character's talent levels and final stats, against a configurable enemy.
+//!
+//! Formula (standard): (Σ multiplier × scaling stat) × (1 + DMG bonus) × crit factor
+//! × DEF multiplier × RES multiplier. Reactions, team buffs and conditional passives
+//! are not applied here: results state those assumptions.
+
+use crate::reactions::{def_multiplier, res_multiplier};
+use crate::stats::FinalStats;
+use miga_account::model::Character;
+use miga_gamedata::{GameData, WeaponType};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HitPart {
+    pub stat: String,
+    pub talent: String,
+    pub index: usize,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KitHit {
+    pub id: String,
+    pub parts: Vec<HitPart>,
+    /// normal, charged, plunging, skill, burst
+    #[serde(rename = "move")]
+    pub move_: String,
+    pub ele: Option<String>,
+    /// Only exists under a condition (infusion, constellation, state).
+    #[serde(default)]
+    pub conditional: bool,
+    /// Upstream applies an extra multiplier we do not model yet.
+    #[serde(default)]
+    pub extra_multiplier: bool,
+    /// Lunar/Stellar-based hit: mechanic not verified.
+    #[serde(default)]
+    pub unverified_mechanic: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Kit {
+    pub hits: Vec<KitHit>,
+    #[serde(default)]
+    pub unresolved: Vec<serde_json::Value>,
+    /// Constellation number ("3", "5") → talent that gains +3 levels.
+    #[serde(default)]
+    pub constellation_talent_boosts: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+struct KitFile {
+    characters: BTreeMap<String, Kit>,
+}
+
+pub fn kits() -> &'static BTreeMap<String, Kit> {
+    static K: OnceLock<BTreeMap<String, Kit>> = OnceLock::new();
+    K.get_or_init(|| {
+        let f: KitFile = serde_json::from_str(include_str!("../../../gamedata/kits.json"))
+            .expect("kits.json is valid");
+        f.characters
+    })
+}
+
+/// Enemy used for a calculation. Default: level 100, 10 % RES everywhere, no
+/// DEF reduction (a common reference target; always shown to the player).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Enemy {
+    pub level: u32,
+    pub res: f64,
+    pub def_reduction: f64,
+    pub def_ignore: f64,
+}
+
+impl Default for Enemy {
+    fn default() -> Self {
+        Enemy {
+            level: 100,
+            res: 0.1,
+            def_reduction: 0.0,
+            def_ignore: 0.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HitDamage {
+    pub id: String,
+    #[serde(rename = "move")]
+    pub move_: String,
+    pub element: String,
+    /// Talent multipliers used (fractions), one per scaling part.
+    pub multipliers: Vec<(String, f64)>,
+    pub non_crit: f64,
+    pub crit: f64,
+    pub average: f64,
+    pub conditional: bool,
+    /// Some upstream multiplier is not modelled: the number is a lower bound.
+    pub partial: bool,
+    pub unverified_mechanic: bool,
+}
+
+/// Talent levels after constellation boosts (+3 at C3/C5 on the listed talent).
+pub fn effective_talents(ch: &Character, kit: Option<&Kit>) -> BTreeMap<&'static str, u32> {
+    let mut t = BTreeMap::from([
+        ("auto", ch.talents.auto),
+        ("skill", ch.talents.skill),
+        ("burst", ch.talents.burst),
+    ]);
+    if let Some(k) = kit {
+        for (c, talent) in &k.constellation_talent_boosts {
+            let needed: u32 = c.parse().unwrap_or(99);
+            if ch.constellation >= needed {
+                if let Some(v) = t.get_mut(talent.as_str()) {
+                    *v += 3;
+                }
+            }
+        }
+    }
+    t
+}
+
+fn hit_element(hit: &KitHit, gd: &GameData, ch: &Character) -> String {
+    if let Some(e) = &hit.ele {
+        return e.clone();
+    }
+    let cd = gd.character(&ch.key);
+    let own = cd
+        .and_then(|c| c.element)
+        .map(|e| e.name().to_string())
+        .unwrap_or_else(|| "physical".into());
+    match hit.move_.as_str() {
+        "skill" | "burst" => own,
+        _ if cd.is_some_and(|c| c.weapon_type == WeaponType::Catalyst) => own,
+        _ => "physical".into(),
+    }
+}
+
+/// Every resolvable hit of the character, with the given final stats.
+pub fn character_hits(
+    gd: &GameData,
+    ch: &Character,
+    stats: &FinalStats,
+    enemy: Enemy,
+) -> Vec<HitDamage> {
+    let Some(kit) = kits().get(&ch.key) else {
+        return vec![];
+    };
+    let Some(cd) = gd.character(&ch.key) else {
+        return vec![];
+    };
+    let levels = effective_talents(ch, Some(kit));
+    let get = |k: &str| stats.totals.get(k).copied().unwrap_or(0.0);
+    let cr = get("critRate_").clamp(0.0, 1.0);
+    let cdmg = get("critDMG_");
+    let def_m = def_multiplier(ch.level, enemy.level, enemy.def_reduction, enemy.def_ignore);
+    let res_m = res_multiplier(enemy.res);
+
+    kit.hits
+        .iter()
+        .filter_map(|h| {
+            let mut base = 0.0;
+            let mut multipliers = Vec::new();
+            for p in &h.parts {
+                let row = cd.skill_params.get(&p.talent)?.get(p.index)?.as_array()?;
+                let lvl = levels.get(p.talent.as_str()).copied().unwrap_or(1).max(1) as usize;
+                let m = row.get(lvl - 1).or_else(|| row.first())?.as_f64()?;
+                multipliers.push((p.stat.clone(), m));
+                base += m * get(&p.stat);
+            }
+            let element = hit_element(h, gd, ch);
+            let bonus = get(&format!("{element}_dmg_")) + get(&format!("{}_dmg_", h.move_));
+            let non_crit = base * (1.0 + bonus) * def_m * res_m;
+            Some(HitDamage {
+                id: h.id.clone(),
+                move_: h.move_.clone(),
+                element,
+                multipliers,
+                non_crit,
+                crit: non_crit * (1.0 + cdmg),
+                average: non_crit * (1.0 + cr * cdmg),
+                conditional: h.conditional,
+                partial: h.extra_multiplier,
+                unverified_mechanic: h.unverified_mechanic,
+            })
+        })
+        .collect()
+}
