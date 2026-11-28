@@ -1,5 +1,5 @@
 {
-  "note": "Allowlist of content confirmed released in the live game. Any new upstream key is held back until confirmed here with evidence. Reviewed 2026-11-28 for characters; weapons and artifact sets are NOT yet reviewed (seeded from Genshin Optimizer commit 39eccbe).",
+  "note": "Allowlist of content confirmed released in the live game. Any new upstream key is held back until confirmed here with evidence. Genshin Optimizer adds content only after a version goes live (e.g. PR #3343 added 7.2 content on 2026-11-10, after the 2026-11-04 launch; PR #3316 added 7.1 content on 2026-10-06, after the 2026-09-23 launch), so its weapons and sets are accepted on that basis [VÉRIFIÉ: GO commit history, 2026-11-28]. Entries lacking upstream localization are held back.",
   "characters": [
     "Aino",
     "Albedo",
@@ -473,6 +473,6 @@
     "Ifa": "owned in a real test account"
   },
   "heldBack": {
-    "Somnia": "present in Genshin Optimizer but not confirmed released by any source nor by the user (2026-11-28)"
+    "Somnia": "present in Genshin Optimizer stat data since <= 6.7 but with no localization file and no region upstream; not confirmed as a playable character by any source nor by the user (2026-11-28)"
   }
 }

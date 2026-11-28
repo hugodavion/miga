@@ -141,6 +141,7 @@ fn main() {
     }
     std::fs::write(&data_path, serde_json::to_string(&data).unwrap()).unwrap();
     println!("report: {}", serde_json::to_string_pretty(&report).unwrap());
+    ingest_texts(&commit, &data, &out_dir.join("texts"));
     println!(
         "wrote {} ({} characters, {} weapons, {} sets)",
         data_path.display(),
@@ -148,4 +149,105 @@ fn main() {
         data.weapons.len(),
         data.artifact_sets.len()
     );
+}
+
+/// Fetches `paths` with a few worker threads; `None` for files missing upstream.
+fn fetch_many(commit: &str, paths: Vec<String>) -> Vec<(String, Option<Value>)> {
+    let jobs = std::sync::Mutex::new(paths.into_iter().enumerate().collect::<Vec<_>>());
+    let results = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                loop {
+                    let Some((i, path)) = jobs.lock().unwrap().pop() else {
+                        break;
+                    };
+                    let url = format!("https://raw.githubusercontent.com/{REPO}/{commit}/{path}");
+                    let v = ureq::get(&url)
+                        .call()
+                        .ok()
+                        .and_then(|mut r| r.body_mut().read_to_string().ok())
+                        .and_then(|b| serde_json::from_str::<Value>(&b).ok());
+                    results.lock().unwrap().push((i, path, v));
+                }
+            });
+        }
+    });
+    let mut r = results.into_inner().unwrap();
+    r.sort_by_key(|x| x.0);
+    r.into_iter().map(|(_, p, v)| (p, v)).collect()
+}
+
+/// Generates `gamedata/texts/{en,fr}.json` for every shipped character, weapon and set.
+fn ingest_texts(commit: &str, data: &miga_gamedata::GameData, dir: &Path) {
+    use miga_gamedata::texts::{self, Texts};
+    std::fs::create_dir_all(dir).unwrap();
+    for lang in ["en", "fr"] {
+        let base = format!("libs/gi/dm-localization/assets/locales/{lang}");
+        // Traveler texts are per element; the female file is used (texts are identical
+        // apart from the name).
+        let char_file = |k: &str| {
+            if k.starts_with("Traveler") {
+                format!("{base}/char_{k}F_gen.json")
+            } else {
+                format!("{base}/char_{k}_gen.json")
+            }
+        };
+        let mut paths = Vec::new();
+        paths.extend(data.characters.keys().map(|k| char_file(k)));
+        paths.extend(
+            data.weapons
+                .keys()
+                .map(|k| format!("{base}/weapon_{k}_gen.json")),
+        );
+        paths.extend(
+            data.artifact_sets
+                .keys()
+                .map(|k| format!("{base}/artifact_{k}_gen.json")),
+        );
+        eprintln!("fetch {} {lang} text files", paths.len());
+        let fetched: std::collections::HashMap<String, Option<Value>> =
+            fetch_many(commit, paths).into_iter().collect();
+
+        let mut out = Texts {
+            lang: lang.into(),
+            ..Default::default()
+        };
+        let mut missing = Vec::new();
+        for k in data.characters.keys() {
+            match fetched.get(&char_file(k)).cloned().flatten() {
+                Some(v) => {
+                    out.characters.insert(k.clone(), texts::character_text(&v));
+                }
+                None => missing.push(format!("character {k}")),
+            }
+        }
+        for k in data.weapons.keys() {
+            match fetched
+                .get(&format!("{base}/weapon_{k}_gen.json"))
+                .cloned()
+                .flatten()
+            {
+                Some(v) => {
+                    out.weapons.insert(k.clone(), texts::weapon_text(&v));
+                }
+                None => missing.push(format!("weapon {k}")),
+            }
+        }
+        for k in data.artifact_sets.keys() {
+            match fetched
+                .get(&format!("{base}/artifact_{k}_gen.json"))
+                .cloned()
+                .flatten()
+            {
+                Some(v) => {
+                    out.artifact_sets.insert(k.clone(), texts::set_text(&v));
+                }
+                None => missing.push(format!("artifact set {k}")),
+            }
+        }
+        let path = dir.join(format!("{lang}.json"));
+        std::fs::write(&path, serde_json::to_string(&out).unwrap()).unwrap();
+        println!("wrote {} (missing texts: {:?})", path.display(), missing);
+    }
 }

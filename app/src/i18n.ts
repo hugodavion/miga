@@ -1,10 +1,19 @@
-// UI strings. Game names (characters, weapons, sets) come from gamedata, not from here.
+// UI strings. Game names and texts come from gamedata, not from here.
 export type Lang = "fr" | "en";
 
 const fr = {
   title: "M.I.G.A.",
   subtitle: "Analyse de compte, 100 % locale",
   disclaimer: "Projet de fan non officiel, non affilié à HoYoverse.",
+  nav_account: "Mon compte",
+  nav_characters: "Personnages",
+  nav_weapons: "Armes",
+  nav_artifacts: "Artefacts",
+  nav_reactions: "Réactions",
+  nav_wishes: "Vœux",
+  nav_simulator: "Simulateur",
+  soon: "Bientôt",
+  soonText: "Ce module arrive dans une prochaine version. Il s'appuiera sur le moteur de calcul en cours de construction.",
   importButton: "Importer un export GOOD / Leyline (.json)",
   importing: "Import en cours…",
   source: "Source",
@@ -29,6 +38,24 @@ const fr = {
   error: "Erreur",
   privacy: "Le fichier est lu sur cette machine uniquement. UID, pseudo et signature ne sont jamais lus.",
   dataSource: "Données de jeu",
+  noAccount: "Aucun compte importé.",
+  owned: "Possédé",
+  search: "Rechercher…",
+  all: "Tous",
+  baseStats90: "Stats de base (niv. 90)",
+  baseStatsNote: "Sans arme ni artefacts.",
+  constellations: "Constellations",
+  talents: "Aptitudes",
+  passives: "Aptitudes passives",
+  scalingRows: "Lignes de multiplicateurs",
+  stats: "Stats",
+  passive: "Effet passif",
+  refinement: "Raffinement",
+  atLevel: "au niveau",
+  setEffects: "Effets de set",
+  pieces: "pièces",
+  noText: "Texte indisponible pour cette entrée.",
+  selectHint: "Sélectionne un élément dans la liste.",
   flag_noWeapon: "sans arme",
   flag_noArtifacts: "sans artefact",
   flag_incompleteArtifacts: "artefacts incomplets",
@@ -36,12 +63,37 @@ const fr = {
   issue_unknownWeapon: "Arme absente des données de jeu",
   issue_unknownArtifactSet: "Set absent des données de jeu",
   issue_weaponTypeMismatch: "Type d'arme incompatible",
+  talent_auto: "Attaque normale",
+  talent_skill: "Compétence élémentaire",
+  talent_burst: "Déchaînement élémentaire",
+  talent_passive1: "Passif 1",
+  talent_passive2: "Passif 2",
+  talent_passive3: "Passif 3",
+  ele_anemo: "Anémo", ele_geo: "Géo", ele_electro: "Électro", ele_dendro: "Dendro",
+  ele_hydro: "Hydro", ele_pyro: "Pyro", ele_cryo: "Cryo",
+  wt_sword: "Épée à une main", wt_claymore: "Épée à deux mains", wt_polearm: "Arme d'hast",
+  wt_catalyst: "Catalyseur", wt_bow: "Arc",
+  stat_hp: "PV", stat_atk: "ATQ", stat_def: "DÉF", stat_hp_: "PV %", stat_atk_: "ATQ %", stat_def_: "DÉF %",
+  stat_eleMas: "Maîtrise élémentaire", stat_enerRech_: "Recharge d'énergie", stat_critRate_: "Taux CRIT",
+  stat_critDMG_: "DGT CRIT", stat_heal_: "Bonus de soins", stat_physical_dmg_: "Bonus de DGT physiques",
+  stat_anemo_dmg_: "Bonus de DGT Anémo", stat_geo_dmg_: "Bonus de DGT Géo", stat_electro_dmg_: "Bonus de DGT Électro",
+  stat_dendro_dmg_: "Bonus de DGT Dendro", stat_hydro_dmg_: "Bonus de DGT Hydro", stat_pyro_dmg_: "Bonus de DGT Pyro",
+  stat_cryo_dmg_: "Bonus de DGT Cryo",
 };
 
 const en: typeof fr = {
   title: "M.I.G.A.",
   subtitle: "Account analysis, 100% local",
   disclaimer: "Unofficial fan project, not affiliated with HoYoverse.",
+  nav_account: "My account",
+  nav_characters: "Characters",
+  nav_weapons: "Weapons",
+  nav_artifacts: "Artifacts",
+  nav_reactions: "Reactions",
+  nav_wishes: "Wishes",
+  nav_simulator: "Simulator",
+  soon: "Coming soon",
+  soonText: "This module ships in a later version. It will run on the calculation engine being built.",
   importButton: "Import a GOOD / Leyline export (.json)",
   importing: "Importing…",
   source: "Source",
@@ -66,6 +118,24 @@ const en: typeof fr = {
   error: "Error",
   privacy: "The file is read on this machine only. UID, nickname and signature are never read.",
   dataSource: "Game data",
+  noAccount: "No account imported.",
+  owned: "Owned",
+  search: "Search…",
+  all: "All",
+  baseStats90: "Base stats (lv. 90)",
+  baseStatsNote: "Without weapon or artifacts.",
+  constellations: "Constellations",
+  talents: "Talents",
+  passives: "Passive talents",
+  scalingRows: "Scaling rows",
+  stats: "Stats",
+  passive: "Passive effect",
+  refinement: "Refinement",
+  atLevel: "at level",
+  setEffects: "Set effects",
+  pieces: "pieces",
+  noText: "No text available for this entry.",
+  selectHint: "Pick an entry in the list.",
   flag_noWeapon: "no weapon",
   flag_noArtifacts: "no artifacts",
   flag_incompleteArtifacts: "incomplete artifacts",
@@ -73,7 +143,33 @@ const en: typeof fr = {
   issue_unknownWeapon: "Weapon missing from game data",
   issue_unknownArtifactSet: "Set missing from game data",
   issue_weaponTypeMismatch: "Incompatible weapon type",
+  talent_auto: "Normal Attack",
+  talent_skill: "Elemental Skill",
+  talent_burst: "Elemental Burst",
+  talent_passive1: "Passive 1",
+  talent_passive2: "Passive 2",
+  talent_passive3: "Passive 3",
+  ele_anemo: "Anemo", ele_geo: "Geo", ele_electro: "Electro", ele_dendro: "Dendro",
+  ele_hydro: "Hydro", ele_pyro: "Pyro", ele_cryo: "Cryo",
+  wt_sword: "Sword", wt_claymore: "Claymore", wt_polearm: "Polearm", wt_catalyst: "Catalyst", wt_bow: "Bow",
+  stat_hp: "HP", stat_atk: "ATK", stat_def: "DEF", stat_hp_: "HP%", stat_atk_: "ATK%", stat_def_: "DEF%",
+  stat_eleMas: "Elemental Mastery", stat_enerRech_: "Energy Recharge", stat_critRate_: "CRIT Rate",
+  stat_critDMG_: "CRIT DMG", stat_heal_: "Healing Bonus", stat_physical_dmg_: "Physical DMG Bonus",
+  stat_anemo_dmg_: "Anemo DMG Bonus", stat_geo_dmg_: "Geo DMG Bonus", stat_electro_dmg_: "Electro DMG Bonus",
+  stat_dendro_dmg_: "Dendro DMG Bonus", stat_hydro_dmg_: "Hydro DMG Bonus", stat_pyro_dmg_: "Pyro DMG Bonus",
+  stat_cryo_dmg_: "Cryo DMG Bonus",
 };
 
 export type Strings = typeof fr;
 export const strings: Record<Lang, Strings> = { fr, en };
+
+/** Looks up a dynamic key (e.g. `stat_atk_`), falling back to the raw key. */
+export function tr(t: Strings, key: string): string {
+  return (t as Record<string, string>)[key] ?? key;
+}
+
+/** Formats a stat value: percent stats are stored as fractions. */
+export function fmtStat(stat: string, v: number): string {
+  if (stat.endsWith("_")) return `${(v * 100).toFixed(1)} %`;
+  return Math.round(v).toLocaleString();
+}

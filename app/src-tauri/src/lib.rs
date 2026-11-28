@@ -1,6 +1,8 @@
+mod kb;
+
 use miga_account::{ImportWarning, import::summary, import_good_str};
 use miga_audit::Audit;
-use miga_gamedata::{Lang, Meta, embedded};
+use miga_gamedata::{Meta, embedded};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -18,7 +20,7 @@ struct ImportView {
 #[tauri::command]
 fn import_good(json: String, lang: String) -> Result<ImportView, String> {
     let report = import_good_str(&json).map_err(|e| e.to_string())?;
-    let lang = if lang == "en" { Lang::En } else { Lang::Fr };
+    let lang = kb::lang(&lang);
     let gd = embedded();
     let a = &report.account;
     Ok(ImportView {
@@ -33,7 +35,14 @@ fn import_good(json: String, lang: String) -> Result<ImportView, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![import_good])
+        .invoke_handler(tauri::generate_handler![
+            import_good,
+            kb::list_characters,
+            kb::character_detail,
+            kb::list_weapons,
+            kb::weapon_detail,
+            kb::list_sets
+        ])
         .run(tauri::generate_context!())
         .expect("error while running M.I.G.A.");
 }

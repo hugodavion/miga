@@ -29,16 +29,25 @@ _Dernière mise à jour : 2026-11-28_
 - `crates/miga-audit` : audit F1 factuel (noms localisés, élément, rareté, arme, sets, bonus actifs, drapeaux, armes en réserve, contenu inconnu, type d’arme incompatible). 3 tests. Sur le compte réel : seuls Manekin et Manekina sont inconnus.
 - Interface : audit affiché, noms FR/EN, source des données en pied de page.
 
+## Fait (suite 2, 2026-11-28) — base de connaissances
+- Textes FR/EN embarqués (`gamedata/texts/`) : description, titre, aptitudes (attaque, compétence, déchaînement), passifs, 6 constellations, libellés des lignes de multiplicateurs ; passif de chaque arme R1→R5 ; effets de set et noms des pièces. Seule l’arme Quantum Cat-alyst n’a pas de texte en amont.
+- Calcul des stats de base personnage/arme par niveau et ascension, validé sur des valeurs affichées en jeu (Bennett niv. 90, Lame de la Voûte d’Azur niv. 90).
+- Revue des armes/sets : Genshin Optimizer n’ajoute le contenu qu’après la sortie (historique des commits) → acceptés. Somnia toujours retenue (aucun texte, aucune source).
+- Interface au thème inspiré du jeu : barre latérale, pages Mon compte, Personnages (grille, filtres, fiche complète), Armes (filtres, stats, passif par raffinement), Artefacts (effets). Réactions, Vœux, Simulateur annoncés « Bientôt ».
+- Procédure de mise à jour à chaque patch : `docs/UPDATING.md`.
+- 19 tests verts.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
 - L’import via l’interface n’a pas encore été essayé à la main par l’utilisateur.
 
-## Prochaines étapes (M1)
-1. Revue des armes et sets non sortis (sources multiples).
-2. Lecture des extensions Leyline : Abîme, Théâtre, résine, équipes enregistrées en jeu.
-3. Éditeur manuel et export GOOD.
-4. Bouton « Mettre à jour les données » (réutilise `miga-gamedata::ingest`).
+## Prochaines étapes
+1. Moteur, couche 1 : stats finales complètes (arme + artefacts + sets), affichées par personnage du compte.
+2. Réactions : fiches et formules sourcées (amplifiantes, additives, transformatives, puis Lunaires/Stellar quand vérifiées).
+3. Extensions Leyline : Abîme, Théâtre, résine, équipes enregistrées.
+4. M2 vœux (simulateur + historique automatique).
+5. Libellés des multiplicateurs alignés sur les valeurs (nécessite d’établir la correspondance par personnage).
 
 ## Plus tard
 - M2 vœux (dont historique automatique), M3 moteur, M4 équipes et « et si », M5 capture (processus élevé séparé).

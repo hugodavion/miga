@@ -3,6 +3,8 @@
 
 pub mod ingest;
 pub mod schema;
+pub mod stats;
+pub mod texts;
 
 pub use schema::*;
 use std::sync::OnceLock;
@@ -37,6 +39,17 @@ pub fn embedded() -> &'static GameData {
 pub enum Lang {
     En,
     Fr,
+}
+
+/// Localized texts shipped with this build, parsed once per language.
+pub fn embedded_texts(lang: Lang) -> &'static texts::Texts {
+    static EN: OnceLock<texts::Texts> = OnceLock::new();
+    static FR: OnceLock<texts::Texts> = OnceLock::new();
+    let (cell, src) = match lang {
+        Lang::En => (&EN, include_str!("../../../gamedata/texts/en.json")),
+        Lang::Fr => (&FR, include_str!("../../../gamedata/texts/fr.json")),
+    };
+    cell.get_or_init(|| serde_json::from_str(src).expect("embedded texts are valid"))
 }
 
 impl Names {
