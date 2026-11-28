@@ -1,0 +1,6 @@
+//! M.I.G.A. calculation engine (see docs/ENGINE_DESIGN.md).
+//!
+//! Layer 1 (`stats`): final stats. Layer 2 (`reactions`): reaction formulas.
+
+pub mod reactions;
+pub mod stats;

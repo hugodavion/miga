@@ -227,3 +227,23 @@ mod tests {
         assert_eq!(no.pieces.len(), 5);
     }
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReactionView {
+    #[serde(flatten)]
+    def: &'static miga_engine::reactions::ReactionDef,
+    result: miga_engine::reactions::ReactionResult,
+}
+
+/// Every reaction evaluated for the given inputs.
+#[tauri::command]
+pub fn reactions(input: miga_engine::reactions::ReactionInput) -> Vec<ReactionView> {
+    miga_engine::reactions::REACTIONS
+        .iter()
+        .map(|def| ReactionView {
+            def,
+            result: miga_engine::reactions::evaluate(def, input),
+        })
+        .collect()
+}

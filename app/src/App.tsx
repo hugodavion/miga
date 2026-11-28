@@ -4,6 +4,7 @@ import { strings, type Lang } from "./i18n";
 import { Account } from "./pages/Account";
 import { Artifacts } from "./pages/Artifacts";
 import { Characters } from "./pages/Characters";
+import { Reactions } from "./pages/Reactions";
 import { Soon } from "./pages/Soon";
 import { Weapons } from "./pages/Weapons";
 
@@ -13,7 +14,7 @@ const PAGES: { id: Page; ready: boolean }[] = [
   { id: "characters", ready: true },
   { id: "weapons", ready: true },
   { id: "artifacts", ready: true },
-  { id: "reactions", ready: false },
+  { id: "reactions", ready: true },
   { id: "wishes", ready: false },
   { id: "simulator", ready: false },
 ];
@@ -79,7 +80,8 @@ export function App() {
         {page === "characters" && <Characters t={t} lang={lang} owned={ownedChars} />}
         {page === "weapons" && <Weapons t={t} lang={lang} owned={ownedWeapons} />}
         {page === "artifacts" && <Artifacts t={t} lang={lang} />}
-        {(page === "reactions" || page === "wishes" || page === "simulator") && <Soon t={t} title={label(page)} />}
+        {page === "reactions" && <Reactions t={t} />}
+        {(page === "wishes" || page === "simulator") && <Soon t={t} title={label(page)} />}
       </main>
     </div>
   );

@@ -8,8 +8,18 @@ Plan détaillé : `ENGINE_DESIGN.md` §8.
 | A — stats et coup isolé | Genshin Optimizer, builds figés | 0,1 % |
 | B/C — rotation | gcsim lancé à part (aucune copie de code) | 3 % du DPS d'équipe (initial) |
 
+
 ## Résultats
-_Aucun personnage validé pour l'instant._
+| Élément | Test | Référence | Statut |
+|---|---|---|---|
+| Stats de base personnage | Bennett niv. 90 : PV 12 397, ATQ 191, DÉF 771, Recharge 26,7 % | Écran de personnage en jeu (valeurs publiées) | ✅ exact |
+| Stats d'arme | Lame de la Voûte d'Azur niv. 90 : ATQ 608, Recharge 55,1 % | Écran d'arme en jeu | ✅ exact |
+| Stats finales (couche 1) | Build calculé à la main (arme, passif R1, 2 artefacts, bonus 2 pièces) | Calcul manuel | ✅ exact |
+| Bonus de set 2 pièces | 65 entrées, chaque valeur retrouvée dans le texte du jeu | Textes localisés | ✅ |
+| Réactions classiques | Multiplicateur de niveau 80/90, bonus de maîtrise, Surcharge, Hyperfloraison, Intensification, RÉS, DÉF | Genshin Optimizer (MIT) + valeurs publiées | ✅ |
+| Réactions Lunaires / Stellar | — | Aucune source primaire | ⛔ non vérifié : aucun chiffre affiché |
+
+À faire : comparer les stats finales de quelques personnages du compte réel à l'écran du jeu (demande à l'utilisateur).
 
 ## Écarts connus
 _Aucun._

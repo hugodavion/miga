@@ -38,15 +38,28 @@ export interface Issue {
   code: "unknownCharacter" | "unknownWeapon" | "unknownArtifactSet" | "weaponTypeMismatch";
   [k: string]: unknown;
 }
+export interface FinalStats {
+  baseHp: number; baseAtk: number; baseDef: number; totals: Stats; gaps: string[];
+}
 export interface ImportView {
   source: string;
   summary: Record<string, number>;
   warnings: unknown[];
   audit: { characters: CharacterRow[]; spareWeapons: SpareWeapon[]; issues: Issue[] };
+  stats: Record<string, FinalStats>;
   data: { gameVersion: string; source: { name: string; commit: string; license: string } };
 }
 
+export interface ReactionInput { charLevel: number; em: number; reactionBonus: number; enemyRes: number }
+export interface ReactionView {
+  key: string; family: "amplifying" | "additive" | "transformative" | "shield" | "lunar" | "stellar";
+  elements: string[]; multiplier: number | null; ampVariants: [string, number][]; damageElement: string | null;
+  crit: "never" | "onlyWithSpecificBuffs" | "usesCharacterCrit"; verified: boolean;
+  result: { value: number | null; ampByTrigger: [string, number][]; emBonus: number; levelMultiplier: number };
+}
+
 export const api = {
+  reactions: (input: ReactionInput) => invoke<ReactionView[]>("reactions", { input }),
   importGood: (json: string, lang: Lang) => invoke<ImportView>("import_good", { json, lang }),
   listCharacters: (lang: Lang) => invoke<CharacterSummary[]>("list_characters", { lang }),
   characterDetail: (key: string, lang: Lang) => invoke<CharacterDetail>("character_detail", { key, lang }),

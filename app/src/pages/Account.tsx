@@ -1,4 +1,6 @@
+import { Fragment, useState } from "react";
 import type { ImportView, Issue } from "../api";
+import { StatSheet } from "../StatSheet";
 import { tr, type Strings } from "../i18n";
 import { Card, Dot, Stars } from "../ui";
 
@@ -12,6 +14,7 @@ interface Props {
 
 export function Account({ t, view, busy, error, onFile }: Props) {
   const s = view?.summary;
+  const [open, setOpen] = useState<string | null>(null);
   return (
     <>
       <section className="panel">
@@ -51,7 +54,8 @@ export function Account({ t, view, busy, error, onFile }: Props) {
 
           <section className="panel">
             <h2>{t.characters}</h2>
-            <table>
+            <p className="muted small">{t.clickHint}</p>
+            <table className="rows">
               <thead>
                 <tr>
                   <th>{t.colCharacter}</th><th>{t.colConstellation}</th><th>{t.colWeapon}</th>
@@ -60,7 +64,8 @@ export function Account({ t, view, busy, error, onFile }: Props) {
               </thead>
               <tbody>
                 {view.audit.characters.map((r) => (
-                  <tr key={r.key} className={r.known ? "" : "unknown"}>
+                  <Fragment key={r.key}>
+                  <tr className={`${r.known ? "" : "unknown"} ${open === r.key ? "sel" : ""}`} onClick={() => setOpen(open === r.key ? null : r.key)}>
                     <td><Dot element={r.element} /> {r.name} <Stars n={r.rarity} /></td>
                     <td><span className="cons">C{r.constellation}</span></td>
                     <td>{r.weapon ? `${r.weapon.name} R${r.weapon.refinement}` : <span className="muted">{t.none}</span>}</td>
@@ -68,6 +73,10 @@ export function Account({ t, view, busy, error, onFile }: Props) {
                     <td>{r.activeBonuses.map(([k, n]) => `${n}p ${k}`).join(", ")}</td>
                     <td className="muted">{r.flags.map((f) => tr(t, `flag_${f}`)).join(", ")}</td>
                   </tr>
+                  {open === r.key && view.stats[r.key] && (
+                    <tr className="expand"><td colSpan={6}><StatSheet t={t} s={view.stats[r.key]} /></td></tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

@@ -37,17 +37,22 @@ _Dernière mise à jour : 2026-11-28_
 - Procédure de mise à jour à chaque patch : `docs/UPDATING.md`.
 - 19 tests verts.
 
+## Fait (suite 3, 2026-11-28) — moteur couches 1 et 2
+- `crates/miga-engine` : stats finales hors combat (base, arme, passif d’arme permanent selon raffinement, artefacts, bonus de set 2 pièces) avec détail de chaque contribution ; affichées dans « Mon compte » (clic sur un personnage).
+- `gamedata/manual/set_bonuses.json` : 65 bonus 2 pièces, vérifiés automatiquement contre le texte du jeu.
+- Réactions : amplifiantes, additives, transformatives, Cristallisation, avec tables de niveau (0–200) ; Lunaires et Stellar listées sans chiffre (non vérifiées). Page « Réactions » avec calculateur (niveau, maîtrise, bonus, RÉS).
+- 30 tests verts.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
 - L’import via l’interface n’a pas encore été essayé à la main par l’utilisateur.
 
 ## Prochaines étapes
-1. Moteur, couche 1 : stats finales complètes (arme + artefacts + sets), affichées par personnage du compte.
-2. Réactions : fiches et formules sourcées (amplifiantes, additives, transformatives, puis Lunaires/Stellar quand vérifiées).
+1. Faire comparer par l’utilisateur 2–3 fiches de stats finales avec l’écran du jeu.
+2. Couche 3 : dégâts d’un coup (multiplicateurs de talents alignés sur leurs libellés, DÉF, RÉS, CRIT, réactions), d’abord pour quelques personnages.
 3. Extensions Leyline : Abîme, Théâtre, résine, équipes enregistrées.
 4. M2 vœux (simulateur + historique automatique).
-5. Libellés des multiplicateurs alignés sur les valeurs (nécessite d’établir la correspondance par personnage).
 
 ## Plus tard
 - M2 vœux (dont historique automatique), M3 moteur, M4 équipes et « et si », M5 capture (processus élevé séparé).

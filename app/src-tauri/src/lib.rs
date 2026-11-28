@@ -13,6 +13,8 @@ struct ImportView {
     summary: BTreeMap<&'static str, usize>,
     warnings: Vec<ImportWarning>,
     audit: Audit,
+    /// Final stats (out of combat) per character key.
+    stats: BTreeMap<String, miga_engine::stats::FinalStats>,
     data: &'static Meta,
 }
 
@@ -27,6 +29,19 @@ fn import_good(json: String, lang: String) -> Result<ImportView, String> {
         source: a.source.clone(),
         summary: summary(a),
         audit: miga_audit::audit(a, gd, lang),
+        stats: a
+            .characters
+            .iter()
+            .filter(|c| gd.character(&c.key).is_some())
+            .map(|c| {
+                let w = a.weapon_of(&c.key).map(|(_, w)| w);
+                let arts: Vec<_> = a.artifacts_of(&c.key).map(|(_, x)| x).collect();
+                (
+                    c.key.clone(),
+                    miga_engine::stats::final_stats(gd, c, w, &arts),
+                )
+            })
+            .collect(),
         warnings: report.warnings,
         data: &gd.meta,
     })
@@ -41,7 +56,8 @@ pub fn run() {
             kb::character_detail,
             kb::list_weapons,
             kb::weapon_detail,
-            kb::list_sets
+            kb::list_sets,
+            kb::reactions
         ])
         .run(tauri::generate_context!())
         .expect("error while running M.I.G.A.");

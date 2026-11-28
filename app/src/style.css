@@ -134,3 +134,13 @@ table.kv td:first-child { color: var(--muted); }
 .set h3 { margin: 0 0 6px; color: var(--ink); }
 .effect { margin-bottom: 6px; font-size: 0.88rem; }
 .soon { text-align: center; padding: 40px; }
+.statsheet { max-width: 560px; padding: 6px 4px 10px; }
+.statsheet .num { font-weight: 700; text-align: right; }
+.green { color: #4f9a3c; }
+tr.expand td { background: var(--panel-2); cursor: default; }
+.fields { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field input { width: 140px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--gold); background: var(--panel); color: var(--ink); }
+.elem-tag { display: inline-block; margin-right: 10px; }
+.warn { color: #b8860b; }
+.kv .num, td.num { text-align: right; font-weight: 700; }

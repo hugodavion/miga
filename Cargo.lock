@@ -1822,6 +1822,7 @@ version = "0.1.0"
 dependencies = [
  "miga-account",
  "miga-audit",
+ "miga-engine",
  "miga-gamedata",
  "serde",
  "serde_json",
@@ -1836,6 +1837,16 @@ dependencies = [
  "miga-account",
  "miga-gamedata",
  "serde",
+]
+
+[[package]]
+name = "miga-engine"
+version = "0.1.0"
+dependencies = [
+ "miga-account",
+ "miga-gamedata",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
