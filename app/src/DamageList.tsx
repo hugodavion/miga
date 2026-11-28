@@ -15,7 +15,7 @@ const FR_WORDS: Record<string, string> = {
 };
 
 /** Readable label from an upstream hit id: `normal_2` → "hit 3", `skill_holdDmg` → "hold". */
-function hitLabel(id: string, move: string, t: Strings): string {
+export function hitLabel(id: string, move: string, t: Strings): string {
   let rest = id.replace(new RegExp(`^${move}_?`), "").replace(/Dmg$/, "").replace(/_?dmg$/i, "");
   const n = /^(\d+)$/.exec(rest);
   if (n) return fill(t.hit_n, { n: Number(n[1]) + 1 });
@@ -24,7 +24,7 @@ function hitLabel(id: string, move: string, t: Strings): string {
   return t.dmg_title.startsWith("Dégâts") ? rest.split(" ").map((w) => FR_WORDS[w] ?? w).join(" ") : rest;
 }
 
-export function DamageList({ t, hits, enemy }: { t: Strings; hits: HitDamage[]; enemy: Enemy }) {
+export function DamageList({ t, hits, enemy, unmodelled }: { t: Strings; hits: HitDamage[]; enemy: Enemy; unmodelled: string[] }) {
   const [all, setAll] = useState(false);
   const shown = hits.filter((h) => all || (!h.conditional && !h.unverifiedMechanic));
   const fmt = (v: number) => Math.round(v).toLocaleString();
@@ -36,6 +36,7 @@ export function DamageList({ t, hits, enemy }: { t: Strings; hits: HitDamage[]; 
         <label className="small muted"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> {t.dmg_showAll}</label>
       </div>
       <p className="muted small">{fill(t.dmg_assumptions, { level: enemy.level, res: Math.round(enemy.res * 100) })}</p>
+      {unmodelled.length > 0 && <p className="small warn">{fill(t.dmg_unmodelled, { list: unmodelled.join(", ") })}</p>}
       {MOVES.map((m) => {
         const list = shown.filter((h) => h.move === m);
         if (!list.length) return null;

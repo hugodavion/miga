@@ -222,3 +222,23 @@ table.kv td:first-child { color: var(--muted); }
 .dmg-move { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 2px; }
 .dmg th { font-size: 0.72rem; color: var(--muted); font-weight: 500; padding-top: 0; }
 .flag { margin-left: 6px; font-size: 0.62rem; padding: 0 6px; border-radius: 99px; border: 1px solid var(--glass-border); color: var(--muted); }
+.sim { display: flex; flex-direction: column; gap: 16px; }
+.sim-controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.select { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--glass-border); background: var(--glass-strong); color: var(--ink); min-width: 200px; }
+.select option { background: #1d2742; color: #f2ecdf; }
+.toggles { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; }
+.bars { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.bar-row { display: grid; grid-template-columns: minmax(220px, 300px) 1fr 86px; gap: 12px; align-items: center; padding: 5px 8px; border-radius: 10px; }
+.bar-row.current { background: rgba(211, 188, 142, 0.12); border: 1px solid rgba(211, 188, 142, 0.4); }
+.bar-label { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.bar-name { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { position: relative; height: 14px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); overflow: visible; }
+.bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7d8fb8, #a9b9dc); }
+.bar-fill.r5 { background: linear-gradient(90deg, #b07a3c, #f0c07a); }
+.bar-fill.r4 { background: linear-gradient(90deg, #7459a8, #b79be6); }
+.bar-ref { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--gold-2); border-radius: 2px; opacity: 0.8; }
+.bar-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar-note { grid-column: 2 / 4; font-size: 0.72rem; color: var(--gold-2); margin-top: -4px; }
+.tag.owned { color: var(--anemo); border-color: rgba(95, 212, 180, 0.5); }
+.btn.wide { width: 100%; margin: 12px 0 4px; }

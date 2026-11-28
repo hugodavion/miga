@@ -4,10 +4,11 @@ import { strings, type Lang } from "./i18n";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { Roster } from "./pages/Roster";
+import { Simulator } from "./pages/Simulator";
 
 type Page = "home" | "roster" | "simulator" | "wishes" | "library";
 const PAGES: Page[] = ["home", "roster", "simulator", "wishes", "library"];
-const SOON: Page[] = ["simulator", "wishes"];
+const SOON: Page[] = ["wishes"];
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || "fr");
@@ -71,9 +72,9 @@ export function App() {
           <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} openCharacter={openCharacter}
             onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
         )}
-        {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} />}
+        {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} onCompare={(k) => { setSelected(k); setPage("simulator"); }} />}
         {page === "library" && <Library t={t} lang={lang} ownedWeapons={ownedWeapons} />}
-        {page === "simulator" && <section className="glass soon"><p>{t.sim_soon}</p></section>}
+        {page === "simulator" && <Simulator t={t} lang={lang} view={view} character={selected} setCharacter={setSelected} />}
         {page === "wishes" && <section className="glass soon"><p>{t.wish_soon}</p></section>}
       </main>
     </div>

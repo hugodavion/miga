@@ -73,6 +73,7 @@ export interface ImportView {
   quality: Record<string, BuildQuality>;
   damage: Record<string, HitDamage[]>;
   enemy: Enemy;
+  unmodelled: Record<string, string[]>;
   actions: RankedAction[];
   extras: Extras;
   names: Record<string, string>;
@@ -87,7 +88,15 @@ export interface ReactionView {
   result: { value: number | null; ampByTrigger: [string, number][]; emBonus: number; levelMultiplier: number };
 }
 
+export interface Assumptions { conditionsOn: boolean; maxStacks: boolean }
+export interface CompareRow {
+  key: string; name: string; rarity: number; refinement: number | null; owned: boolean; current: boolean;
+  value: number; relative: number; unmodelled: string[]; conditional: boolean;
+}
+
 export const api = {
+  compare: (character: string, kind: "weapons" | "sets", hits: string[], assumptions: Assumptions, lang: Lang) =>
+    invoke<CompareRow[]>("compare", { character, kind, metric: { hits }, assumptions, lang }),
   saveAccount: (json: string) => invoke<void>("save_account", { json }),
   loadAccount: () => invoke<string | null>("load_account"),
   forgetAccount: () => invoke<void>("forget_account"),

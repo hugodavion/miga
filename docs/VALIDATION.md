@@ -19,6 +19,8 @@ Plan détaillé : `ENGINE_DESIGN.md` §8.
 | Réactions classiques | Multiplicateur de niveau 80/90, bonus de maîtrise, Surcharge, Hyperfloraison, Intensification, RÉS, DÉF | Genshin Optimizer (MIT) + valeurs publiées | ✅ |
 | Kits de base (couche 3) | 1 893 coups sur 129 personnages ; toutes les références de lignes valides ; multiplicateurs de Bennett niv. 1 (44,55 % / 137,6 % / 232,8 %) | Valeurs affichées en jeu | ✅ |
 | Dégâts d’un coup | Compétence de Bennett recalculée à la main (ATQ, DÉF niv. 90 vs 100, RÉS 10 %, CRIT) ; bonus C3/C5 | Calcul manuel | ✅ |
+| Buffs d’armes/sets (couche 4) | Ancien rituel royal 2p/4p, Chasseur de la Maréchaussée 3 cumuls, Épée de brume purificatrice R1, armes Royales sans cumuls | Textes des effets | ✅ |
+| Comparateur d’armes (plausibilité) | Voyageur Cryo : Plume hivernale 96,4 % vs Lame exaphane R3 | Icy Veins (97–98 % vs Exaphane R5) | ≈ cohérent |
 | Réactions Lunaires / Stellar | — | Aucune source primaire | ⛔ non vérifié : aucun chiffre affiché |
 
 À faire : comparer des dégâts réels en jeu (écran de dégâts sur un mannequin) pour 2–3 coups, et les stats finales de quelques personnages du compte réel à l'écran du jeu (demande à l'utilisateur).

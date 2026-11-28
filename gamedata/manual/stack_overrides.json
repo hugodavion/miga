@@ -1,0 +1,25 @@
+{
+  "note": "Stacking passives whose stacks are lost during normal play, so \"max stacks\" would overstate them. Default here: stacks not counted. Each entry quotes the passive text that justifies it (checked by tests).",
+  "weapons": {
+    "RoyalBow": {
+      "stacks": 0,
+      "evidenceEn": "A CRIT Hit removes all stacks."
+    },
+    "RoyalGreatsword": {
+      "stacks": 0,
+      "evidenceEn": "A CRIT Hit removes all stacks."
+    },
+    "RoyalGrimoire": {
+      "stacks": 0,
+      "evidenceEn": "A CRIT Hit removes all stacks."
+    },
+    "RoyalLongsword": {
+      "stacks": 0,
+      "evidenceEn": "A CRIT Hit removes all stacks."
+    },
+    "RoyalSpear": {
+      "stacks": 0,
+      "evidenceEn": "A CRIT Hit removes all stacks."
+    }
+  }
+}

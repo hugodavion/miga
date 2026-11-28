@@ -14,9 +14,10 @@ interface Props {
   view: ImportView | null;
   selected: string | null;
   setSelected: (k: string | null) => void;
+  onCompare: (k: string) => void;
 }
 
-export function Roster({ t, lang, view, selected, setSelected }: Props) {
+export function Roster({ t, lang, view, selected, setSelected, onCompare }: Props) {
   const [all, setAll] = useState<CharacterSummary[]>([]);
   const [scope, setScope] = useState<"mine" | "all">(view ? "mine" : "all");
   const [element, setElement] = useState<Element | null>(null);
@@ -79,12 +80,12 @@ export function Roster({ t, lang, view, selected, setSelected }: Props) {
         </div>
       </div>
 
-      {selected && <Drawer t={t} lang={lang} view={view} k={selected} onClose={() => setSelected(null)} />}
+      {selected && <Drawer t={t} lang={lang} view={view} k={selected} onClose={() => setSelected(null)} onCompare={onCompare} />}
     </div>
   );
 }
 
-function Drawer({ t, lang, view, k, onClose }: { t: Strings; lang: Lang; view: ImportView | null; k: string; onClose: () => void }) {
+function Drawer({ t, lang, view, k, onClose, onCompare }: { t: Strings; lang: Lang; view: ImportView | null; k: string; onClose: () => void; onCompare: (k: string) => void }) {
   const [d, setD] = useState<CharacterDetail | null>(null);
   const row = view?.audit.characters.find((c) => c.key === k);
   const [tab, setTab] = useState<"build" | "profile">(row ? "build" : "profile");
@@ -119,7 +120,8 @@ function Drawer({ t, lang, view, k, onClose }: { t: Strings; lang: Lang; view: I
           {row.activeBonuses.length > 0 && (
             <p className="small">{row.activeBonuses.map(([s, n]) => `${s} (${n})`).join(" + ")}</p>
           )}
-          {view?.damage[k] && <DamageList t={t} hits={view.damage[k]} enemy={view.enemy} />}
+          {view?.damage[k]?.length ? <button className="btn wide" onClick={() => onCompare(k)}>{t.sim_compare}</button> : null}
+          {view?.damage[k] && <DamageList t={t} hits={view.damage[k]} enemy={view.enemy} unmodelled={view.unmodelled[k] ?? []} />}
           {view?.stats[k] && <StatSheet t={t} s={view.stats[k]} />}
         </div>
       )}

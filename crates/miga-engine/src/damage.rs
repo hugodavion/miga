@@ -157,8 +157,7 @@ pub fn character_hits(
     };
     let levels = effective_talents(ch, Some(kit));
     let get = |k: &str| stats.totals.get(k).copied().unwrap_or(0.0);
-    let cr = get("critRate_").clamp(0.0, 1.0);
-    let cdmg = get("critDMG_");
+
     let def_m = def_multiplier(ch.level, enemy.level, enemy.def_reduction, enemy.def_ignore);
     let res_m = res_multiplier(enemy.res);
 
@@ -175,7 +174,12 @@ pub fn character_hits(
                 base += m * get(&p.stat);
             }
             let element = hit_element(h, gd, ch);
-            let bonus = get(&format!("{element}_dmg_")) + get(&format!("{}_dmg_", h.move_));
+            let bonus = get(&format!("{element}_dmg_"))
+                + get(&format!("{}_dmg_", h.move_))
+                + get("all_dmg_");
+            // Move-specific CRIT (e.g. a set giving Burst CRIT Rate) adds to the base.
+            let cr = (get("critRate_") + get(&format!("{}_critRate_", h.move_))).clamp(0.0, 1.0);
+            let cdmg = get("critDMG_") + get(&format!("{}_critDMG_", h.move_));
             let non_crit = base * (1.0 + bonus) * def_m * res_m;
             Some(HitDamage {
                 id: h.id.clone(),

@@ -57,16 +57,25 @@ _Dernière mise à jour : 2026-11-28_
 - Interface : section « Dégâts par coup » dans le panneau de chaque personnage, hypothèses affichées.
 - 41 tests verts.
 
+## Fait (suite 6, 2026-11-28) — couche 4 : buffs et comparateurs
+- `tools/extract-buffs.mjs` → `gamedata/buffs.json` : 317 effets d’armes (121 armes entièrement modélisées), 113 effets de sets ; le reste listé.
+- `miga-engine::combat` : stats de combat (passifs d’arme, sets 2 et 4 pièces) sous hypothèses explicites ; comparateurs d’armes et de sets en % d’une référence.
+- Page « Simulateur » : choix du personnage et de la mesure, graphique en barres façon communauté (référence 100 %, armes possédées, notes « non modélisé » / « suppose ses conditions »), interrupteurs d’hypothèses. Bouton « Comparer armes et sets » depuis la fiche personnage.
+- Contrôle de plausibilité : Voyageur Cryo, Plume hivernale du lac blanc à 96,4 % de la Lame exaphane R3 (Icy Veins : 97–98 % de l’Exaphane R5).
+- 47 tests verts.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
 - L’import via l’interface n’a pas encore été essayé à la main par l’utilisateur.
 
-## Prochaines étapes
-1. Couche 4 : buffs (passifs, constellations, 4 pièces, armes, soutiens) déclarés par personnage, en commençant par les équipes enregistrées de l’utilisateur.
-2. Comparateur « et si » simple : changer d’arme / de set et voir l’écart de dégâts sur un coup ou une liste de coups.
-3. Réactions appliquées aux coups (vaporisation, fonte, additives).
-4. Simulateur de vœux (M2).
+## Prochaines étapes (vers le DPS d’équipe réel)
+1. **Buffs des personnages** (passifs, constellations, buffs d’équipe des soutiens : Bennett, Furina, Kazuha…) extraits comme les armes, avec leurs niveaux d’aptitude.
+2. **Équipes** : 4 personnages du compte, buffs croisés (scope équipe / autres), résonances élémentaires, contexte d’aura ennemie (qui règle aussi les conditions de sets comme Marcheur du feu).
+3. **Rotations sourcées** par équipe (liste d’actions, durée) → DPS d’équipe et DPS personnel, comme les tableaux communautaires.
+4. **Investissements** : graphiques par personnage pour constellations, armes et raffinements (“C1 +x %”, “R5 +y %”), et « quoi améliorer ensuite ».
+5. Réactions appliquées aux coups (vaporisation, fonte, additives).
+6. Simulateur de vœux (M2).
 
 ## Plus tard
 - M2 vœux (dont historique automatique), M3 moteur, M4 équipes et « et si », M5 capture (processus élevé séparé).

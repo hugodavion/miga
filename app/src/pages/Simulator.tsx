@@ -1,0 +1,118 @@
+import { useEffect, useMemo, useState } from "react";
+import { api, type Assumptions, type CompareRow, type ImportView } from "../api";
+import { fill, tr, type Lang, type Strings } from "../i18n";
+import { hitLabel } from "../DamageList";
+import { Stars } from "../ui";
+
+interface Props {
+  t: Strings;
+  lang: Lang;
+  view: ImportView | null;
+  character: string | null;
+  setCharacter: (k: string) => void;
+}
+
+type Kind = "weapons" | "sets";
+const pct = (v: number, lang: Lang) => (v * 100).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function Simulator({ t, lang, view, character, setCharacter }: Props) {
+  const [kind, setKind] = useState<Kind>("weapons");
+  const [metric, setMetric] = useState<string>("best");
+  const [assume, setAssume] = useState<Assumptions>({ conditionsOn: true, maxStacks: true });
+  const [onlyOwned, setOnlyOwned] = useState(false);
+  const [minRarity, setMinRarity] = useState(4);
+  const [rows, setRows] = useState<CompareRow[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const chars = useMemo(
+    () => (view?.audit.characters ?? []).filter((c) => c.known && view?.damage[c.key]?.length),
+    [view],
+  );
+  const key = character && chars.some((c) => c.key === character) ? character : chars[0]?.key ?? null;
+  const hits = (key && view?.damage[key]?.filter((h) => !h.conditional && !h.unverifiedMechanic)) || [];
+
+  const metricHits = useMemo(() => {
+    if (metric === "best") return [];
+    if (metric === "normal") return hits.filter((h) => h.move === "normal").map((h) => h.id);
+    return [metric];
+  }, [metric, hits]);
+
+  useEffect(() => { setMetric("best"); }, [key]);
+  useEffect(() => {
+    if (!key) return;
+    setBusy(true);
+    api.compare(key, kind, metricHits, assume, lang).then(setRows).finally(() => setBusy(false));
+  }, [key, kind, metricHits, assume, lang]);
+
+  if (!view) return <section className="glass soon"><p>{t.sim_noAccount}</p></section>;
+
+  const shown = rows.filter((r) => (kind === "sets" || r.rarity >= minRarity) && (!onlyOwned || r.owned || r.current));
+  const max = Math.max(1, ...shown.map((r) => r.relative));
+  const ref = rows.find((r) => r.current);
+
+  return (
+    <div className="sim">
+      <section className="glass sim-controls">
+        <label className="field">
+          <span className="muted small">{t.sim_pick}</span>
+          <select className="select" value={key ?? ""} onChange={(e) => setCharacter(e.target.value)}>
+            {chars.map((c) => <option key={c.key} value={c.key}>{c.name} · C{c.constellation}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span className="muted small">{t.sim_metric}</span>
+          <select className="select" value={metric} onChange={(e) => setMetric(e.target.value)}>
+            <option value="best">{t.sim_metric_best}</option>
+            {hits.some((h) => h.move === "normal") && <option value="normal">{t.sim_metric_normal}</option>}
+            {hits.map((h) => <option key={h.id} value={h.id}>{tr(t, `move_${h.move}`)} : {hitLabel(h.id, h.move, t) || tr(t, `move_${h.move}`)}</option>)}
+          </select>
+        </label>
+        <div className="segmented">
+          <button className={kind === "weapons" ? "on" : ""} onClick={() => setKind("weapons")}>{t.sim_weapons}</button>
+          <button className={kind === "sets" ? "on" : ""} onClick={() => setKind("sets")}>{t.sim_sets}</button>
+        </div>
+        <div className="toggles">
+          <label className="small"><input type="checkbox" checked={assume.conditionsOn} onChange={(e) => setAssume({ ...assume, conditionsOn: e.target.checked })} /> {t.sim_condOn}</label>
+          <label className="small"><input type="checkbox" checked={assume.maxStacks} onChange={(e) => setAssume({ ...assume, maxStacks: e.target.checked })} /> {t.sim_maxStacks}</label>
+          {kind === "weapons" && (
+            <>
+              <label className="small"><input type="checkbox" checked={onlyOwned} onChange={(e) => setOnlyOwned(e.target.checked)} /> {t.sim_onlyOwned}</label>
+              <div className="segmented">
+                {[5, 4, 3].map((r) => (
+                  <button key={r} className={minRarity === r ? "on" : ""} onClick={() => setMinRarity(r)}>{r}★+</button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      <section className="glass chart">
+        <div className="chart-head">
+          <h2>{ref ? fill(t.sim_reference, { name: `${ref.name}${ref.refinement ? ` R${ref.refinement}` : ""}` }) : t.sim_noRef}</h2>
+          {busy && <span className="muted small">…</span>}
+        </div>
+        <p className="muted small">{kind === "weapons" ? t.sim_explain : t.sim_explainSets} {fill(t.dmg_assumptions, { level: view.enemy.level, res: Math.round(view.enemy.res * 100) })}</p>
+        <div className="bars">
+          {shown.map((r) => (
+            <div key={r.key} className={`bar-row ${r.current ? "current" : ""}`}>
+              <div className="bar-label">
+                <span className="bar-name">{r.name}{r.refinement ? ` R${r.refinement}` : ""}</span>
+                {kind === "weapons" && <Stars n={r.rarity} />}
+                {r.current ? <span className="tag">{t.sim_current}</span> : r.owned && <span className="tag owned">{t.sim_owned}</span>}
+              </div>
+              <div className="bar-track">
+                <div className={`bar-fill r${r.rarity}`} style={{ width: `${(r.relative / max) * 100}%` }} />
+                <div className="bar-ref" style={{ left: `${(1 / max) * 100}%` }} />
+              </div>
+              <div className="bar-value">{pct(r.relative, lang)} %</div>
+              {r.unmodelled.length > 0 && <div className="bar-note" title={r.unmodelled.join("\n")}>{t.sim_unmodelled}</div>}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+
