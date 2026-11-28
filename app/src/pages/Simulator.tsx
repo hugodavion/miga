@@ -3,6 +3,8 @@ import { api, type Assumptions, type CompareRow, type ImportView, type ReactionM
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { hitLabel } from "../DamageList";
 import { Stars } from "../ui";
+import type { Nav } from "../App";
+import { Suggest, type Suggestion } from "../Suggest";
 
 interface Props {
   t: Strings;
@@ -12,12 +14,13 @@ interface Props {
   setCharacter: (k: string) => void;
   teamContext: { team: string[]; reactions: Record<string, ReactionMode> } | null;
   setTeamContext: (c: { team: string[]; reactions: Record<string, ReactionMode> } | null) => void;
+  nav: Nav;
 }
 
 type Kind = "weapons" | "sets";
 const pct = (v: number, lang: Lang) => (v * 100).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function Simulator({ t, lang, view, character, setCharacter, teamContext, setTeamContext }: Props) {
+export function Simulator({ t, lang, view, character, setCharacter, teamContext, setTeamContext, nav }: Props) {
   const [kind, setKind] = useState<Kind>("weapons");
   const [metric, setMetric] = useState<string>("best");
   const [assume, setAssume] = useState<Assumptions>({ conditionsOn: true, maxStacks: true });
@@ -52,6 +55,16 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
   const shown = rows.filter((r) => (kind === "sets" || r.rarity >= minRarity) && (!onlyOwned || r.owned || r.current));
   const max = Math.max(1, ...shown.map((r) => r.relative));
   const ref = rows.find((r) => r.current);
+  const pctGain = (r: CompareRow) => ((r.relative - 1) * 100).toFixed(1);
+  const suggestions: Suggestion[] = [];
+  const betterOwned = rows.find((r) => r.owned && !r.current && r.relative > 1.005 && r.unmodelled.length === 0);
+  if (kind === "weapons" && betterOwned) {
+    suggestions.push({ label: fill(t.sg_betterOwned, { name: `${betterOwned.name}${betterOwned.refinement ? " R" + betterOwned.refinement : ""}`, pct: pctGain(betterOwned) }), hot: true, onClick: () => key && nav.openCharacter(key) });
+  }
+  suggestions.push({ label: kind === "weapons" ? t.sg_sets : t.sg_weapons, onClick: () => setKind(kind === "weapons" ? "sets" : "weapons") });
+  const inTeam = (view.extras.savedTeams ?? []).find((s) => key && s.characters.includes(key));
+  if (inTeam && !teamContext) suggestions.push({ label: fill(t.sg_inTeam, { name: inTeam.name || "#" }), onClick: () => setTeamContext({ team: inTeam.characters, reactions: {} }) });
+  if (key) suggestions.push({ label: fill(t.sg_sheet, { name: view.names[key] ?? key }), onClick: () => nav.openCharacter(key) });
 
   return (
     <div className="sim">
@@ -103,6 +116,7 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
         </div>
       </section>
 
+      <Suggest title={t.sg_title} items={suggestions} />
       <section className="chart">
         <div className="chart-head">
           <h2>{ref ? fill(t.sim_reference, { name: `${ref.name}${ref.refinement ? ` R${ref.refinement}` : ""}` }) : t.sim_noRef}</h2>

@@ -3,12 +3,15 @@ import { api, type Assumptions, type ImportView, type ReactionMode, type TeamVie
 import { fill, fmtStat, statLabel, tr, type Lang, type Strings } from "../i18n";
 import { hitLabel } from "../DamageList";
 import { Dot } from "../ui";
+import type { Nav } from "../App";
+import { Suggest, type Suggestion } from "../Suggest";
 
 interface Props {
   t: Strings;
   lang: Lang;
   view: ImportView | null;
-  onCompare: (character: string, team: string[], reactions: Record<string, ReactionMode>) => void;
+  preset: string[] | null;
+  nav: Nav;
 }
 
 const REACTIONS_FOR: Record<string, ReactionMode[]> = {
@@ -16,9 +19,10 @@ const REACTIONS_FOR: Record<string, ReactionMode[]> = {
 };
 const KEY_STATS = ["atk", "hp", "def", "eleMas", "critRate_", "critDMG_", "enerRech_"];
 
-export function Teams({ t, lang, view, onCompare }: Props) {
+export function Teams({ t, lang, view, preset, nav }: Props) {
   const saved = view?.extras.savedTeams ?? [];
-  const [team, setTeam] = useState<string[]>(() => saved[0]?.characters ?? []);
+  const [team, setTeam] = useState<string[]>(() => preset ?? saved[0]?.characters ?? []);
+  useEffect(() => { if (preset) setTeam(preset); }, [preset]);
   const [reactions, setReactions] = useState<Record<string, ReactionMode>>({});
   const [assume, setAssume] = useState<Assumptions>({ conditionsOn: true, maxStacks: true });
   const [res, setRes] = useState<TeamView | null>(null);
@@ -63,6 +67,7 @@ export function Teams({ t, lang, view, onCompare }: Props) {
 
       {res && (
         <>
+          <Suggest title={t.sg_title} items={teamSuggestions(res, team, reactions, setReactions, elementOf, name, t, nav)} />
           <p className="muted small explain">{t.tm_explain}</p>
           <div className="team-strip">
             <span className="section-title">{t.tm_resonance}</span>
@@ -132,7 +137,7 @@ export function Teams({ t, lang, view, onCompare }: Props) {
                       ))}
                     </tbody>
                   </table>
-                  <button className="btn ghost wide" onClick={() => onCompare(m.key, team, reactions)}>{t.tm_compare}</button>
+                  <button className="btn ghost wide" onClick={() => nav.compare(m.key, { team, reactions })}>{t.tm_compare}</button>
                 </article>
               );
             })}
@@ -147,4 +152,32 @@ export function Teams({ t, lang, view, onCompare }: Props) {
       )}
     </div>
   );
+}
+
+/** Next steps for a team: missing reactions, the carry to optimise, member sheets. */
+function teamSuggestions(
+  res: TeamView,
+  team: string[],
+  reactions: Record<string, ReactionMode>,
+  setReactions: (r: Record<string, ReactionMode>) => void,
+  elementOf: Map<string, string | null>,
+  name: (k: string) => string,
+  t: Strings,
+  nav: Nav,
+): Suggestion[] {
+  const out: Suggestion[] = [];
+  const els = team.map((k) => elementOf.get(k));
+  const pyro = team.find((k) => elementOf.get(k) === "pyro");
+  if (pyro && els.includes("hydro") && !reactions[pyro]) {
+    out.push({ label: fill(t.sg_vaporize, { name: name(pyro) }), hot: true, onClick: () => setReactions({ ...reactions, [pyro]: "vaporize" }) });
+  } else if (pyro && els.includes("cryo") && !reactions[pyro]) {
+    out.push({ label: fill(t.sg_melt, { name: name(pyro) }), hot: true, onClick: () => setReactions({ ...reactions, [pyro]: "melt" }) });
+  }
+  // Carry = the member whose strongest skill/burst hit is the highest.
+  const best = (m: TeamView["members"][number]) =>
+    Math.max(0, ...m.hits.filter((h) => !h.conditional && (h.move === "skill" || h.move === "burst")).map((h) => h.average));
+  const carry = [...res.members].sort((a, b) => best(b) - best(a))[0];
+  if (carry) out.push({ label: fill(t.sg_optimize, { name: name(carry.key) }), onClick: () => nav.compare(carry.key, { team, reactions }) });
+  res.members.slice(0, 2).forEach((m) => out.push({ label: fill(t.sg_sheet, { name: name(m.key) }), onClick: () => nav.openCharacter(m.key) }));
+  return out;
 }

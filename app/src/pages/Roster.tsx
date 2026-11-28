@@ -6,6 +6,9 @@ import { StatSheet } from "../StatSheet";
 import { DamageList } from "../DamageList";
 import { Dot, Stars } from "../ui";
 import { IconClose } from "../Icons";
+import type { Nav } from "../App";
+import { Suggest } from "../Suggest";
+import { fill } from "../i18n";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
 
@@ -15,10 +18,10 @@ interface Props {
   view: ImportView | null;
   selected: string | null;
   setSelected: (k: string | null) => void;
-  onCompare: (k: string) => void;
+  nav: Nav;
 }
 
-export function Roster({ t, lang, view, selected, setSelected, onCompare }: Props) {
+export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   const [all, setAll] = useState<CharacterSummary[]>([]);
   const [scope, setScope] = useState<"mine" | "all">(view ? "mine" : "all");
   const [element, setElement] = useState<Element | null>(null);
@@ -81,12 +84,12 @@ export function Roster({ t, lang, view, selected, setSelected, onCompare }: Prop
         </div>
       </div>
 
-      {selected && <Drawer t={t} lang={lang} view={view} k={selected} onClose={() => setSelected(null)} onCompare={onCompare} />}
+      {selected && <Drawer t={t} lang={lang} view={view} k={selected} onClose={() => setSelected(null)} nav={nav} />}
     </div>
   );
 }
 
-function Drawer({ t, lang, view, k, onClose, onCompare }: { t: Strings; lang: Lang; view: ImportView | null; k: string; onClose: () => void; onCompare: (k: string) => void }) {
+function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; view: ImportView | null; k: string; onClose: () => void; nav: Nav }) {
   const [d, setD] = useState<CharacterDetail | null>(null);
   const row = view?.audit.characters.find((c) => c.key === k);
   const [tab, setTab] = useState<"build" | "profile">(row ? "build" : "profile");
@@ -121,7 +124,17 @@ function Drawer({ t, lang, view, k, onClose, onCompare }: { t: Strings; lang: La
           {row.activeBonuses.length > 0 && (
             <p className="small">{row.activeBonuses.map(([s, n]) => `${s} (${n})`).join(" + ")}</p>
           )}
-          {view?.damage[k]?.length ? <button className="btn wide" onClick={() => onCompare(k)}>{t.sim_compare}</button> : null}
+          <Suggest
+            title={t.sg_title}
+            items={[
+              ...(view?.damage[k]?.length ? [{ label: t.sg_compare, hot: true, onClick: () => nav.compare(k) }] : []),
+              ...(view?.extras.savedTeams ?? [])
+                .map((s, i) => ({ s, i }))
+                .filter(({ s }) => s.characters.includes(k))
+                .slice(0, 2)
+                .map(({ s, i }) => ({ label: fill(t.sg_inTeam, { name: s.name || `#${i + 1}` }), onClick: () => nav.openTeam(s.characters) })),
+            ]}
+          />
           {view?.damage[k] && <DamageList t={t} hits={view.damage[k]} enemy={view.enemy} unmodelled={view.unmodelled[k] ?? []} />}
           {view?.stats[k] && <StatSheet t={t} s={view.stats[k]} />}
         </div>

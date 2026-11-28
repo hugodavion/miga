@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { Nav } from "../App";
 import type { ImportView, RankedAction } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
+import { Logo } from "../Logo";
+import { Suggest, type Suggestion } from "../Suggest";
 
 
 // Resin rules used for the live estimate. [VÉRIFIÉ: écran de résine en jeu]
@@ -15,7 +18,7 @@ interface Props {
   error: string | null;
   onFile: (text: string) => void;
   onForget: () => void;
-  openCharacter: (key: string) => void;
+  nav: Nav;
 }
 
 export function Home(p: Props) {
@@ -24,10 +27,23 @@ export function Home(p: Props) {
   const names = view.names;
   const elementOf = new Map(view.audit.characters.map((c) => [c.key, c.element]));
   const consOf = new Map(view.audit.characters.map((c) => [c.key, c.constellation]));
+  const teamName = (i: number) => view.extras.savedTeams[i]?.name || `#${i + 1}`;
+
+  // Assistant: the most useful next steps for this account.
+  const suggestions: Suggestion[] = [];
+  const abyss = view.actions.find((a) => a.code === "abyssStars");
+  if (abyss && abyss.code === "abyssStars" && view.extras.savedTeams.length) {
+    suggestions.push({ label: fill(t.sg_abyss, { n: abyss.missing }), hot: true, onClick: () => p.nav.openTeam(view.extras.savedTeams[0].characters) });
+  }
+  const carry = view.extras.savedTeams[0]?.characters[0];
+  if (carry) suggestions.push({ label: fill(t.sg_optimize, { name: names[carry] ?? carry }), onClick: () => p.nav.compare(carry, { team: view.extras.savedTeams[0].characters, reactions: {} }) });
+  view.extras.savedTeams.slice(0, 2).forEach((s, i) => suggestions.push({ label: fill(t.sg_team, { name: teamName(i) }), onClick: () => p.nav.openTeam(s.characters) }));
+  suggestions.push({ label: t.sg_roster, onClick: () => p.nav.go("roster") });
 
   return (
     <div className="home">
       <Status t={t} lang={p.lang} view={view} />
+      <Suggest title={t.sg_title} items={suggestions} />
 
       <div className="home-grid">
         <section className="col">
@@ -37,7 +53,7 @@ export function Home(p: Props) {
           ) : (
             <ul className="todo">
               {view.actions.slice(0, 12).map((a, i) => (
-                <li key={i} onClick={() => "character" in a && p.openCharacter(a.character)} className={"character" in a ? "link" : ""}>
+                <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={"character" in a ? "link" : ""}>
                   <span className={`prio p${Math.min(a.priority, 5)}`} />
                   <span className="todo-text">{actionText(a, t, names, p.lang)}</span>
                   {a.active && <span className="tag">{t.activeTag}</span>}
@@ -56,7 +72,7 @@ export function Home(p: Props) {
                 {team.name && <div className="team-name">{team.name}</div>}
                 <div className="team-members">
                   {team.characters.map((k) => (
-                    <button key={k} className={`member el-${elementOf.get(k) ?? "none"}`} onClick={() => p.openCharacter(k)}>
+                    <button key={k} className={`member el-${elementOf.get(k) ?? "none"}`} onClick={() => p.nav.openCharacter(k)}>
                       <span className="member-name">{names[k] ?? k}</span>
                       <span className="member-cv">
                         C{consOf.get(k) ?? 0}
@@ -135,11 +151,31 @@ function Tile({ label, value, sub, meter }: { label: string; value: string; sub:
   return (
     <div className="hud-item">
       <div className="muted small">{label}</div>
-      <div className="big">{value}</div>
+      <div className="big"><CountUp text={value} /></div>
       {meter !== undefined && <div className="meter"><span style={{ width: `${Math.min(100, meter * 100)}%` }} /></div>}
       <div className="muted small">{sub}</div>
     </div>
   );
+}
+
+/** Animates the first number of a label ("32/36" counts up to 32). */
+function CountUp({ text }: { text: string }) {
+  const m = /^(d+)(.*)$/.exec(text);
+  const target = m ? Number(m[1]) : 0;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!m) return;
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / 700);
+      setN(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{m ? `${n}${m[2]}` : text}</>;
 }
 
 function actionText(a: RankedAction, t: Strings, names: Record<string, string>, lang: Lang): string {
@@ -161,7 +197,7 @@ function Hero({ t, busy, error, onFile }: Props) {
   const [over, setOver] = useState(false);
   return (
     <section
-      className={`glass hero ${over ? "over" : ""}`}
+      className={`hero ${over ? "over" : ""}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={async (e) => {
@@ -171,7 +207,7 @@ function Hero({ t, busy, error, onFile }: Props) {
         if (f) onFile(await f.text());
       }}
     >
-      <div className="hero-mark" aria-hidden />
+      <Logo className="hero-mark" />
       <h2>{t.hero_title}</h2>
       <p className="muted">{over ? t.hero_drop : t.hero_text}</p>
       <FilePick t={t} label={busy ? t.importing : t.hero_button} onFile={onFile} primary />

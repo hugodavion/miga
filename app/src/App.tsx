@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, type ImportView } from "./api";
+import { api, type ImportView, type ReactionMode } from "./api";
 import { strings, type Lang } from "./i18n";
 import { IconChevron, IconHome, IconLibrary, IconRoster, IconSimulator, IconTeams, IconWishes } from "./Icons";
+import { Logo } from "./Logo";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { Roster } from "./pages/Roster";
 import { Simulator } from "./pages/Simulator";
 import { Teams } from "./pages/Teams";
-import type { ReactionMode } from "./api";
 
-type Page = "home" | "roster" | "teams" | "simulator" | "wishes" | "library";
+export type Page = "home" | "roster" | "teams" | "simulator" | "wishes" | "library";
 const PAGES: { id: Page; icon: ReactNode }[] = [
   { id: "home", icon: <IconHome /> },
   { id: "roster", icon: <IconRoster /> },
@@ -20,6 +20,19 @@ const PAGES: { id: Page; icon: ReactNode }[] = [
 ];
 const SOON: Page[] = ["wishes"];
 
+export interface TeamCtx {
+  team: string[];
+  reactions: Record<string, ReactionMode>;
+}
+
+/** Navigation shared by every page, so each action can propose the next step. */
+export interface Nav {
+  go: (p: Page) => void;
+  openCharacter: (k: string) => void;
+  openTeam: (team: string[]) => void;
+  compare: (k: string, ctx?: TeamCtx | null) => void;
+}
+
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || "fr");
   const [page, setPage] = useState<Page>("home");
@@ -29,7 +42,8 @@ export function App() {
   const [view, setView] = useState<ImportView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [simTeam, setSimTeam] = useState<{ team: string[]; reactions: Record<string, ReactionMode> } | null>(null);
+  const [simTeam, setSimTeam] = useState<TeamCtx | null>(null);
+  const [teamPreset, setTeamPreset] = useState<string[] | null>(null);
   const t = strings[lang];
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
@@ -48,7 +62,8 @@ export function App() {
   // Keyboard: 1–6 switch pages, Escape closes the dock.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "SELECT") return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "SELECT") return;
       const i = Number(e.key) - 1;
       if (i >= 0 && i < PAGES.length) { setPage(PAGES[i].id); setDockOpen(false); }
       if (e.key === "Escape") setDockOpen(false);
@@ -66,18 +81,23 @@ export function App() {
 
   const label = (p: Page) => t[`nav_${p}` as const];
   const go = (p: Page) => { setPage(p); setDockOpen(false); };
-  const openCharacter = (k: string) => { setSelected(k); go("roster"); };
+  const nav: Nav = {
+    go,
+    openCharacter: (k) => { setSelected(k); go("roster"); },
+    openTeam: (team) => { setTeamPreset(team); go("teams"); },
+    compare: (k, ctx = null) => { setSelected(k); setSimTeam(ctx); go("simulator"); },
+  };
   const current = PAGES.find((p) => p.id === page)!;
 
   return (
     <div className="stage">
       <div className="sky" aria-hidden />
       <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden>M</span>
-          <span className="brand-name">{t.title}</span>
+        <div className="brand" onClick={() => go("home")} role="button">
+          <Logo className="brand-logo" />
+          <span className="brand-name">M<b>.</b>I<b>.</b>G<b>.</b>A<b>.</b></span>
         </div>
-        <h1 className="page-title">{label(page)}</h1>
+        <h1 className="page-title" key={page}>{label(page)}</h1>
         <div className="topbar-right">
           <div className="segmented small-seg">
             <button className={lang === "fr" ? "on" : ""} onClick={() => setLang("fr")}>FR</button>
@@ -87,16 +107,18 @@ export function App() {
       </header>
 
       <main className="viewport" onClick={() => dockOpen && setDockOpen(false)}>
-        {page === "home" && (
-          <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} openCharacter={openCharacter}
-            onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
-        )}
-        {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} onCompare={(k) => { setSelected(k); go("simulator"); }} />}
-        {page === "teams" && <Teams t={t} lang={lang} view={view} onCompare={(k, team, reactions) => { setSelected(k); setSimTeam({ team, reactions }); go("simulator"); }} />}
-        {page === "simulator" && <Simulator t={t} lang={lang} view={view} character={selected} setCharacter={setSelected} teamContext={simTeam} setTeamContext={setSimTeam} />}
-        {page === "library" && <Library t={t} lang={lang} ownedWeapons={ownedWeapons} />}
-        {page === "wishes" && <div className="empty-state"><p>{t.wish_soon}</p></div>}
-        <p className="disclaimer">{t.disclaimer}</p>
+        <div className="page-enter" key={page}>
+          {page === "home" && (
+            <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} nav={nav}
+              onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
+          )}
+          {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} nav={nav} />}
+          {page === "teams" && <Teams t={t} lang={lang} view={view} preset={teamPreset} nav={nav} />}
+          {page === "simulator" && <Simulator t={t} lang={lang} view={view} character={selected} setCharacter={setSelected} teamContext={simTeam} setTeamContext={setSimTeam} nav={nav} />}
+          {page === "library" && <Library t={t} lang={lang} ownedWeapons={ownedWeapons} />}
+          {page === "wishes" && <div className="empty-state"><p>{t.wish_soon}</p></div>}
+          <p className="disclaimer">{t.disclaimer}</p>
+        </div>
       </main>
 
       <nav className={`dock ${dockOpen ? "open" : ""}`} onMouseLeave={() => setDockOpen(false)}>
