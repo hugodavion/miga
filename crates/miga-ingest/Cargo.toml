@@ -1,0 +1,12 @@
+[package]
+name = "miga-ingest"
+description = "Development tool: downloads a pinned upstream data source and regenerates gamedata/"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+publish = false
+
+[dependencies]
+miga-gamedata = { path = "../miga-gamedata" }
+serde_json.workspace = true
+ureq = "3"

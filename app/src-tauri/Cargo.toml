@@ -17,3 +17,5 @@ tauri = { version = "2", features = [] }
 serde.workspace = true
 serde_json.workspace = true
 miga-account = { path = "../../crates/miga-account" }
+miga-audit = { path = "../../crates/miga-audit" }
+miga-gamedata = { path = "../../crates/miga-gamedata" }

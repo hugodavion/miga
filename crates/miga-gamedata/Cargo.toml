@@ -1,0 +1,11 @@
+[package]
+name = "miga-gamedata"
+description = "Versioned game data for M.I.G.A. (schema, embedded data, ingestion transform)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

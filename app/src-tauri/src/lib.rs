@@ -1,50 +1,32 @@
 use miga_account::{ImportWarning, import::summary, import_good_str};
+use miga_audit::Audit;
+use miga_gamedata::{Lang, Meta, embedded};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-/// One roster line for the first account view.
 #[derive(Serialize)]
-struct RosterRow {
-    key: String,
-    constellation: u32,
-    weapon: Option<String>,
-    refinement: Option<u32>,
-    sets: Vec<(String, usize)>,
-}
-
-#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct ImportView {
     source: String,
     summary: BTreeMap<&'static str, usize>,
-    roster: Vec<RosterRow>,
     warnings: Vec<ImportWarning>,
+    audit: Audit,
+    data: &'static Meta,
 }
 
-/// Imports a GOOD/Leyline document passed as text. Nothing is written to disk.
+/// Imports a GOOD/Leyline document passed as text and audits it. Nothing is written to disk.
 #[tauri::command]
-fn import_good(json: String) -> Result<ImportView, String> {
+fn import_good(json: String, lang: String) -> Result<ImportView, String> {
     let report = import_good_str(&json).map_err(|e| e.to_string())?;
+    let lang = if lang == "en" { Lang::En } else { Lang::Fr };
+    let gd = embedded();
     let a = &report.account;
-    let mut roster: Vec<RosterRow> = a
-        .characters
-        .iter()
-        .map(|c| {
-            let weapon = a.weapon_of(&c.key).map(|(_, w)| w);
-            RosterRow {
-                key: c.key.clone(),
-                constellation: c.constellation,
-                weapon: weapon.map(|w| w.key.clone()),
-                refinement: weapon.map(|w| w.refinement),
-                sets: a.equipped_sets(&c.key),
-            }
-        })
-        .collect();
-    roster.sort_by(|x, y| y.constellation.cmp(&x.constellation).then_with(|| x.key.cmp(&y.key)));
     Ok(ImportView {
         source: a.source.clone(),
         summary: summary(a),
-        roster,
-        warnings: report.warnings.clone(),
+        audit: miga_audit::audit(a, gd, lang),
+        warnings: report.warnings,
+        data: &gd.meta,
     })
 }
 

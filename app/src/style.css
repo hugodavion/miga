@@ -39,3 +39,12 @@ table { width: 100%; border-collapse: collapse; background: var(--card); border:
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
 th { position: sticky; top: 0; background: var(--card); }
 footer { margin-top: 32px; }
+tr.unknown td { opacity: 0.6; }
+.ele { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #999; }
+.ele-anemo { background: #4fc9a8; }
+.ele-geo { background: #d9a83a; }
+.ele-electro { background: #a465e0; }
+.ele-dendro { background: #7fbf3b; }
+.ele-hydro { background: #3b8fe0; }
+.ele-pyro { background: #e0563b; }
+.ele-cryo { background: #8fd3e8; }

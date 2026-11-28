@@ -1,0 +1,11 @@
+[package]
+name = "miga-audit"
+description = "Account audit (F1) for M.I.G.A."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+miga-account = { path = "../miga-account" }
+miga-gamedata = { path = "../miga-gamedata" }
+serde.workspace = true
