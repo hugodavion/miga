@@ -30,8 +30,8 @@ export function Home(p: Props) {
       <Status t={t} lang={p.lang} view={view} />
 
       <div className="home-grid">
-        <section className="glass">
-          <h2>{t.todo}</h2>
+        <section className="col">
+          <h2 className="section-title">{t.todo}</h2>
           {view.actions.length === 0 ? (
             <p className="muted">{t.todo_empty}</p>
           ) : (
@@ -47,8 +47,8 @@ export function Home(p: Props) {
           )}
         </section>
 
-        <section className="glass">
-          <h2>{t.savedTeams}</h2>
+        <section className="col">
+          <h2 className="section-title">{t.savedTeams}</h2>
           <p className="muted small">{t.savedTeamsHint}</p>
           <div className="teams">
             {view.extras.savedTeams.map((team, i) => (
@@ -71,7 +71,7 @@ export function Home(p: Props) {
         </section>
       </div>
 
-      <details className="glass details">
+      <details className="fineprint">
         <summary>{t.dataDetails}</summary>
         <p className="small muted">
           {t.source} : {view.source || "—"} · {view.summary.characters} {t.characters.toLowerCase()} · {view.summary.weapons}{" "}
@@ -113,7 +113,7 @@ function Status({ t, lang, view }: { t: Strings; lang: Lang; view: ImportView })
   const expDone = e.expeditions.filter((x) => x.doneAt && x.doneAt <= now).length;
 
   return (
-    <section className="status">
+    <section className="hud">
       {resin && (
         <Tile label={t.resin} value={`${resin.value}/${RESIN_CAP}`} meter={resin.value / RESIN_CAP}
           sub={resin.value >= RESIN_CAP ? t.resin_full : resin.fullAt ? `${t.resin_fullAt} ${fmtTime(resin.fullAt)}` : ""} />
@@ -133,7 +133,7 @@ function Status({ t, lang, view }: { t: Strings; lang: Lang; view: ImportView })
 
 function Tile({ label, value, sub, meter }: { label: string; value: string; sub: string; meter?: number }) {
   return (
-    <div className="glass tile-stat">
+    <div className="hud-item">
       <div className="muted small">{label}</div>
       <div className="big">{value}</div>
       {meter !== undefined && <div className="meter"><span style={{ width: `${Math.min(100, meter * 100)}%` }} /></div>}

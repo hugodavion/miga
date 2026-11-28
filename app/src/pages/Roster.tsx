@@ -5,6 +5,7 @@ import { RichText } from "../RichText";
 import { StatSheet } from "../StatSheet";
 import { DamageList } from "../DamageList";
 import { Dot, Stars } from "../ui";
+import { IconClose } from "../Icons";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
 
@@ -37,7 +38,7 @@ export function Roster({ t, lang, view, selected, setSelected, onCompare }: Prop
   }, [all, scope, element, query, owned, view]);
 
   return (
-    <div className={`roster ${selected ? "with-drawer" : ""}`}>
+    <div className="roster">
       <div className="roster-main">
         <div className="toolbar">
           {view && (
@@ -94,13 +95,13 @@ function Drawer({ t, lang, view, k, onClose, onCompare }: { t: Strings; lang: La
 
   const q = view?.quality[k];
   return (
-    <aside className="glass drawer">
+    <aside className="sheet">
       <header className="drawer-head">
         <div>
           <h2><Dot element={d?.element ?? row?.element ?? null} /> {d?.name ?? row?.name ?? k}</h2>
           <p className="muted small">{d ? `${d.title} · ${d.element ? tr(t, `ele_${d.element}`) : ""} · ${tr(t, `wt_${d.weaponType}`)}` : ""}</p>
         </div>
-        <button className="close" onClick={onClose} aria-label="Close">×</button>
+        <button className="close" onClick={onClose} aria-label="Close"><IconClose /></button>
       </header>
       {row && (
         <div className="segmented">

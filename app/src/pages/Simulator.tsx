@@ -44,7 +44,7 @@ export function Simulator({ t, lang, view, character, setCharacter }: Props) {
     api.compare(key, kind, metricHits, assume, lang).then(setRows).finally(() => setBusy(false));
   }, [key, kind, metricHits, assume, lang]);
 
-  if (!view) return <section className="glass soon"><p>{t.sim_noAccount}</p></section>;
+  if (!view) return <div className="empty-state"><p>{t.sim_noAccount}</p></div>;
 
   const shown = rows.filter((r) => (kind === "sets" || r.rarity >= minRarity) && (!onlyOwned || r.owned || r.current));
   const max = Math.max(1, ...shown.map((r) => r.relative));
@@ -52,7 +52,7 @@ export function Simulator({ t, lang, view, character, setCharacter }: Props) {
 
   return (
     <div className="sim">
-      <section className="glass sim-controls">
+      <section className="toolbar sim-controls">
         <label className="field">
           <span className="muted small">{t.sim_pick}</span>
           <select className="select" value={key ?? ""} onChange={(e) => setCharacter(e.target.value)}>
@@ -87,7 +87,7 @@ export function Simulator({ t, lang, view, character, setCharacter }: Props) {
         </div>
       </section>
 
-      <section className="glass chart">
+      <section className="chart">
         <div className="chart-head">
           <h2>{ref ? fill(t.sim_reference, { name: `${ref.name}${ref.refinement ? ` R${ref.refinement}` : ""}` }) : t.sim_noRef}</h2>
           {busy && <span className="muted small">…</span>}
@@ -106,7 +106,13 @@ export function Simulator({ t, lang, view, character, setCharacter }: Props) {
                 <div className="bar-ref" style={{ left: `${(1 / max) * 100}%` }} />
               </div>
               <div className="bar-value">{pct(r.relative, lang)} %</div>
-              {r.unmodelled.length > 0 && <div className="bar-note" title={r.unmodelled.join("\n")}>{t.sim_unmodelled}</div>}
+              {(r.unmodelled.length > 0 || (r.conditional && assume.conditionsOn)) && (
+                <div className="bar-note" title={r.unmodelled.join("\n")}>
+                  {[r.conditional && assume.conditionsOn ? t.sim_assumesCond : "", r.unmodelled.length ? t.sim_unmodelled : ""]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              )}
             </div>
           ))}
         </div>

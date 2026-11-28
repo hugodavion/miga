@@ -149,6 +149,32 @@ impl Default for Assumptions {
     }
 }
 
+/// Buff stats the damage layer does not use yet (reaction-specific bonuses). They are
+/// reported as not modelled instead of being silently dropped.
+fn unused_stat(stat: &str) -> bool {
+    const REACTIONS: [&str; 18] = [
+        "vaporize",
+        "melt",
+        "overloaded",
+        "superconduct",
+        "electrocharged",
+        "shattered",
+        "swirl",
+        "burning",
+        "bloom",
+        "hyperbloom",
+        "burgeon",
+        "aggravate",
+        "spread",
+        "crystallize",
+        "lunarcharged",
+        "lunarbloom",
+        "lunarcrystallize",
+        "stellar",
+    ];
+    REACTIONS.iter().any(|r| stat.starts_with(r))
+}
+
 struct Ctx<'a> {
     character: &'a str,
     refinement: u32,
@@ -250,6 +276,10 @@ pub fn combat_stats(
         if let Some(src) = weapon_buffs(&w.key) {
             let static_bonus = gd.weapon(&w.key).map(|d| &d.refinement_bonus);
             for b in src.buffs.iter().filter(|b| b.scope != "others") {
+                if unused_stat(&b.stat) {
+                    unmodelled.push(format!("{}: {}", w.key, b.stat));
+                    continue;
+                }
                 // Skip unconditional values already counted as static refinement stats.
                 if matches!(b.value, BuffValue::Ref { .. } | BuffValue::Num { .. })
                     && static_bonus.is_some_and(|s| s.contains_key(&b.stat))
@@ -292,6 +322,12 @@ pub fn combat_stats(
     for (set, n) in counts {
         let Some(src) = set_buffs(set) else { continue };
         for b in src.buffs.iter().filter(|b| b.scope != "others") {
+            if unused_stat(&b.stat) {
+                if n >= 2 {
+                    unmodelled.push(format!("{set}: {}", b.stat));
+                }
+                continue;
+            }
             let ctx = Ctx {
                 character: &ch.key,
                 refinement: 1,
