@@ -4,6 +4,8 @@
 //!
 //! Levels and talent levels are deliberately not flagged (product requirement).
 
+pub mod insights;
+
 use miga_account::Account;
 use miga_gamedata::{Element, GameData, Lang, WeaponType};
 use serde::Serialize;

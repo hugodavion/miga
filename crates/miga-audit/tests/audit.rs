@@ -81,3 +81,29 @@ fn private_real_account_if_present() {
         }
     }
 }
+
+#[test]
+fn insights_rank_active_characters_first() {
+    use miga_audit::insights::{Action, actions};
+    let json = r#"{"format":"GOOD","version":3,"source":"synthetic","timestamp":100,
+      "characters":[{"key":"Bennett","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":1,"burst":1}},
+                    {"key":"Xiangling","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":1,"burst":1}}],
+      "weapons":[{"key":"SkywardBlade","level":90,"ascension":6,"refinement":1,"location":"Bennett","lock":true},
+                 {"key":"AquilaFavonia","level":1,"ascension":0,"refinement":1,"location":"","lock":true}],
+      "artifacts":[
+        {"setKey":"NoblesseOblige","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"Bennett","lock":false,"substats":[{"key":"critRate_","value":3.9}]},
+        {"setKey":"NoblesseOblige","slotKey":"plume","level":20,"rarity":5,"mainStatKey":"atk","location":"Bennett","lock":false,"substats":[]},
+        {"setKey":"NoblesseOblige","slotKey":"sands","level":8,"rarity":5,"mainStatKey":"enerRech_","location":"Bennett","lock":false,"substats":[{"key":"critDMG_","value":7.8}]},
+        {"setKey":"GladiatorsFinale","slotKey":"goblet","level":20,"rarity":5,"mainStatKey":"hp_","location":"Bennett","lock":false,"substats":[]},
+        {"setKey":"NoblesseOblige","slotKey":"circlet","level":20,"rarity":5,"mainStatKey":"heal_","location":"Bennett","lock":false,"substats":[]}],
+      "gi_tasks":{"abyss":{"start":0,"end":200,"stars":32,"maxStars":36}},
+      "gi_wardrobe":{"teams":{"1":{"name":"","characters":["Xiangling","Bennett"]}}}}"#;
+    let acc = import_good_str(json).unwrap().account;
+    let a = actions(&acc, embedded());
+    assert!(matches!(a[0].action, Action::AbyssStars { missing: 4, .. }));
+    assert!(a.iter().any(|x| x.active && matches!(&x.action, Action::BuildCharacter { character, no_weapon: true, artifacts: 0 } if character == "Xiangling")));
+    assert!(a.iter().any(|x| matches!(&x.action, Action::LevelArtifacts { character, count: 1 } if character == "Bennett")));
+    assert!(a.iter().any(|x| matches!(&x.action, Action::UnusedWeapons { keys } if keys == &vec!["AquilaFavonia".to_string()])));
+    let q = miga_audit::insights::build_quality(&acc, "Bennett");
+    assert_eq!(q.crit_value, 15.6);
+}

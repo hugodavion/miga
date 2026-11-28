@@ -43,16 +43,24 @@ _Dernière mise à jour : 2026-11-28_
 - Réactions : amplifiantes, additives, transformatives, Cristallisation, avec tables de niveau (0–200) ; Lunaires et Stellar listées sans chiffre (non vérifiées). Page « Réactions » avec calculateur (niveau, maîtrise, bonus, RÉS).
 - 30 tests verts.
 
+## Fait (suite 4, 2026-11-28) — refonte de l’interface
+- Accueil : résine (estimation en direct), Abîme, Théâtre, Bénédiction lunaire, expéditions, monnaie du royaume ; liste « À faire » classée (étoiles manquantes, personnages actifs à équiper, artefacts à monter, pièce manquante pour un bonus, armes 5★ inutilisées) ; équipes enregistrées en jeu avec Valeur CRIT.
+- Personnages : cartes en verre (mes personnages / tous, filtres), panneau latéral Build (arme, Valeur CRIT, artefacts au max, bonus actifs, stats finales) et Fiche (textes, stats de base, aptitudes, constellations).
+- Encyclopédie : armes, sets, réactions regroupés.
+- Glisser-déposer du fichier, compte mémorisé localement, FR/EN mémorisé.
+- Lecture des extensions Leyline (`miga-account::extras`), alias `Traveler` résolu dans les équipes et expéditions.
+- 36 tests verts. Vérifié à l’écran sur le compte réel.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
 - L’import via l’interface n’a pas encore été essayé à la main par l’utilisateur.
 
 ## Prochaines étapes
-1. Faire comparer par l’utilisateur 2–3 fiches de stats finales avec l’écran du jeu.
-2. Couche 3 : dégâts d’un coup (multiplicateurs de talents alignés sur leurs libellés, DÉF, RÉS, CRIT, réactions), d’abord pour quelques personnages.
-3. Extensions Leyline : Abîme, Théâtre, résine, équipes enregistrées.
-4. M2 vœux (simulateur + historique automatique).
+1. Simulateur de vœux (M2) : probabilités, budget, pity ; puis historique automatique.
+2. Couche 3 du moteur : dégâts par coup, puis comparaisons d’armes/sets par personnage (« que changer »), pour alimenter « À faire » avec des gains chiffrés.
+3. Priorités de farm (domaines, boss, talents) à partir de l’inventaire de matériaux.
+4. Comparer 2–3 fiches de stats finales avec l’écran du jeu (utilisateur).
 
 ## Plus tard
 - M2 vœux (dont historique automatique), M3 moteur, M4 équipes et « et si », M5 capture (processus élevé séparé).

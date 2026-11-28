@@ -1,5 +1,6 @@
 //! Account data for M.I.G.A.: raw GOOD model, normalized model, import.
 
+pub mod extras;
 pub mod good;
 pub mod import;
 pub mod model;

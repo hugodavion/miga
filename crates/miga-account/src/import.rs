@@ -171,6 +171,17 @@ pub fn normalize(file: GoodFile) -> Result<ImportReport, ImportError> {
     }
 
     let player = player_info(&file.extra);
+    let mut extras = crate::extras::read(&file.extra);
+    // Leyline uses the generic `Traveler` key outside `characters`, like GOOD locations.
+    if let Some(t) = &resolver.traveler {
+        let fix = |k: &mut String| {
+            if k == TRAVELER_LOCATION {
+                *k = t.clone();
+            }
+        };
+        extras.saved_teams.iter_mut().flat_map(|x| x.characters.iter_mut()).for_each(fix);
+        extras.expeditions.iter_mut().for_each(|x| fix(&mut x.character));
+    }
 
     Ok(ImportReport {
         account: Account {
@@ -180,6 +191,7 @@ pub fn normalize(file: GoodFile) -> Result<ImportReport, ImportError> {
             artifacts,
             materials: file.materials,
             player,
+            extras,
         },
         warnings: w,
     })

@@ -190,6 +190,9 @@ pub struct Account {
     pub artifacts: Vec<Artifact>,
     pub materials: BTreeMap<String, i64>,
     pub player: PlayerInfo,
+    /// Exporter extensions (resin, Abyss, Theater, saved teams…), when present.
+    #[serde(default)]
+    pub extras: crate::extras::Extras,
 }
 
 impl Account {

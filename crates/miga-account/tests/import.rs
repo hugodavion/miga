@@ -159,3 +159,23 @@ fn private_real_account_if_present() {
         assert!(serious.is_empty(), "{}: {:?}", p.display(), serious);
     }
 }
+
+#[test]
+fn leyline_extras_are_read() {
+    let json = r#"{"format":"GOOD","version":3,"source":"synthetic","timestamp":1795819138940,
+      "gi_tasks":{"resin":{"value":59,"nextAt":1795819266},"abyss":{"start":1,"end":2,"stars":32,"maxStars":36},
+                  "welkin":{"days":33},"realm":{"value":600,"limit":600},"transformer":{"usedAt":1,"readyAt":5},
+                  "expeditions":[{"character":"Bennett","id":1,"start":0,"hours":20,"doneAt":99}]},
+      "gi_endgame":{"theater":{"season":1,"stars":7,"maxStars":10}},
+      "characters":[{"key":"TravelerAnemo","level":1,"constellation":0,"ascension":0,"talent":{"auto":1,"skill":1,"burst":1}}],
+      "gi_wardrobe":{"teams":{"1":{"name":"A","characters":["Bennett","","Xiangling","Traveler"]},"2":{"name":"","characters":["","","",""]}}}}"#;
+    let e = import_good_str(json).unwrap().account.extras;
+    assert_eq!(e.exported_at, Some(1795819138));
+    assert_eq!(e.resin.unwrap().value, 59);
+    assert_eq!(e.abyss.unwrap().stars, 32);
+    assert_eq!(e.theater.unwrap().max_stars, 10);
+    assert_eq!(e.welkin_days, Some(33));
+    assert_eq!(e.expeditions[0].character, "Bennett");
+    assert_eq!(e.saved_teams.len(), 1, "empty teams are dropped");
+    assert_eq!(e.saved_teams[0].characters, vec!["Bennett", "Xiangling", "TravelerAnemo"]);
+}

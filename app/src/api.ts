@@ -41,12 +41,33 @@ export interface Issue {
 export interface FinalStats {
   baseHp: number; baseAtk: number; baseDef: number; totals: Stats; gaps: string[];
 }
+export interface Progress { stars: number; maxStars: number; start: number | null; end: number | null }
+export interface Extras {
+  exportedAt: number | null; resin: { value: number; nextAt: number | null } | null;
+  abyss: Progress | null; theater: Progress | null; welkinDays: number | null;
+  realmCurrency: { value: number; limit: number } | null; transformerReadyAt: number | null;
+  expeditions: { character: string; doneAt: number | null }[];
+  savedTeams: { name: string; characters: string[] }[];
+}
+export type Action =
+  | { code: "abyssStars"; missing: number; endsAt: number | null }
+  | { code: "theaterStars"; missing: number }
+  | { code: "buildCharacter"; character: string; noWeapon: boolean; artifacts: number }
+  | { code: "levelArtifacts"; character: string; count: number }
+  | { code: "completeSet"; character: string; set: string; have: number; need: number }
+  | { code: "unusedWeapons"; keys: string[] };
+export type RankedAction = Action & { priority: number; active: boolean };
+export interface BuildQuality { critValue: number; artifactCount: number; maxLevelCount: number }
 export interface ImportView {
   source: string;
   summary: Record<string, number>;
   warnings: unknown[];
   audit: { characters: CharacterRow[]; spareWeapons: SpareWeapon[]; issues: Issue[] };
   stats: Record<string, FinalStats>;
+  quality: Record<string, BuildQuality>;
+  actions: RankedAction[];
+  extras: Extras;
+  names: Record<string, string>;
   data: { gameVersion: string; source: { name: string; commit: string; license: string } };
 }
 
@@ -59,6 +80,9 @@ export interface ReactionView {
 }
 
 export const api = {
+  saveAccount: (json: string) => invoke<void>("save_account", { json }),
+  loadAccount: () => invoke<string | null>("load_account"),
+  forgetAccount: () => invoke<void>("forget_account"),
   reactions: (input: ReactionInput) => invoke<ReactionView[]>("reactions", { input }),
   importGood: (json: string, lang: Lang) => invoke<ImportView>("import_good", { json, lang }),
   listCharacters: (lang: Lang) => invoke<CharacterSummary[]>("list_characters", { lang }),
