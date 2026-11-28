@@ -100,12 +100,17 @@ fn import_good(
         audit: miga_audit::audit(a, gd, lang),
         damage: combat
             .iter()
-            .filter_map(|(k, cs)| {
+            .filter_map(|(k, _)| {
+                // Alone, but with the character's own passives and constellations.
                 let c = a.character(k)?;
-                Some((
-                    k.clone(),
-                    miga_engine::damage::character_hits(gd, c, &cs.stats, enemy),
-                ))
+                let one = [miga_engine::team::Member {
+                    ch: c,
+                    weapon: a.weapon_of(k).map(|(_, w)| w),
+                    artifacts: a.artifacts_of(k).map(|(_, x)| x).collect(),
+                    reaction: None,
+                }];
+                let mut r = miga_engine::team::evaluate(gd, &one, enemy, Default::default());
+                Some((k.clone(), r.members.swap_remove(0).hits))
             })
             .collect(),
         unmodelled: combat
@@ -177,77 +182,223 @@ struct CompareRow {
     conditional: bool,
 }
 
-/// Weapon or set comparison for one character of the loaded account.
+/// Builds team members from account keys (unknown keys are skipped).
+fn members_of<'a>(
+    a: &'a miga_account::Account,
+    keys: &[String],
+    reactions: &BTreeMap<String, miga_engine::damage::ReactionMode>,
+) -> Vec<miga_engine::team::Member<'a>> {
+    keys.iter()
+        .filter_map(|k| a.character(k))
+        .filter(|c| embedded().character(&c.key).is_some())
+        .map(|c| miga_engine::team::Member {
+            ch: c,
+            weapon: a.weapon_of(&c.key).map(|(_, w)| w),
+            artifacts: a.artifacts_of(&c.key).map(|(_, x)| x).collect(),
+            reaction: reactions.get(&c.key).copied(),
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TeamView {
+    #[serde(flatten)]
+    result: miga_engine::team::TeamResult,
+    /// Same members alone (own equipment and passives only), for deltas.
+    solo: BTreeMap<String, BTreeMap<String, f64>>,
+    names: BTreeMap<String, String>,
+}
+
+/// Evaluates a team of the loaded account.
 #[tauri::command]
+fn team_eval(
+    state: tauri::State<AppState>,
+    team: Vec<String>,
+    reactions: BTreeMap<String, miga_engine::damage::ReactionMode>,
+    assumptions: miga_engine::combat::Assumptions,
+    lang: String,
+) -> Result<TeamView, String> {
+    let guard = state.account.lock().map_err(|e| e.to_string())?;
+    let a = guard.as_ref().ok_or("no account loaded")?;
+    let gd = embedded();
+    let l = kb::lang(&lang);
+    let enemy = miga_engine::damage::Enemy::default();
+    let ms = members_of(a, &team, &reactions);
+    let result = miga_engine::team::evaluate(gd, &ms, enemy, assumptions);
+    let solo = ms
+        .iter()
+        .map(|m| {
+            let one = [miga_engine::team::Member {
+                ch: m.ch,
+                weapon: m.weapon,
+                artifacts: m.artifacts.clone(),
+                reaction: None,
+            }];
+            let r = miga_engine::team::evaluate(gd, &one, enemy, assumptions);
+            (m.ch.key.clone(), r.members[0].stats.totals.clone())
+        })
+        .collect();
+    let mut names: BTreeMap<String, String> = BTreeMap::new();
+    for m in &result.members {
+        for r in &m.received {
+            let n = gd
+                .character(&r.from)
+                .map(|x| x.names.get(l).to_string())
+                .or_else(|| gd.weapon(&r.from).map(|x| x.names.get(l).to_string()))
+                .or_else(|| gd.artifact_set(&r.from).map(|x| x.names.get(l).to_string()));
+            if let Some(n) = n {
+                names.insert(r.from.clone(), n);
+            }
+        }
+        if let Some(c) = gd.character(&m.key) {
+            names.insert(m.key.clone(), c.names.get(l).to_string());
+        }
+    }
+    for r in &result.resonances {
+        if let Some(n) = miga_engine::team::resonance_name(r, lang == "fr") {
+            names.insert(r.clone(), n);
+        }
+    }
+    Ok(TeamView {
+        result,
+        solo,
+        names,
+    })
+}
+
+/// Weapon or set comparison for one character, alone or inside a team of the loaded
+/// account (the character's personal damage on the chosen measure).
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
 fn compare(
     state: tauri::State<AppState>,
     character: String,
     kind: String,
     metric: miga_engine::combat::Metric,
     assumptions: miga_engine::combat::Assumptions,
+    team: Option<Vec<String>>,
+    reactions: Option<BTreeMap<String, miga_engine::damage::ReactionMode>>,
     lang: String,
 ) -> Result<Vec<CompareRow>, String> {
+    use miga_engine::combat::{is_conditional, metric_value, set_buffs, weapon_buffs};
+    use miga_engine::team::{Swap, member_hits_with};
     let guard = state.account.lock().map_err(|e| e.to_string())?;
     let a = guard.as_ref().ok_or("no account loaded")?;
     let gd = embedded();
     let l = kb::lang(&lang);
-    let ch = a.character(&character).ok_or("unknown character")?;
-    let w = a.weapon_of(&character).map(|(_, w)| w);
-    let arts: Vec<_> = a.artifacts_of(&character).map(|(_, x)| x).collect();
     let enemy = miga_engine::damage::Enemy::default();
+    let reactions = reactions.unwrap_or_default();
+    let mut keys = team.unwrap_or_default();
+    if !keys.contains(&character) {
+        keys = vec![character.clone()];
+    }
+    let ms = members_of(a, &keys, &reactions);
+    let subject = ms
+        .iter()
+        .position(|m| m.ch.key == character)
+        .ok_or("unknown character")?;
+    let ch = ms[subject].ch;
+    let cd = gd.character(&ch.key).ok_or("unknown character")?;
+    let current_weapon = ms[subject].weapon;
+    let arts = ms[subject].artifacts.clone();
+
+    let mut rows: Vec<CompareRow> = Vec::new();
     if kind == "sets" {
-        return Ok(miga_engine::combat::compare_sets(
-            gd,
-            ch,
-            w,
-            &arts,
-            &metric,
-            enemy,
-            assumptions,
-        )
-        .into_iter()
-        .map(|r| CompareRow {
-            name: gd
-                .artifact_set(&r.set)
-                .map(|s| s.names.get(l).to_string())
-                .unwrap_or_else(|| r.set.clone()),
-            rarity: 5,
-            key: r.set,
-            refinement: None,
-            owned: false,
-            current: r.current,
-            value: r.value,
-            relative: r.relative,
-            unmodelled: r.unmodelled,
-            conditional: r.conditional,
-        })
-        .collect());
+        let mut counts: BTreeMap<&str, u8> = BTreeMap::new();
+        for x in &arts {
+            *counts.entry(x.set_key.as_str()).or_default() += 1;
+        }
+        let current_set = counts
+            .iter()
+            .filter(|(_, n)| **n >= 4)
+            .map(|(k, _)| k.to_string())
+            .next();
+        for (key, s) in gd
+            .artifact_sets
+            .iter()
+            .filter(|(_, s)| s.rarities.contains(&5) && s.set_bonus_counts.contains(&4))
+        {
+            let hits = member_hits_with(gd, &ms, subject, Swap::Set(key), enemy, assumptions);
+            rows.push(CompareRow {
+                key: key.clone(),
+                name: s.names.get(l).to_string(),
+                rarity: 5,
+                refinement: None,
+                owned: false,
+                current: current_set.as_deref() == Some(key.as_str()),
+                value: metric_value(&hits, &metric),
+                relative: 0.0,
+                unmodelled: set_buffs(key)
+                    .map(|b| b.unmodelled.iter().map(|u| u.what.clone()).collect())
+                    .unwrap_or_default(),
+                conditional: is_conditional(set_buffs(key)),
+            });
+        }
+    } else {
+        let mut owned: BTreeMap<String, u32> = BTreeMap::new();
+        for x in &a.weapons {
+            let e = owned.entry(x.key.clone()).or_insert(0);
+            *e = (*e).max(x.refinement);
+        }
+        for (key, w) in gd
+            .weapons
+            .iter()
+            .filter(|(_, w)| w.weapon_type == cd.weapon_type && w.rarity >= 3)
+        {
+            let is_current = current_weapon.is_some_and(|c| &c.key == key);
+            let refinement = if is_current {
+                current_weapon.map(|c| c.refinement).unwrap_or(1)
+            } else if let Some(r) = owned.get(key) {
+                *r
+            } else if w.rarity == 5 {
+                1
+            } else {
+                5
+            };
+            let weapon = miga_account::model::Weapon {
+                key: key.clone(),
+                level: 90,
+                ascension: 6,
+                refinement,
+                lock: false,
+                equipped_by: Some(ch.key.clone()),
+            };
+            let hits =
+                member_hits_with(gd, &ms, subject, Swap::Weapon(&weapon), enemy, assumptions);
+            let cs = miga_engine::combat::combat_stats(gd, ch, Some(&weapon), &arts, assumptions);
+            rows.push(CompareRow {
+                key: key.clone(),
+                name: w.names.get(l).to_string(),
+                rarity: w.rarity,
+                refinement: Some(refinement),
+                owned: is_current || owned.contains_key(key),
+                current: is_current,
+                value: metric_value(&hits, &metric),
+                relative: 0.0,
+                unmodelled: cs
+                    .unmodelled
+                    .into_iter()
+                    .filter(|u| u.starts_with(&format!("{key}:")))
+                    .collect(),
+                conditional: is_conditional(weapon_buffs(key)),
+            });
+        }
     }
-    let mut owned: BTreeMap<String, u32> = BTreeMap::new();
-    for x in &a.weapons {
-        let e = owned.entry(x.key.clone()).or_insert(0);
-        *e = (*e).max(x.refinement);
+    let reference = rows
+        .iter()
+        .find(|r| r.current)
+        .map(|r| r.value)
+        .unwrap_or_else(|| rows.iter().map(|r| r.value).fold(0.0, f64::max));
+    for r in &mut rows {
+        r.relative = if reference > 0.0 {
+            r.value / reference
+        } else {
+            0.0
+        };
     }
-    Ok(
-        miga_engine::combat::compare_weapons(gd, ch, w, &owned, &arts, &metric, enemy, assumptions)
-            .into_iter()
-            .map(|r| CompareRow {
-                name: gd
-                    .weapon(&r.key)
-                    .map(|x| x.names.get(l).to_string())
-                    .unwrap_or_else(|| r.key.clone()),
-                rarity: gd.weapon(&r.key).map(|x| x.rarity).unwrap_or(0),
-                key: r.key,
-                refinement: Some(r.refinement),
-                owned: r.owned,
-                current: r.current,
-                value: r.value,
-                relative: r.relative,
-                unmodelled: r.unmodelled,
-                conditional: r.conditional,
-            })
-            .collect(),
-    )
+    rows.sort_by(|x, y| y.value.total_cmp(&x.value));
+    Ok(rows)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -257,6 +408,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             import_good,
             compare,
+            team_eval,
             save_account,
             load_account,
             forget_account,

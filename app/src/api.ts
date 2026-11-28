@@ -94,9 +94,22 @@ export interface CompareRow {
   value: number; relative: number; unmodelled: string[]; conditional: boolean;
 }
 
+export type ReactionMode = "vaporize" | "melt" | "aggravate" | "spread";
+export interface Received { from: string; stat: string; value: number }
+export interface MemberResult {
+  key: string; stats: FinalStats; hits: HitDamage[]; received: Received[]; reaction: ReactionMode | null;
+}
+export interface TeamView {
+  members: MemberResult[]; resonances: string[]; resChange: Record<string, number>; resSources: Received[]; unmodelled: string[];
+  assumptions: Assumptions; enemy: Enemy; solo: Record<string, Stats>; names: Record<string, string>;
+}
+
 export const api = {
-  compare: (character: string, kind: "weapons" | "sets", hits: string[], assumptions: Assumptions, lang: Lang) =>
-    invoke<CompareRow[]>("compare", { character, kind, metric: { hits }, assumptions, lang }),
+  teamEval: (team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, lang: Lang) =>
+    invoke<TeamView>("team_eval", { team, reactions, assumptions, lang }),
+  compare: (character: string, kind: "weapons" | "sets", hits: string[], assumptions: Assumptions, lang: Lang,
+    team: string[] | null = null, reactions: Record<string, ReactionMode> = {}) =>
+    invoke<CompareRow[]>("compare", { character, kind, metric: { hits }, assumptions, team, reactions, lang }),
   saveAccount: (json: string) => invoke<void>("save_account", { json }),
   loadAccount: () => invoke<string | null>("load_account"),
   forgetAccount: () => invoke<void>("forget_account"),

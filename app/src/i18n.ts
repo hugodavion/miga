@@ -2,6 +2,32 @@
 export type Lang = "fr" | "en";
 
 const fr = {
+  "stat_all_dmg_": "Bonus de DGT",
+  "stat_incHeal_": "Soins reçus",
+  "stat_dmgInc": "DGT supplémentaires",
+  "stat_critRate_suffix": "Taux CRIT",
+  "stat_critDMG_suffix": "DGT CRIT",
+  "nav_teams": "Équipes",
+  "tm_pick": "Équipe",
+  "tm_custom": "Personnalisée",
+  "tm_member": "Membre {n}",
+  "tm_none": "—",
+  "tm_reaction": "Réaction",
+  "rx_none": "Aucune",
+  "tm_received": "Buffs reçus",
+  "tm_receivedNone": "Aucun buff reçu de l’équipe.",
+  "tm_resonance": "Résonances",
+  "tm_enemy": "Ennemi",
+  "tm_resShred": "RÉS {ele} {v} %",
+  "tm_topHits": "Coups principaux",
+  "tm_vsSolo": "vs seul",
+  "tm_compare": "Comparer ses armes dans cette équipe",
+  "tm_unmodelled": "Effets non modélisés dans cette équipe : {n}",
+  "tm_explain": "Chaque membre reçoit les buffs de ses coéquipiers (aptitudes, constellations, armes, sets), les résonances et les réductions de RÉS. Réaction : appliquée à chaque coup de l’élément concerné (simplification ; les rotations réelles alternent). Pas encore de DPS par seconde : il faut des rotations sourcées.",
+  "sim_context": "Contexte",
+  "sim_alone": "Seul (ses propres passifs)",
+  "sim_inTeam": "Dans l’équipe : {names}",
+  "tm_noAccount": "Importe ton compte pour composer des équipes.",
   "sim_pick": "Personnage",
   "sim_weapons": "Armes",
   "sim_sets": "Sets (4 pièces)",
@@ -148,7 +174,6 @@ const fr = {
   stat_charged_dmg_: "Bonus DGT attaque chargée",
   stat_plunging_dmg_: "Bonus DGT attaque plongeante",
   stat_shield_: "Puissance du bouclier",
-  stat_incHeal_: "Soins reçus",
   stat_anemo_res_: "RÉS Anémo",
   stat_geo_res_: "RÉS Géo",
   stat_electro_res_: "RÉS Électro",
@@ -236,6 +261,32 @@ const fr = {
 };
 
 const en: typeof fr = {
+  "stat_all_dmg_": "DMG Bonus",
+  "stat_incHeal_": "Incoming Healing",
+  "stat_dmgInc": "Additional DMG",
+  "stat_critRate_suffix": "CRIT Rate",
+  "stat_critDMG_suffix": "CRIT DMG",
+  "nav_teams": "Teams",
+  "tm_pick": "Team",
+  "tm_custom": "Custom",
+  "tm_member": "Member {n}",
+  "tm_none": "—",
+  "tm_reaction": "Reaction",
+  "rx_none": "None",
+  "tm_received": "Buffs received",
+  "tm_receivedNone": "No buff received from the team.",
+  "tm_resonance": "Resonances",
+  "tm_enemy": "Enemy",
+  "tm_resShred": "{ele} RES {v}%",
+  "tm_topHits": "Main hits",
+  "tm_vsSolo": "vs alone",
+  "tm_compare": "Compare weapons in this team",
+  "tm_unmodelled": "Effects not modelled in this team: {n}",
+  "tm_explain": "Each member gets teammates’ buffs (talents, constellations, weapons, sets), resonances and RES reductions. Reaction: applied to every hit of the matching element (simplification; real rotations alternate). No damage-per-second yet: that needs sourced rotations.",
+  "sim_context": "Context",
+  "sim_alone": "Alone (own passives)",
+  "sim_inTeam": "In team: {names}",
+  "tm_noAccount": "Import your account to build teams.",
   "sim_pick": "Character",
   "sim_weapons": "Weapons",
   "sim_sets": "Sets (4-piece)",
@@ -382,7 +433,6 @@ const en: typeof fr = {
   stat_charged_dmg_: "Charged Attack DMG Bonus",
   stat_plunging_dmg_: "Plunging Attack DMG Bonus",
   stat_shield_: "Shield Strength",
-  stat_incHeal_: "Incoming Healing Bonus",
   stat_anemo_res_: "Anemo RES",
   stat_geo_res_: "Geo RES",
   stat_electro_res_: "Electro RES",
@@ -474,6 +524,20 @@ export const strings: Record<Lang, Strings> = { fr, en };
 /** Looks up a dynamic key (e.g. `stat_atk_`), falling back to the raw key. */
 export function tr(t: Strings, key: string): string {
   return (t as Record<string, string>)[key] ?? key;
+}
+
+/** Readable label for any engine stat key, including scoped ones (`skill_dmgInc`, `cryo_critDMG_`). */
+export function statLabel(t: Strings, key: string): string {
+  const direct = (t as Record<string, string>)[`stat_${key}`];
+  if (direct) return direct;
+  const m = /^(w+?)_(dmgInc|critRate_|critDMG_|dmg_)$/.exec(key);
+  if (m) {
+    const T = t as Record<string, string>;
+    const scope = T[`move_${m[1]}`] ?? T[`ele_${m[1]}`] ?? T[`rx_${m[1]}`] ?? m[1];
+    const what = m[2] === "dmgInc" ? t.stat_dmgInc : m[2] === "critRate_" ? t.stat_critRate_suffix : m[2] === "critDMG_" ? t.stat_critDMG_suffix : t.stat_all_dmg_;
+    return `${what} (${scope})`;
+  }
+  return key;
 }
 
 /** Formats a stat value: percent stats are stored as fractions. */

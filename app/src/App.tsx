@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, type ImportView } from "./api";
 import { strings, type Lang } from "./i18n";
-import { IconChevron, IconHome, IconLibrary, IconRoster, IconSimulator, IconWishes } from "./Icons";
+import { IconChevron, IconHome, IconLibrary, IconRoster, IconSimulator, IconTeams, IconWishes } from "./Icons";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { Roster } from "./pages/Roster";
 import { Simulator } from "./pages/Simulator";
+import { Teams } from "./pages/Teams";
+import type { ReactionMode } from "./api";
 
-type Page = "home" | "roster" | "simulator" | "wishes" | "library";
+type Page = "home" | "roster" | "teams" | "simulator" | "wishes" | "library";
 const PAGES: { id: Page; icon: ReactNode }[] = [
   { id: "home", icon: <IconHome /> },
   { id: "roster", icon: <IconRoster /> },
+  { id: "teams", icon: <IconTeams /> },
   { id: "simulator", icon: <IconSimulator /> },
   { id: "wishes", icon: <IconWishes /> },
   { id: "library", icon: <IconLibrary /> },
@@ -26,6 +29,7 @@ export function App() {
   const [view, setView] = useState<ImportView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [simTeam, setSimTeam] = useState<{ team: string[]; reactions: Record<string, ReactionMode> } | null>(null);
   const t = strings[lang];
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
@@ -41,7 +45,7 @@ export function App() {
       .finally(() => setBusy(false));
   }, [json, lang]);
 
-  // Keyboard: 1–5 switch pages, Escape closes the dock.
+  // Keyboard: 1–6 switch pages, Escape closes the dock.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT" || (e.target as HTMLElement)?.tagName === "SELECT") return;
@@ -88,7 +92,8 @@ export function App() {
             onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
         )}
         {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} onCompare={(k) => { setSelected(k); go("simulator"); }} />}
-        {page === "simulator" && <Simulator t={t} lang={lang} view={view} character={selected} setCharacter={setSelected} />}
+        {page === "teams" && <Teams t={t} lang={lang} view={view} onCompare={(k, team, reactions) => { setSelected(k); setSimTeam({ team, reactions }); go("simulator"); }} />}
+        {page === "simulator" && <Simulator t={t} lang={lang} view={view} character={selected} setCharacter={setSelected} teamContext={simTeam} setTeamContext={setSimTeam} />}
         {page === "library" && <Library t={t} lang={lang} ownedWeapons={ownedWeapons} />}
         {page === "wishes" && <div className="empty-state"><p>{t.wish_soon}</p></div>}
         <p className="disclaimer">{t.disclaimer}</p>

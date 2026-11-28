@@ -64,18 +64,25 @@ _Dernière mise à jour : 2026-11-28_
 - Contrôle de plausibilité : Voyageur Cryo, Plume hivernale du lac blanc à 96,4 % de la Lame exaphane R3 (Icy Veins : 97–98 % de l’Exaphane R5).
 - 47 tests verts.
 
+## Fait (suite 7, 2026-11-29) — couche 5 : équipes
+- `tools/extract-char-buffs.mjs` → `gamedata/char_buffs.json` : 542 buffs de personnages ; `tools/lib/dm.mjs` partagé avec l’extracteur de kits.
+- `miga-engine::team` : buffs croisés, effets d’équipement partagés, résonances, réductions de RÉS/DÉF, réactions (vaporisation, fonte, intensification, propagation), dégâts plats ajoutés.
+- Page « Équipes » : équipes enregistrées en jeu ou composées, stats de chaque membre et écart vs seul, buffs reçus avec leur source, résonances, RÉS ennemie avec sa source, coups principaux, réaction par membre ; bouton « Comparer ses armes dans cette équipe ».
+- Simulateur : contexte « seul » ou « dans l’équipe X ».
+- Valeurs vérifiées : Bennett 56 % de l’ATQ de base (niv. 1), Kazuha 0,04 %/maîtrise, Ancien rituel royal 4p, résonance Pyro, Furina Fanfare au maximum, Escoffier −55 % RÉS avec 4 Hydro/Cryo, Mona A4 = 20 % de la recharge.
+- 46 tests verts (moteur) ; vérifié à l’écran.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
 - L’import via l’interface n’a pas encore été essayé à la main par l’utilisateur.
 
-## Prochaines étapes (vers le DPS d’équipe réel)
-1. **Buffs des personnages** (passifs, constellations, buffs d’équipe des soutiens : Bennett, Furina, Kazuha…) extraits comme les armes, avec leurs niveaux d’aptitude.
-2. **Équipes** : 4 personnages du compte, buffs croisés (scope équipe / autres), résonances élémentaires, contexte d’aura ennemie (qui règle aussi les conditions de sets comme Marcheur du feu).
-3. **Rotations sourcées** par équipe (liste d’actions, durée) → DPS d’équipe et DPS personnel, comme les tableaux communautaires.
-4. **Investissements** : graphiques par personnage pour constellations, armes et raffinements (“C1 +x %”, “R5 +y %”), et « quoi améliorer ensuite ».
-5. Réactions appliquées aux coups (vaporisation, fonte, additives).
-6. Simulateur de vœux (M2).
+## Prochaines étapes
+1. **Rotations sourcées** par équipe (actions + durée) → DPS d’équipe et DPS personnel ; tableau « % Team DPS / % Personal DPS » comme l’exemple du cahier des charges.
+2. Buffs « une seule cible » (ex. Histoire des chasseurs de dragon) : ne donner qu’au personnage suivant.
+3. Graphiques d’investissement par personnage (constellations, raffinements).
+4. Couverture : effets encore non modélisés (≈ 480 côté personnages), affichés par équipe.
+5. Simulateur de vœux (M2).
 
 ## Plus tard
 - M2 vœux (dont historique automatique), M3 moteur, M4 équipes et « et si », M5 capture (processus élevé séparé).

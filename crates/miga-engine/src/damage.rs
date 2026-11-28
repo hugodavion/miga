@@ -142,6 +142,27 @@ fn hit_element(hit: &KitHit, gd: &GameData, ch: &Character) -> String {
     }
 }
 
+/// Reaction applied to every hit of a matching element (simplification: real
+/// rotations alternate reacting and non-reacting hits; always stated in the UI).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReactionMode {
+    Vaporize,
+    Melt,
+    Aggravate,
+    Spread,
+}
+
+/// Situation of a hit beyond the attacker's stats.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HitContext {
+    pub enemy: Enemy,
+    /// RES change per element from debuffs (negative = shred), added to `enemy.res`.
+    pub res_change: BTreeMap<String, f64>,
+    pub reaction: Option<ReactionMode>,
+}
+
 /// Every resolvable hit of the character, with the given final stats.
 pub fn character_hits(
     gd: &GameData,
@@ -149,6 +170,26 @@ pub fn character_hits(
     stats: &FinalStats,
     enemy: Enemy,
 ) -> Vec<HitDamage> {
+    character_hits_in(
+        gd,
+        ch,
+        stats,
+        &HitContext {
+            enemy,
+            ..Default::default()
+        },
+    )
+}
+
+/// Same, in a team situation (enemy debuffs, reaction).
+pub fn character_hits_in(
+    gd: &GameData,
+    ch: &Character,
+    stats: &FinalStats,
+    ctx: &HitContext,
+) -> Vec<HitDamage> {
+    use crate::reactions::{em_bonus_additive, em_bonus_amplifying, level_multiplier};
+    let enemy = ctx.enemy;
     let Some(kit) = kits().get(&ch.key) else {
         return vec![];
     };
@@ -157,9 +198,14 @@ pub fn character_hits(
     };
     let levels = effective_talents(ch, Some(kit));
     let get = |k: &str| stats.totals.get(k).copied().unwrap_or(0.0);
-
-    let def_m = def_multiplier(ch.level, enemy.level, enemy.def_reduction, enemy.def_ignore);
-    let res_m = res_multiplier(enemy.res);
+    let def_red = (enemy.def_reduction + get("enemyDefRed_")).min(0.9);
+    let def_m = def_multiplier(
+        ch.level,
+        enemy.level,
+        def_red,
+        enemy.def_ignore + get("enemyDefIgn_"),
+    );
+    let em = get("eleMas");
 
     kit.hits
         .iter()
@@ -174,13 +220,50 @@ pub fn character_hits(
                 base += m * get(&p.stat);
             }
             let element = hit_element(h, gd, ch);
+            // Flat damage increases (e.g. Faruzan, Xilonen, Escoffier buffs).
+            base += get(&format!("{}_dmgInc", h.move_))
+                + get(&format!("{element}_dmgInc"))
+                + get("all_dmgInc");
+            let mut amp = 1.0;
+            match (ctx.reaction, element.as_str()) {
+                (Some(ReactionMode::Vaporize), "hydro") => {
+                    amp = 2.0 * (1.0 + em_bonus_amplifying(em) + get("vaporize_dmg_"))
+                }
+                (Some(ReactionMode::Vaporize), "pyro") => {
+                    amp = 1.5 * (1.0 + em_bonus_amplifying(em) + get("vaporize_dmg_"))
+                }
+                (Some(ReactionMode::Melt), "pyro") => {
+                    amp = 2.0 * (1.0 + em_bonus_amplifying(em) + get("melt_dmg_"))
+                }
+                (Some(ReactionMode::Melt), "cryo") => {
+                    amp = 1.5 * (1.0 + em_bonus_amplifying(em) + get("melt_dmg_"))
+                }
+                (Some(ReactionMode::Aggravate), "electro") => {
+                    base += 1.15
+                        * level_multiplier(ch.level)
+                        * (1.0 + em_bonus_additive(em) + get("aggravate_dmg_"))
+                }
+                (Some(ReactionMode::Spread), "dendro") => {
+                    base += 1.25
+                        * level_multiplier(ch.level)
+                        * (1.0 + em_bonus_additive(em) + get("spread_dmg_"))
+                }
+                _ => {}
+            }
+            let res = enemy.res + ctx.res_change.get(&element).copied().unwrap_or(0.0);
+            let res_m = res_multiplier(res);
             let bonus = get(&format!("{element}_dmg_"))
                 + get(&format!("{}_dmg_", h.move_))
                 + get("all_dmg_");
-            // Move-specific CRIT (e.g. a set giving Burst CRIT Rate) adds to the base.
-            let cr = (get("critRate_") + get(&format!("{}_critRate_", h.move_))).clamp(0.0, 1.0);
-            let cdmg = get("critDMG_") + get(&format!("{}_critDMG_", h.move_));
-            let non_crit = base * (1.0 + bonus) * def_m * res_m;
+            // Move- or element-specific CRIT adds to the base.
+            let cr = (get("critRate_")
+                + get(&format!("{}_critRate_", h.move_))
+                + get(&format!("{element}_critRate_")))
+            .clamp(0.0, 1.0);
+            let cdmg = get("critDMG_")
+                + get(&format!("{}_critDMG_", h.move_))
+                + get(&format!("{element}_critDMG_"));
+            let non_crit = base * (1.0 + bonus) * def_m * res_m * amp;
             Some(HitDamage {
                 id: h.id.clone(),
                 move_: h.move_.clone(),

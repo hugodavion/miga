@@ -6,3 +6,4 @@ pub mod combat;
 pub mod damage;
 pub mod reactions;
 pub mod stats;
+pub mod team;

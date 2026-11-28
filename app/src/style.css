@@ -264,3 +264,19 @@ table.kv td:first-child { color: var(--muted); }
 .elem-tag { display: inline-block; margin-right: 10px; }
 
 ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+/* Teams */
+.teams-page { max-width: 1400px; margin: 0 auto; }
+.select.narrow { min-width: 150px; }
+.select.tiny { min-width: 0; padding: 4px 10px; font-size: 0.78rem; border-radius: 99px; }
+.explain { max-width: 900px; margin: -6px 0 18px; }
+.team-strip { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: baseline; margin-bottom: 22px; }
+.team-strip .section-title { margin: 0; }
+.team-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+.member-col { position: relative; padding-top: 14px; }
+.member-col::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--el, var(--muted)); box-shadow: 0 0 14px var(--el, transparent); }
+.member-col header { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.member-col h2 { font-size: 1.15rem; font-weight: 600; margin: 0; }
+.kv.compact td { padding: 5px 4px; font-size: 0.82rem; }
+.received { list-style: none; margin: 0; padding: 0; font-size: 0.8rem; }
+.received li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 1100px) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

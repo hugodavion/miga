@@ -7,6 +7,9 @@ export const IconHome = () => (
 export const IconRoster = () => (
   <svg {...base}><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><circle cx="17" cy="9" r="2.4" /><path d="M15.8 14.2c2.3.2 4 1.8 4.6 4.6" /></svg>
 );
+export const IconTeams = () => (
+  <svg {...base}><circle cx="6" cy="9" r="2.4" /><circle cx="12" cy="7" r="2.4" /><circle cx="18" cy="9" r="2.4" /><path d="M2.5 18c.5-2.6 1.9-4 3.5-4M12 12c2.4 0 4.2 1.8 4.6 5H7.4c.4-3.2 2.2-5 4.6-5zM21.5 18c-.5-2.6-1.9-4-3.5-4" /></svg>
+);
 export const IconSimulator = () => (
   <svg {...base}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
 );

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Assumptions, type CompareRow, type ImportView } from "../api";
+import { api, type Assumptions, type CompareRow, type ImportView, type ReactionMode } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { hitLabel } from "../DamageList";
 import { Stars } from "../ui";
@@ -10,12 +10,14 @@ interface Props {
   view: ImportView | null;
   character: string | null;
   setCharacter: (k: string) => void;
+  teamContext: { team: string[]; reactions: Record<string, ReactionMode> } | null;
+  setTeamContext: (c: { team: string[]; reactions: Record<string, ReactionMode> } | null) => void;
 }
 
 type Kind = "weapons" | "sets";
 const pct = (v: number, lang: Lang) => (v * 100).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function Simulator({ t, lang, view, character, setCharacter }: Props) {
+export function Simulator({ t, lang, view, character, setCharacter, teamContext, setTeamContext }: Props) {
   const [kind, setKind] = useState<Kind>("weapons");
   const [metric, setMetric] = useState<string>("best");
   const [assume, setAssume] = useState<Assumptions>({ conditionsOn: true, maxStacks: true });
@@ -41,8 +43,9 @@ export function Simulator({ t, lang, view, character, setCharacter }: Props) {
   useEffect(() => {
     if (!key) return;
     setBusy(true);
-    api.compare(key, kind, metricHits, assume, lang).then(setRows).finally(() => setBusy(false));
-  }, [key, kind, metricHits, assume, lang]);
+    const ctx = teamContext && teamContext.team.includes(key) ? teamContext : null;
+    api.compare(key, kind, metricHits, assume, lang, ctx?.team ?? null, ctx?.reactions ?? {}).then(setRows).finally(() => setBusy(false));
+  }, [key, kind, metricHits, assume, lang, teamContext]);
 
   if (!view) return <div className="empty-state"><p>{t.sim_noAccount}</p></div>;
 
@@ -65,6 +68,19 @@ export function Simulator({ t, lang, view, character, setCharacter }: Props) {
             <option value="best">{t.sim_metric_best}</option>
             {hits.some((h) => h.move === "normal") && <option value="normal">{t.sim_metric_normal}</option>}
             {hits.map((h) => <option key={h.id} value={h.id}>{tr(t, `move_${h.move}`)} : {hitLabel(h.id, h.move, t) || tr(t, `move_${h.move}`)}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span className="muted small">{t.sim_context}</span>
+          <select className="select" value={teamContext && key && teamContext.team.includes(key) ? JSON.stringify(teamContext.team) : ""}
+            onChange={(e) => setTeamContext(e.target.value ? { team: JSON.parse(e.target.value), reactions: teamContext?.reactions ?? {} } : null)}>
+            <option value="">{t.sim_alone}</option>
+            {(view.extras.savedTeams ?? []).filter((s) => key && s.characters.includes(key)).map((s, i) => (
+              <option key={i} value={JSON.stringify(s.characters)}>{fill(t.sim_inTeam, { names: s.characters.map((c) => view.names[c] ?? c).join(", ") })}</option>
+            ))}
+            {teamContext && key && teamContext.team.includes(key) && !(view.extras.savedTeams ?? []).some((s) => JSON.stringify(s.characters) === JSON.stringify(teamContext.team)) && (
+              <option value={JSON.stringify(teamContext.team)}>{fill(t.sim_inTeam, { names: teamContext.team.map((c) => view.names[c] ?? c).join(", ") })}</option>
+            )}
           </select>
         </label>
         <div className="segmented">

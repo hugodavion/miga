@@ -588,3 +588,97 @@ pub fn compare_sets(
     rows.sort_by(|x, y| y.value.total_cmp(&x.value));
     rows
 }
+
+/// A buff an equipped item gives to teammates.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Outgoing {
+    /// "team" (everyone, the wearer already counted) or "others".
+    pub scope: String,
+    pub stat: String,
+    pub value: f64,
+    /// Weapon or set key.
+    pub source: String,
+    /// Non-stacking effect (same source key applies once per team).
+    pub once: bool,
+}
+
+/// Team/others-scoped effects of a member's weapon and sets.
+pub fn outgoing_equipment_buffs(
+    gd: &GameData,
+    ch: &Character,
+    weapon: Option<&Weapon>,
+    artifacts: &[&Artifact],
+    a: Assumptions,
+) -> Vec<Outgoing> {
+    let element = gd
+        .character(&ch.key)
+        .and_then(|c| c.element)
+        .map(|e| e.name());
+    let mut out = Vec::new();
+    if let Some(w) = weapon {
+        if let Some(src) = weapon_buffs(&w.key) {
+            for b in src
+                .buffs
+                .iter()
+                .filter(|b| b.scope != "self" && !unused_stat(&b.stat))
+            {
+                let ctx = Ctx {
+                    character: &ch.key,
+                    refinement: w.refinement,
+                    stacks: stack_override(&w.key),
+                    pieces: 0,
+                    element,
+                    stat: &b.stat,
+                    a,
+                };
+                if let Some(v) = eval(&b.value, &ctx).filter(|v| *v != 0.0) {
+                    out.push(Outgoing {
+                        scope: b.scope.clone(),
+                        stat: b.stat.clone(),
+                        value: v,
+                        source: w.key.clone(),
+                        once: b.once,
+                    });
+                }
+            }
+        }
+    }
+    let mut counts: BTreeMap<&str, u8> = BTreeMap::new();
+    for x in artifacts {
+        *counts.entry(x.set_key.as_str()).or_default() += 1;
+    }
+    for (set, n) in counts {
+        let Some(src) = set_buffs(set) else { continue };
+        for b in src
+            .buffs
+            .iter()
+            .filter(|b| b.scope != "self" && !unused_stat(&b.stat))
+        {
+            let ctx = Ctx {
+                character: &ch.key,
+                refinement: 1,
+                stacks: None,
+                pieces: n,
+                element,
+                stat: &b.stat,
+                a,
+            };
+            if let Some(v) = eval(&b.value, &ctx).filter(|v| *v != 0.0) {
+                out.push(Outgoing {
+                    scope: b.scope.clone(),
+                    stat: b.stat.clone(),
+                    value: v,
+                    source: set.to_string(),
+                    once: b.once,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Re-sums contributions into totals.
+pub fn resum(s: FinalStats) -> FinalStats {
+    recompute(s)
+}
