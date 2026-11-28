@@ -1,0 +1,11 @@
+[package]
+name = "miga-account"
+description = "Account model and GOOD/Leyline import for M.I.G.A."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

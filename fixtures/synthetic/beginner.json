@@ -1,0 +1,8 @@
+{"format":"GOOD","version":2,"source":"synthetic",
+ "characters":[{"key":"TravelerAnemo","level":20,"constellation":0,"ascension":1,"talent":{"auto":1,"skill":1,"burst":1}},
+               {"key":"Amber","level":10,"constellation":0,"ascension":0,"talent":{"auto":1,"skill":1,"burst":1}}],
+ "weapons":[{"key":"DullBlade","level":1,"ascension":0,"refinement":1,"location":"Traveler","lock":false},
+            {"key":"HuntersBow","level":1,"ascension":0,"refinement":1,"location":"Amber","lock":false}],
+ "artifacts":[{"setKey":"Adventurer","slotKey":"flower","level":0,"rarity":3,"mainStatKey":"hp","location":"Traveler","lock":false,
+               "substats":[{"key":"atk","value":11},{"key":"","value":0}]}],
+ "materials":{"Mora":12000}}

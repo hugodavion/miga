@@ -1,0 +1,8 @@
+node_modules/
+dist/
+out/
+fixtures/private/
+*.log
+.env
+app/src-tauri/gen/
+target/
