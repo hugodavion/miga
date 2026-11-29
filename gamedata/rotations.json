@@ -55,7 +55,8 @@
       "character": "Escoffier",
       "hit": "parfaitDmg",
       "count": 19,
-      "from": "Escoffier.frostyParfait",
+      "from": "Escoffier.coldStorage",
+      "casts": 1,
       "note": {
        "fr": "parfaits glacés tirés avant la relance de la compétence (rotation de 21 s = 1260 images) : 1er à 148 images puis toutes les 58,5 images (gcsim). Le 20e tomberait pile à 1260 images, à la frontière : non compté (valeur basse)",
        "en": "Frosty Parfaits fired before the Skill is recast (21 s rotation = 1260 frames): first at frame 148, then every 58.5 frames (gcsim). The 20th would land exactly on frame 1260, the boundary: not counted (lower value)"
@@ -65,7 +66,8 @@
       "character": "Escoffier",
       "hit": "bladeDmg",
       "count": 1,
-      "from": "Escoffier.surgingBlade",
+      "from": "Escoffier.coldStorage",
+      "casts": 1,
       "note": {
        "fr": "une lame fluide à l'activation du mode « Stockage à froid » (intervalle de lame fluide : 10 s, table du jeu) ; 1 activation par rotation",
        "en": "one Surging Blade when Cold Storage Mode is activated (Surging Blade CD Interval: 10 s, game table); 1 activation per rotation"
@@ -157,6 +159,7 @@
       "count": 13,
       "factor": 1.4,
       "from": "Furina.salon",
+      "casts": 1,
       "note": {
        "fr": "surintendante Chevalmarin : attaques avant la relance de la compétence (1260 images), 1re à 72,3333 images puis toutes les 97,5858 images (gcsim). × 1,4 : règle du jeu (140 % des DGT quand au moins 4 personnages ont plus de 50 % de PV). Hypothèse : les 4 membres restent au-dessus de 50 % de PV (soins d'Escoffier)",
        "en": "Surintendante Chevalmarin: attacks before the Skill is recast (1260 frames), first at frame 72.3333, then every 97.5858 frames (gcsim). × 1.4: game rule (140% DMG when 4 or more characters are above 50% HP). Assumption: all 4 members stay above 50% HP (Escoffier's healing)"
@@ -168,6 +171,7 @@
       "count": 6,
       "factor": 1.4,
       "from": "Furina.salon",
+      "casts": 1,
       "note": {
        "fr": "gentilhomme Usher : attaques avant la relance de la compétence (1260 images), 1re à 74,5 images puis toutes les 202,138 images (gcsim). × 1,4 : règle du jeu (140 % des DGT quand au moins 4 personnages ont plus de 50 % de PV). Hypothèse : les 4 membres restent au-dessus de 50 % de PV (soins d'Escoffier)",
        "en": "Gentilhomme Usher: attacks before the Skill is recast (1260 frames), first at frame 74.5, then every 202.138 frames (gcsim). × 1.4: game rule (140% DMG when 4 or more characters are above 50% HP). Assumption: all 4 members stay above 50% HP (Escoffier's healing)"
@@ -179,6 +183,7 @@
       "count": 4,
       "factor": 1.4,
       "from": "Furina.salon",
+      "casts": 1,
       "note": {
        "fr": "demoiselle Crabaletta : attaques avant la relance de la compétence (1260 images), 1re à 71,5926 images puis toutes les 313,859 images (gcsim). × 1,4 : règle du jeu (140 % des DGT quand au moins 4 personnages ont plus de 50 % de PV). Hypothèse : les 4 membres restent au-dessus de 50 % de PV (soins d'Escoffier)",
        "en": "Mademoiselle Crabaletta: attacks before the Skill is recast (1260 frames), first at frame 71.5926, then every 313.859 frames (gcsim). × 1.4: game rule (140% DMG when 4 or more characters are above 50% HP). Assumption: all 4 members stay above 50% HP (Escoffier's healing)"

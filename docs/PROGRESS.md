@@ -78,6 +78,11 @@ _Dernière mise à jour : 2026-11-28_
 - Moteur : `limited_hits` par membre, étapes `limited` et `factor` ; conditions à états exclusifs corrigées dans l'extracteur.
 - 4 nouveaux tests (recomptage des coups, 10 déclenchements exactement, citations du jeu, un seul état de failles du néant).
 
+## Fait (suite 9, 2026-11-29) — invocations sourcées
+- `mechanics.json` restructuré (invocations + règles) ; 12 invocations de 10 personnages, comptes vérifiés à la main (Gooba 4, tornade de feu 9/12 en C4, Oz 10/12 en C6, méduse 7, anneau 8/10 en C2, boîte minestyque 11, sanctuaire du givrebois 8, Birgitta 10, Tamoto 5, parfaits 21).
+- Moteur : `summon_count`, étapes `from` / `casts`, `stepCounts` dans le résultat ; commande `team_summons`.
+- Écran : sélecteur « Ajouter des coups hors terrain… », utilisations par rotation et nombre de coups calculé (non vérifié à l'écran).
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

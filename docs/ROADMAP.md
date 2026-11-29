@@ -11,7 +11,8 @@ Import GOOD/Leyline et compte mémorisé · données de jeu FR/EN (personnages, 
 - ✅ Moteur de rotation, DPS d'équipe et personnel, tableau % DPS d'équipe / % DPS personnel, saisie de rotation par le joueur.
 - ✅ Bibliothèque de rotations sourcées démarrée (1 équipe : Skirk / Furina / Escoffier / Vodyanitsa, KQM, DPS partiel).
 - ✅ Coups hors terrain comptés depuis des mécaniques sourcées (`gamedata/manual/mechanics.json`) ; Dépérissement de Skirk appliqué à ses 10 coups.
-- À faire : 1er coup du cor de Vodyanitsa (non publié) ; étendre les mécaniques aux autres personnages, ajouter d'autres rotations publiées avec durée ; vidéos précises par équipe.
+- ✅ Invocations sourcées utilisables dans toute rotation (12 invocations, 10 personnages).
+- À faire : 1er coup du cor de Vodyanitsa (non publié) ; autres invocations périodiques (Zhongli, Collei, Kazuha, Venti, Lisa, Rosaria, Ganyu, Sara, Yaoyao, Layla, Sucrose, Diona, Ayato, Durin, Odette…), puis invocations déclenchées par l'actif (Raiden, Nahida, Yelan, Xingqiu…), ajouter d'autres rotations publiées avec durée ; vidéos précises par équipe.
 - À faire : **suggestion automatique des meilleures équipes** du compte : possible honnêtement seulement pour les équipes qui ont une rotation sourcée (sinon, classement par dégâts par coup, signalé comme tel).
 - Format de rotation par équipe : suite d'actions, nombre de coups, durée, source (guide, date).
 - Premières rotations sourcées pour les équipes du compte de test, puis bibliothèque partagée.

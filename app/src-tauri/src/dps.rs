@@ -88,6 +88,34 @@ pub fn save_rotation(
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SummonView {
+    key: String,
+    character: String,
+    cast: String,
+    name: rotation::Localized,
+    hits: Vec<String>,
+    source: String,
+}
+
+/// Sourced summons of the team members, offered in the rotation editor.
+#[tauri::command]
+pub fn team_summons(team: Vec<String>) -> Vec<SummonView> {
+    rotation::summons()
+        .iter()
+        .filter(|(_, s)| team.contains(&s.character))
+        .map(|(k, s)| SummonView {
+            key: k.clone(),
+            character: s.character.clone(),
+            cast: s.cast.clone(),
+            name: s.name.clone(),
+            hits: s.hits.keys().cloned().collect(),
+            source: s.file.clone(),
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DpsRow {
     key: String,
     name: String,

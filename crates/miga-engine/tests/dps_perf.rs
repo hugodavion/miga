@@ -34,6 +34,8 @@ fn weapon_table_speed_if_private_present() {
         steps: vec![Step {
             limited: false,
             factor: None,
+            from: None,
+            casts: None,
             character: "Skirk".into(),
             hit,
             count: 1.0,

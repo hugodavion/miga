@@ -457,6 +457,7 @@ pub fn run() {
             team_eval,
             dps::team_rotation,
             dps::save_rotation,
+            dps::team_summons,
             dps::compare_dps,
             save_account,
             load_account,

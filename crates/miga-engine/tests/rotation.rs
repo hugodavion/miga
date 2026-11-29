@@ -1,7 +1,9 @@
 use miga_account::import_good_str;
 use miga_engine::combat::Assumptions;
 use miga_engine::damage::Enemy;
-use miga_engine::rotation::{Rotation, RotationKind, Step, evaluate, sourced_rotations};
+use miga_engine::rotation::{
+    Rotation, RotationKind, Step, evaluate, sourced_rotations, summon_count, summons,
+};
 use miga_engine::team::{Member, evaluate as team_eval};
 use miga_gamedata::embedded;
 
@@ -36,6 +38,8 @@ fn rotation_damage_is_the_weighted_sum_of_hits() {
             Step {
                 limited: false,
                 factor: None,
+                from: None,
+                casts: None,
                 character: "Bennett".into(),
                 hit: "skill_press".into(),
                 count: 2.0,
@@ -44,6 +48,8 @@ fn rotation_damage_is_the_weighted_sum_of_hits() {
             Step {
                 limited: false,
                 factor: None,
+                from: None,
+                casts: None,
                 character: "Bennett".into(),
                 hit: "does_not_exist".into(),
                 count: 1.0,
@@ -121,16 +127,8 @@ fn mechanics() -> serde_json::Value {
     serde_json::from_str(include_str!("../../../gamedata/manual/mechanics.json")).unwrap()
 }
 
-/// Hits of an off-field effect that land before the rotation ends (recast replaces it).
-fn hits_before(end_frames: f64, first: f64, interval: f64, max: Option<u64>) -> f64 {
-    let mut n = 0u64;
-    while max.is_none_or(|m| n < m) && first + (interval * n as f64).ceil() < end_frames {
-        n += 1;
-    }
-    n as f64
-}
-
-/// Off-field hit counts in shipped rotations are recomputed from the sourced mechanics.
+/// Summon steps of shipped rotations count exactly what the engine computes from the
+/// sourced timings, and explain themselves.
 #[test]
 fn off_field_counts_follow_sourced_mechanics() {
     let m = mechanics();
@@ -138,45 +136,23 @@ fn off_field_counts_follow_sourced_mechanics() {
         serde_json::from_str(include_str!("../../../gamedata/rotations.json")).unwrap();
     let mut checked = 0;
     for r in rots["rotations"].as_array().unwrap() {
-        let end = r["rotation"]["duration"].as_f64().unwrap() * 60.0;
+        let dur = r["rotation"]["duration"].as_f64().unwrap();
         for s in r["rotation"]["steps"].as_array().unwrap() {
             let Some(from) = s["from"].as_str() else {
                 continue;
             };
-            let mech = &m["mechanics"][from];
-            assert!(mech.is_object(), "unknown mechanic {from}");
-            let src = mech["source"].as_str().unwrap();
-            assert!(
-                m["sources"][src].is_object(),
-                "{from}: unknown source {src}"
-            );
-            let want = if let Some(members) = mech.get("members") {
-                let x = &members[s["hit"].as_str().unwrap()];
-                hits_before(
-                    end,
-                    x["firstHitFrame"].as_f64().unwrap(),
-                    x["intervalFrames"].as_f64().unwrap(),
-                    None,
-                )
-            } else if let Some(cd) = mech["cdSeconds"].as_f64() {
-                // One activation per rotation, at most one per CD.
-                (end / 60.0 / cd).floor().min(1.0)
-            } else {
-                hits_before(
-                    end,
-                    mech["firstHitFrame"].as_f64().unwrap(),
-                    mech["intervalFrames"].as_f64().unwrap(),
-                    mech["maxHits"].as_u64(),
-                )
-            };
-            assert_eq!(s["count"].as_f64().unwrap(), want, "{from} {}", s["hit"]);
+            let hit = s["hit"].as_str().unwrap();
+            let casts = s["casts"].as_f64().unwrap_or(1.0);
+            // Shipped rotations assume C0 unless the source says otherwise.
+            let want = summon_count(from, hit, dur, casts, 0).expect(from);
+            assert_eq!(s["count"].as_f64().unwrap(), want, "{from} {hit}");
             assert!(
                 s["note"].is_object(),
                 "{from}: a counted step explains itself"
             );
             if let Some(f) = s["factor"].as_f64() {
                 // Only the game's own multipliers (Salon Members: 110–140 %).
-                let table = m["mechanics"]["Furina.salonHpConsumption"]["multipliers"]
+                let table = m["rules"]["Furina.salonHpConsumption"]["multipliers"]
                     .as_array()
                     .unwrap();
                 assert!(table.iter().any(|x| x.as_f64() == Some(f)), "{from}: {f}");
@@ -187,11 +163,62 @@ fn off_field_counts_follow_sourced_mechanics() {
     assert!(checked >= 5);
 }
 
+/// Hand-checked counts from the cited gcsim timings (one full cast, no recast).
+#[test]
+fn summon_hit_counts() {
+    let full = |k: &str, h: &str, c: u32| summon_count(k, h, 60.0, 1.0, c).unwrap();
+    assert_eq!(full("Xiangling.guoba", "skill", 0), 4.0);
+    assert_eq!(full("Xiangling.pyronado", "burst_dmgNado", 0), 9.0);
+    assert_eq!(full("Xiangling.pyronado", "burst_dmgNado", 4), 12.0);
+    assert_eq!(full("Fischl.ozSkill", "skill_oz", 0), 10.0);
+    assert_eq!(full("Fischl.ozSkill", "skill_oz", 6), 12.0);
+    assert_eq!(full("SangonomiyaKokomi.kurage", "skill", 0), 7.0);
+    assert_eq!(full("KukiShinobu.ring", "ringDmg", 0), 8.0);
+    assert_eq!(full("KukiShinobu.ring", "ringDmg", 2), 10.0);
+    assert_eq!(full("Lynette.bogglecat", "burst_box", 0), 11.0);
+    assert_eq!(full("Lauma.frostgrove", "skill_frostgroveDmg", 0), 8.0);
+    assert_eq!(full("Ineffa.birgitta", "skill_birgittaDmg", 0), 10.0);
+    assert_eq!(full("Chiori.tamoto", "turretDmg", 0), 5.0);
+    assert_eq!(full("Escoffier.coldStorage", "parfaitDmg", 0), 21.0);
+    // A recast cuts a replaced summon: Escoffier recast every 21 s → 19 parfaits.
+    assert_eq!(
+        summon_count("Escoffier.coldStorage", "parfaitDmg", 21.0, 1.0, 0),
+        Some(19.0)
+    );
+    // Two casts in a 10 s rotation: each Oz lives 5 s (first tick 82, every 59 → 4).
+    assert_eq!(
+        summon_count("Fischl.ozSkill", "skill_oz", 10.0, 2.0, 0),
+        Some(8.0)
+    );
+    // A summon not replaced keeps all its hits even in a short rotation.
+    assert_eq!(
+        summon_count("Xiangling.pyronado", "burst_dmgNado", 5.0, 1.0, 0),
+        Some(9.0)
+    );
+}
+
+/// Every summon points to existing hits of its character, names a known source and
+/// has official names in both languages.
+#[test]
+fn summons_are_sourced_and_exist() {
+    let m = mechanics();
+    for (key, s) in summons() {
+        assert!(key.starts_with(&format!("{}.", s.character)), "{key}");
+        assert!(m["sources"][&s.source].is_object(), "{key}");
+        assert!(!s.file.is_empty() && !s.name.fr.is_empty() && !s.name.en.is_empty());
+        assert!(s.cast == "skill" || s.cast == "burst", "{key}");
+        let kit = miga_engine::damage::kits().get(&s.character).expect(key);
+        for h in s.hits.keys() {
+            assert!(kit.hits.iter().any(|x| &x.id == h), "{key}: {h}");
+        }
+    }
+}
+
 /// Steps marked `limited` add up to the number of triggers the game allows.
 #[test]
 fn limited_steps_use_exactly_the_allowed_triggers() {
     let m = mechanics();
-    let triggers = m["mechanics"]["Skirk.havocExtinction"]["triggers"]
+    let triggers = m["rules"]["Skirk.havocExtinction"]["triggers"]
         .as_f64()
         .unwrap();
     for s in sourced_rotations() {
@@ -217,7 +244,12 @@ fn limited_steps_use_exactly_the_allowed_triggers() {
 fn mechanics_evidence_is_game_text() {
     let m = mechanics();
     let texts = miga_gamedata::embedded_texts(miga_gamedata::Lang::En);
-    for (key, mech) in m["mechanics"].as_object().unwrap() {
+    let all = m["summons"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .chain(m["rules"].as_object().unwrap().iter());
+    for (key, mech) in all {
         for field in ["evidenceEn", "triggersEvidenceEn", "triggerIcdEvidenceEn"] {
             let Some(q) = mech[field].as_str() else {
                 continue;

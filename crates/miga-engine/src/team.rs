@@ -213,6 +213,8 @@ pub struct MemberResult {
     pub limited_hits: Vec<HitDamage>,
     pub received: Vec<Received>,
     pub reaction: Option<ReactionMode>,
+    /// Needed by rotations: some summons last longer at a given constellation.
+    pub constellation: u32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -582,6 +584,7 @@ pub fn evaluate(gd: &GameData, members: &[Member], enemy: Enemy, a: Assumptions)
                 stats: s,
                 hits,
                 limited_hits,
+                constellation: m.ch.constellation,
                 received: received[i].clone(),
                 reaction: m.reaction,
             }

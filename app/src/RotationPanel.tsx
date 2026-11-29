@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { api, type Assumptions, type HitDamage, type ReactionMode, type Rotation, type RotationView } from "./api";
+import { api, type SummonView, type Assumptions, type HitDamage, type ReactionMode, type Rotation, type RotationView } from "./api";
 import { hitLabel } from "./DamageList";
 import { fill, tr, type Strings } from "./i18n";
 
@@ -19,6 +19,8 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
   const [view, setView] = useState<RotationView | null>(null);
   const [draft, setDraft] = useState<Rotation | null>(null);
   const [main, setMain] = useState<string>(team[0] ?? "");
+  const [summons, setSummons] = useState<SummonView[]>([]);
+  useEffect(() => { api.teamSummons(team).then(setSummons); }, [JSON.stringify(team)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = (rot: Rotation | null) => api.teamRotation(team, reactions, assume, rot).then((v) => { setView(v); setDraft(v.rotation); });
   useEffect(() => { setMain(team[0] ?? ""); load(null); }, [JSON.stringify(team), JSON.stringify(reactions), assume]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -109,7 +111,7 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
                 <td>
                   <select className="select tiny" value={s.character} onChange={(e) => {
                     const steps = [...draft.steps];
-                    steps[i] = { ...s, character: e.target.value, hit: hitsOf[e.target.value]?.[0]?.id ?? "" };
+                    steps[i] = { ...s, character: e.target.value, hit: hitsOf[e.target.value]?.[0]?.id ?? "", from: null, casts: null, limited: false, factor: null };
                     update({ ...draft, steps });
                   }}>
                     {team.map((k) => <option key={k} value={k}>{name(k)}</option>)}
@@ -118,7 +120,7 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
                 <td>
                   <select className="select tiny" value={s.hit} onChange={(e) => {
                     const steps = [...draft.steps];
-                    steps[i] = { ...s, hit: e.target.value };
+                    steps[i] = { ...s, hit: e.target.value, from: null, casts: null, limited: false, factor: null };
                     update({ ...draft, steps });
                   }}>
                     {(hitsOf[s.character] ?? []).map((h, _j, all) => (
@@ -127,11 +129,22 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
                   </select>
                 </td>
                 <td>
+                  {s.from ? (
+                    <span className="summon-count" title={t.ro_summonNote}>
+                      <input className="count" type="number" min={1} step={1} value={s.casts ?? 1} title={t.ro_casts} onChange={(e) => {
+                        const steps = [...draft.steps];
+                        steps[i] = { ...s, casts: Math.max(1, Math.round(Number(e.target.value))) };
+                        update({ ...draft, steps });
+                      }} />
+                      <span className="muted small"> {t.ro_casts} {fill(t.ro_hits, { n: (view.result?.stepCounts?.[i] ?? s.count).toLocaleString(lang) })}</span>
+                    </span>
+                  ) : (
                   <input className="count" type="number" min={0} step={0.001} value={s.count} onChange={(e) => {
                     const steps = [...draft.steps];
                     steps[i] = { ...s, count: Math.max(0, Number(e.target.value)) };
                     update({ ...draft, steps });
                   }} />
+                  )}
                   {s.factor ? <span className="step-tag" title={t.ro_factor}>×{s.factor.toLocaleString(lang)}</span> : null}
                   {s.limited ? <span className="step-tag" title={t.ro_limited}>{t.ro_limited}</span> : null}
                 </td>
@@ -144,6 +157,22 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
         </table>
         <div className="row">
           <button className="btn ghost small" onClick={() => update({ ...draft, steps: [...draft.steps, { character: team[0], hit: hitsOf[team[0]]?.[0]?.id ?? "", count: 1 }] })}>{t.ro_add}</button>
+          {summons.length > 0 && (
+            <select className="select tiny" value="" title={t.ro_summonNote} onChange={(e) => {
+              const [key, hit] = e.target.value.split("|");
+              const sm = summons.find((x) => x.key === key);
+              if (!sm) return;
+              update({ ...draft, steps: [...draft.steps, { character: sm.character, hit, count: 0, from: key, casts: 1 }] });
+            }}>
+              <option value="">{t.ro_addSummon}</option>
+              {summons.flatMap((sm) => sm.hits.map((h) => {
+                const kh = hitsOf[sm.character] ?? [];
+                const kit = kh.find((x) => x.id === h);
+                const label = sm.hits.length > 1 && kit ? ` · ${tr(t, `move_${kit.move}`)} ${hitLabel(h, kit.move, t, kh.filter((x) => x.move === kit.move).indexOf(kit))}` : "";
+                return <option key={sm.key + h} value={`${sm.key}|${h}`}>{name(sm.character)} — {sm.name[lang]}{label}</option>;
+              }))}
+            </select>
+          )}
           <button className="btn small" disabled={!result} onClick={() => api.saveRotation(team, draft)}>{t.ro_save}</button>
           <button className="btn ghost small" onClick={() => api.saveRotation(team, null).then(() => load(null))}>{t.ro_delete}</button>
         </div>

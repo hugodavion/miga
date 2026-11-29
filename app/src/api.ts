@@ -106,13 +106,14 @@ export interface TeamView {
 }
 
 export interface Localized { fr: string; en: string }
-export interface Step { character: string; hit: string; count: number; limited?: boolean; factor?: number | null; note?: Localized | null }
+export interface Step { character: string; hit: string; count: number; limited?: boolean; factor?: number | null; from?: string | null; casts?: number | null; note?: Localized | null }
 export interface Rotation {
   kind: "sourced" | "custom"; duration: number; steps: Step[];
   source?: { title: string; url: string | null; date: string | null; notation?: string[] } | null;
   notCounted?: Localized[];
 }
-export interface RotationView { rotation: Rotation | null; result: { total: number; dps: number; perCharacter: Record<string, number>; missing: Step[] } | null }
+export interface RotationView { rotation: Rotation | null; result: { total: number; dps: number; perCharacter: Record<string, number>; missing: Step[]; stepCounts: number[] } | null }
+export interface SummonView { key: string; character: string; cast: string; name: Localized; hits: string[]; source: string }
 export interface DpsRow {
   key: string; name: string; rarity: number; refinement: number | null; owned: boolean; current: boolean;
   teamDps: number; personalDps: number; relTeam: number; relPersonal: number; unmodelled: string[]; conditional: boolean;
@@ -123,6 +124,7 @@ export const api = {
   teamRotation: (team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation | null) =>
     invoke<RotationView>("team_rotation", { team, reactions, assumptions, rotation }),
   saveRotation: (team: string[], rotation: Rotation | null) => invoke<void>("save_rotation", { team, rotation }),
+  teamSummons: (team: string[]) => invoke<SummonView[]>("team_summons", { team }),
   compareDps: (character: string, kind: "weapons" | "sets", team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation, lang: Lang) =>
     invoke<DpsRow[]>("compare_dps", { character, kind, team, reactions, assumptions, rotation, lang }),
   saveCustom: (kind: "logo" | "cursor", dataUrl: string | null) => invoke<void>("save_custom", { kind, dataUrl }),
