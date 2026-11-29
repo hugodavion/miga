@@ -306,27 +306,41 @@ fn eval_raw(v: &CValue, c: &EvalCtx) -> Option<f64> {
             }
         }
         Cond {
-            inner, opt, opts, ..
+            name,
+            inner,
+            opt,
+            opts,
         } => {
-            let state_holds = opt.is_none() || opts.last() == opt.as_ref();
-            if c.a.conditions_on && state_holds {
-                eval_raw(inner, c)?
-            } else {
-                0.0
-            }
+            // Timeline state: 0 = off, 1 = on; for a list condition, the 1-based index
+            // of the state that holds.
+            let on = match crate::state::lookup(&c.source.key, name) {
+                Some(v) if opt.is_some() => v >= 1.0 && opts.get(v as usize - 1) == opt.as_ref(),
+                Some(v) => v != 0.0,
+                None => c.a.conditions_on && (opt.is_none() || opts.last() == opt.as_ref()),
+            };
+            if on { eval_raw(inner, c)? } else { 0.0 }
         }
         Gate { inner, .. } => eval_raw(inner, c)?,
         // Unknown max (an expression upstream): unbounded here; the buff is expected
         // to cap it with a min(...). An uncapped result is rejected by `eval`.
-        StackCount { max, .. } => {
-            if c.a.max_stacks {
+        StackCount { name, max } => {
+            if let Some(v) = crate::state::lookup(&c.source.key, name) {
+                max.map(|m| v.min(m as f64)).unwrap_or(v)
+            } else if c.a.max_stacks {
                 max.map(|m| m as f64).unwrap_or(f64::INFINITY)
             } else {
                 0.0
             }
         }
-        AtLeast { n, max, inner, .. } => {
-            let have = if c.a.max_stacks {
+        AtLeast {
+            name,
+            n,
+            max,
+            inner,
+        } => {
+            let have = if let Some(v) = crate::state::lookup(&c.source.key, name) {
+                v
+            } else if c.a.max_stacks {
                 max.unwrap_or(0) as f64
             } else {
                 0.0
@@ -409,7 +423,8 @@ pub fn evaluate(gd: &GameData, members: &[Member], enemy: Enemy, a: Assumptions)
                 .map(|w| format!("{}: {w}", m.ch.key)),
         );
         for b in &src.buffs {
-            if let Some(reason) = limited_buff(&m.ch.key, &b.stat) {
+            let limited_now = crate::state::limited_active(&m.ch.key, &b.stat);
+            if let Some(reason) = limited_buff(&m.ch.key, &b.stat).filter(|_| !limited_now) {
                 unmodelled.push(format!("{}: {reason}", m.ch.key));
                 if b.scope == "self" {
                     let ctx = EvalCtx {

@@ -177,6 +177,8 @@ fn unused_stat(stat: &str) -> bool {
 
 struct Ctx<'a> {
     character: &'a str,
+    /// "Wearer/ItemKey": names this effect in a timeline state.
+    owner: String,
     refinement: u32,
     /// Fixed stack count replacing the "max stacks" assumption.
     stacks: Option<u32>,
@@ -190,23 +192,32 @@ fn eval(v: &BuffValue, c: &Ctx) -> Option<f64> {
     match v {
         BuffValue::Num { v } => Some(*v),
         BuffValue::Ref { v } => v.get(c.refinement.clamp(1, 5) as usize - 1).copied(),
-        BuffValue::Cond { inner, .. } => {
-            if c.a.conditions_on {
-                eval(inner, c)
-            } else {
-                Some(0.0)
-            }
+        BuffValue::Cond { name, inner } => {
+            let on = match crate::state::lookup(&c.owner, name) {
+                Some(v) => v != 0.0,
+                None => c.a.conditions_on,
+            };
+            if on { eval(inner, c) } else { Some(0.0) }
         }
-        BuffValue::Stack { max, inner, .. } => {
-            let n = match c.stacks {
+        BuffValue::Stack { name, max, inner } => {
+            let timed = crate::state::lookup(&c.owner, name)
+                .map(|v| max.map(|m| v.min(m as f64)).unwrap_or(v) as u32);
+            let n = match timed.or(c.stacks) {
                 Some(fixed) => fixed,
                 None if c.a.max_stacks => max.unwrap_or(1),
                 None => 0,
             } as f64;
             eval(inner, c).map(|x| x * n)
         }
-        BuffValue::AtLeast { n, max, inner, .. } => {
-            let have = if c.a.max_stacks {
+        BuffValue::AtLeast {
+            name,
+            n,
+            max,
+            inner,
+        } => {
+            let have = if let Some(v) = crate::state::lookup(&c.owner, name) {
+                v
+            } else if c.a.max_stacks {
                 max.unwrap_or(0) as f64
             } else {
                 0.0
@@ -290,6 +301,7 @@ pub fn combat_stats(
                     character: &ch.key,
                     refinement: w.refinement,
                     stacks: stack_override(&w.key),
+                    owner: format!("{}/{}", ch.key, w.key),
                     pieces: 0,
                     element,
                     stat: &b.stat,
@@ -332,6 +344,7 @@ pub fn combat_stats(
                 character: &ch.key,
                 refinement: 1,
                 stacks: None,
+                owner: format!("{}/{set}", ch.key),
                 pieces: n,
                 element,
                 stat: &b.stat,
@@ -627,6 +640,7 @@ pub fn outgoing_equipment_buffs(
                     character: &ch.key,
                     refinement: w.refinement,
                     stacks: stack_override(&w.key),
+                    owner: format!("{}/{}", ch.key, w.key),
                     pieces: 0,
                     element,
                     stat: &b.stat,
@@ -659,6 +673,7 @@ pub fn outgoing_equipment_buffs(
                 character: &ch.key,
                 refinement: 1,
                 stacks: None,
+                owner: format!("{}/{set}", ch.key),
                 pieces: n,
                 element,
                 stat: &b.stat,
