@@ -450,3 +450,34 @@ table.kv td:first-child { color: var(--muted); }
 .gc-member.mine { background: rgba(232, 59, 75, 0.22); border: 1.5px solid #e83b4b; }
 .gc-member.not-mine { opacity: 0.6; border: 1.5px dashed var(--line, #555); }
 .gc-result { margin-top: 6px; }
+
+/* "My teams" page (gcsim ranking) */
+.gc-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+.nature-badge { flex: none; font: 800 0.75rem/1 Impact, Bahnschrift, sans-serif; letter-spacing: 0.08em; padding: 5px 10px; border-radius: 5px; background: #2fbf71; color: #06150c; transform: skewX(-8deg); text-transform: uppercase; }
+.gc-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.gc-step { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line, #333); background: rgba(0,0,0,0.3); }
+.gc-step.done { border-color: rgba(47,191,113,0.6); }
+.gc-step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #e83b4b; color: #fff; }
+.gc-step.done .gc-step-n { background: #2fbf71; }
+.gc-step-body { flex: 1; min-width: 0; }
+.gc-step-body p { margin: 2px 0 0; }
+.gc-progress { display: flex; gap: 10px; align-items: center; margin: 8px 0 14px; }
+.gc-progress .bar-track { flex: 1; }
+.gc-filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 6px 0; }
+.gc-ranking { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.gc-card { border: 1.5px solid var(--line, #333); border-radius: 10px; background: rgba(0,0,0,0.3); padding: 8px 12px 10px; }
+.gc-card.open { border-color: #e83b4b; }
+.gc-card-head { all: unset; cursor: pointer; display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; width: 100%; }
+.gc-rank { font: 800 1.4rem/1 Impact, Bahnschrift, sans-serif; color: #bbb; }
+.gc-rank.podium { color: #e8b64c; }
+.gc-members { display: flex; flex-wrap: wrap; gap: 6px; }
+.gc-member { font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+.gc-member.mine { background: rgba(232, 59, 75, 0.18); border: 1.5px solid rgba(232,59,75,0.7); }
+.gc-dps { text-align: right; white-space: nowrap; }
+.gc-dps-value { font: 800 1.35rem/1 Impact, Bahnschrift, sans-serif; }
+.gc-card .bar-track { margin-top: 6px; }
+.gc-detail { margin-top: 10px; display: grid; gap: 8px; }
+.gc-waits { margin: 0; padding-left: 18px; }
+
+.gc-unlock { margin-top: 14px; border-left: 3px solid #e8b64c; padding: 6px 12px; }
+.gc-unlock ul { margin: 4px 0 0; padding-left: 18px; }

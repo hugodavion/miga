@@ -125,6 +125,8 @@ export interface EntryView { id: string; description: string; submitter: string;
 export interface TeamOption { team: string[]; owned: boolean[]; variants: number; best: EntryView }
 export interface SimStat { mean: number; sd: number; min: number; max: number }
 export interface SimView { entry: EntryView; yours: string[]; publishedBuilds: string[]; result: { simVersion: string; iterations: number; duration: number; dps: SimStat; characterDps: Record<string, SimStat> }; problems: unknown[] }
+export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number }
+export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number } }
 export interface SummonView { key: string; character: string; cast: string; name: Localized; hits: string[]; source: string }
 export interface DpsRow {
   key: string; name: string; rarity: number; refinement: number | null; owned: boolean; current: boolean;
@@ -142,6 +144,8 @@ export const api = {
   gcsimInstall: () => invoke<void>("gcsim_install"),
   kqmSync: () => invoke<number>("kqm_sync"),
   kqmTeams: (minOwned: number) => invoke<TeamOption[]>("kqm_teams", { minOwned }),
+  gcsimAnalysis: () => invoke<SavedAnalysis | null>("gcsim_analysis"),
+  gcsimAnalyze: () => invoke<SavedAnalysis>("gcsim_analyze"),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   teamSummons: (team: string[]) => invoke<SummonView[]>("team_summons", { team }),
   compareDps: (character: string, kind: "weapons" | "sets", team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation, lang: Lang) =>

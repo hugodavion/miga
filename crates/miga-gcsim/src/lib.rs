@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+pub mod analysis;
 pub mod kqm;
 pub mod net;
 pub mod run;
@@ -355,6 +356,10 @@ pub struct SimResult {
     pub character_dps: BTreeMap<String, Stat>,
     pub warnings: serde_json::Value,
     pub failed_actions: serde_json::Value,
+    /// Seconds a character waited per fight because an action was not ready
+    /// (gcsim key → reason → mean seconds), non-zero only: energy, skill or burst
+    /// cooldown, swap cooldown, dash cooldown, stamina.
+    pub waits: BTreeMap<String, BTreeMap<String, f64>>,
 }
 
 /// Reads gcsim's JSON result (`-out` file).
@@ -370,6 +375,19 @@ pub fn read_result(json: &str) -> Result<SimResult, String> {
         })
         .unwrap_or_default();
     let per: Vec<Stat> = serde_json::from_value(st["character_dps"].clone()).unwrap_or_default();
+    let mut waits: BTreeMap<String, BTreeMap<String, f64>> = BTreeMap::new();
+    if let Some(fa) = st["failed_actions"].as_array() {
+        for (name, f) in names.iter().zip(fa) {
+            if let Some(o) = f.as_object() {
+                for (k, v) in o {
+                    let m = v["mean"].as_f64().unwrap_or(0.0);
+                    if m > 0.0 {
+                        waits.entry(name.clone()).or_default().insert(k.clone(), m);
+                    }
+                }
+            }
+        }
+    }
     Ok(SimResult {
         sim_version: v["sim_version"].as_str().unwrap_or_default().to_string(),
         iterations: st["iterations"].as_u64().unwrap_or(0),
@@ -378,5 +396,89 @@ pub fn read_result(json: &str) -> Result<SimResult, String> {
         character_dps: names.into_iter().zip(per).collect(),
         warnings: st["warnings"].clone(),
         failed_actions: st["failed_actions"].clone(),
+        waits,
     })
+}
+
+/// The same configuration with `n` simulated fights (the `iteration=` option).
+pub fn with_iterations(config: &str, n: u32) -> String {
+    let mut out = String::new();
+    let mut done = false;
+    for line in config.lines() {
+        let t = line.trim_start();
+        if !done && t.starts_with("options") {
+            done = true;
+            let parts: Vec<&str> = line
+                .split_whitespace()
+                .filter(|w| !w.starts_with("iteration="))
+                .collect();
+            let mut l = parts.join(" ");
+            let semi = l.ends_with(';');
+            if semi {
+                l.pop();
+            }
+            l.push_str(&format!(" iteration={n};"));
+            out.push_str(&l);
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    if !done {
+        out = format!("options iteration={n};\n{out}");
+    }
+    out
+}
+
+/// The same configuration as a fixed-length fight: `hp=` is removed from target
+/// lines (a published "kill a 999,999,999 HP target" run lasts as long as the
+/// builds need) and `duration=` set, so DPS stays comparable across accounts.
+pub fn with_duration(config: &str, seconds: f64) -> String {
+    let mut out = String::new();
+    let mut done = false;
+    for line in config.lines() {
+        let t = line.trim_start();
+        if t.starts_with("target") {
+            // Code part (before any "#" comment): drop `hp=…`, keep the ";".
+            let (code, comment) = match line.find('#') {
+                Some(i) => (&line[..i], &line[i..]),
+                None => (line, ""),
+            };
+            let had_semi = code.trim_end().ends_with(';');
+            let kept: Vec<String> = code
+                .trim_end()
+                .trim_end_matches(';')
+                .split_whitespace()
+                .filter(|w| !w.starts_with("hp="))
+                .map(str::to_string)
+                .collect();
+            out.push_str(&kept.join(" "));
+            if had_semi {
+                out.push(';');
+            }
+            if !comment.is_empty() {
+                out.push(' ');
+                out.push_str(comment);
+            }
+        } else if !done && t.starts_with("options") {
+            done = true;
+            let parts: Vec<&str> = line
+                .split_whitespace()
+                .filter(|w| !w.starts_with("duration="))
+                .collect();
+            let mut l = parts.join(" ");
+            if l.ends_with(';') {
+                l.pop();
+            }
+            l.push_str(&format!(" duration={seconds:.0};"));
+            out.push_str(&l);
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    if !done {
+        out = format!("options duration={seconds:.0};\n{out}");
+    }
+    out
 }

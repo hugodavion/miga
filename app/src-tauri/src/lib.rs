@@ -466,6 +466,8 @@ pub fn run() {
             gcsim_cmd::kqm_sync,
             gcsim_cmd::kqm_teams,
             gcsim_cmd::gcsim_simulate,
+            gcsim_cmd::gcsim_analysis,
+            gcsim_cmd::gcsim_analyze,
             dps::compare_dps,
             save_account,
             load_account,

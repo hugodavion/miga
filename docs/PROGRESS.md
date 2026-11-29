@@ -125,6 +125,12 @@ _Dernière mise à jour : 2026-11-28_
 - Clés gcsim embarquées (`gamedata/gcsim_keys.json`, catalogue de la version v2.50.0) ; exécution gcsim (`run.rs`, version, taille et SHA-256 épinglés).
 - Dans l'appli : page « Simulations » (dock) : téléchargement de gcsim officiel sur accord (taille et SHA-256 vérifiés, fichier refusé sinon), récupération des ~6 000 configurations publiées sur accord (cache local, seules les entrées validées par la base), compositions jouables avec tes personnages (4, 3 ou 2 sur 4), simulation avec tes builds (DPS moyen ± écart-type, part par personnage, builds publiés gardés signalés). **Pas encore vérifié à l'écran.**
 
+## Page « Mes équipes » refaite (2026-11-29)
+- Retour de l'utilisateur : ordre « aléatoire » (trié par DPS publié, qui va de 44 000 à 2 millions selon les constellations supposées), page peu lisible, choix impossible.
+- Désormais : analyse du compte (bouton, progression, résultat gardé tant que le compte et les rotations ne changent pas) : chaque composition publiée entièrement possédée et équipée est rejouée par gcsim avec les builds du joueur (30 combats par variante, combat de durée fixe = durée publiée, 3 processus), classement par **DPS du joueur**, filtre « avec tel personnage », top 10/25/50/tout, carte dépliable (part par personnage, attentes d'énergie/temps de recharge, écart avec les builds idéaux publiés, calcul précis à 1 000 combats), « équipes à débloquer » par personnage non équipé.
+- Mesures sur le compte de test : 173 variantes en 96 s, 0 refus, 111 équipes classées ; Fischl non équipée bloque 270 équipes publiées, Nahida 186.
+- Corrections : combat publié « tuer une cible de 999 999 999 PV » (durée illimitée avec des builds plus faibles) → durée fixe ; arrêt de sécurité d'une simulation après 60 s ; personnages sans arme exclus et signalés.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

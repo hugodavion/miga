@@ -30,10 +30,25 @@ pub enum RunError {
     /// gcsim refused the configuration or failed; its own message.
     Gcsim(String),
     Result(String),
+    /// Stopped after this many seconds.
+    Timeout(u64),
 }
+
+/// Longest a single gcsim run may take before it is stopped.
+pub const DEFAULT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// Runs gcsim on `config` in `workdir` and reads its result.
 pub fn run(gcsim: &Path, config: &str, workdir: &Path) -> Result<SimResult, RunError> {
+    run_with_timeout(gcsim, config, workdir, DEFAULT_TIMEOUT)
+}
+
+/// Same as [`run`], stopping gcsim after `limit`.
+pub fn run_with_timeout(
+    gcsim: &Path,
+    config: &str,
+    workdir: &Path,
+    limit: std::time::Duration,
+) -> Result<SimResult, RunError> {
     std::fs::create_dir_all(workdir).map_err(|e| RunError::Io(e.to_string()))?;
     let cfg: PathBuf = workdir.join("config.txt");
     let out: PathBuf = workdir.join("result.json");
@@ -46,21 +61,37 @@ pub fn run(gcsim: &Path, config: &str, workdir: &Path) -> Result<SimResult, RunE
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000);
     }
-    let o = cmd
+    let log = workdir.join("gcsim.log");
+    let log_file = std::fs::File::create(&log).map_err(|e| RunError::Io(e.to_string()))?;
+    let mut child = cmd
         .arg("-c")
         .arg(&cfg)
         .arg("-out")
         .arg(&out)
         .arg("-nb")
         .current_dir(workdir)
-        .output()
+        .stdout(
+            log_file
+                .try_clone()
+                .map_err(|e| RunError::Io(e.to_string()))?,
+        )
+        .stderr(log_file)
+        .spawn()
         .map_err(|e| RunError::Io(e.to_string()))?;
-    if !o.status.success() || !out.exists() {
-        let msg = format!(
-            "{}{}",
-            String::from_utf8_lossy(&o.stdout),
-            String::from_utf8_lossy(&o.stderr)
-        );
+    let start = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait().map_err(|e| RunError::Io(e.to_string()))? {
+            Some(s) => break s,
+            None if start.elapsed() > limit => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(RunError::Timeout(limit.as_secs()));
+            }
+            None => std::thread::sleep(std::time::Duration::from_millis(20)),
+        }
+    };
+    if !status.success() || !out.exists() {
+        let msg = std::fs::read_to_string(&log).unwrap_or_default();
         return Err(RunError::Gcsim(msg.trim().to_string()));
     }
     let json = std::fs::read_to_string(&out).map_err(|e| RunError::Io(e.to_string()))?;

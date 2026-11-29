@@ -246,6 +246,13 @@ pub async fn gcsim_simulate(
             .collect();
         let cfg = with_account_builds(embedded(), &acc, &entry, &yours)
             .map_err(|p| serde_json::to_string(&p).unwrap_or_default())?;
+        // Same fight as the ranking (published length, fixed), 1,000 fights.
+        let secs = if entry.sim_duration > 0.0 {
+            entry.sim_duration
+        } else {
+            90.0
+        };
+        let cfg = miga_gcsim::with_iterations(&miga_gcsim::with_duration(&cfg, secs), 1000);
         let result = miga_gcsim::run::run(&gcsim, &cfg, &work).map_err(|e| format!("{e:?}"))?;
         Ok(SimView {
             entry: view(&entry),
@@ -254,6 +261,121 @@ pub async fn gcsim_simulate(
             result,
             problems: vec![],
         })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// --- account analysis ------------------------------------------------------------
+
+/// Fights per variant when ranking (the best teams are then re-run precisely).
+const RANK_ITERATIONS: u32 = 30;
+/// gcsim processes at once (each already uses every core).
+const RANK_WORKERS: usize = 3;
+
+fn analysis_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join("gcsim").join("analysis.json"))
+}
+
+/// A short fingerprint of what the analysis depends on: the account, the
+/// configurations fetched, and the gcsim release.
+fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
+    let text = serde_json::to_string(acc).unwrap_or_default();
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in text.bytes() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{h:016x}-{fetched_at}-{}", PINNED.tag)
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedAnalysis {
+    fingerprint: String,
+    /// Unix seconds.
+    created: u64,
+    iterations: u32,
+    analysis: miga_gcsim::analysis::Analysis,
+    /// Whether it still matches the account and configurations loaded now.
+    #[serde(default)]
+    current: bool,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct Progress {
+    done: usize,
+    total: usize,
+}
+
+/// The last analysis, if any (flagged when the account or rotations changed since).
+#[tauri::command]
+pub fn gcsim_analysis(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+) -> Result<Option<SavedAnalysis>, String> {
+    let Ok(t) = std::fs::read_to_string(analysis_path(&app)?) else {
+        return Ok(None);
+    };
+    let mut saved: SavedAnalysis = serde_json::from_str(&t).map_err(|e| e.to_string())?;
+    let guard = state.account.lock().map_err(|e| e.to_string())?;
+    let fetched = load_cache(&app).map(|c| c.fetched_at).unwrap_or(0);
+    saved.current = guard
+        .as_ref()
+        .is_some_and(|a| fingerprint(a, fetched) == saved.fingerprint);
+    Ok(Some(saved))
+}
+
+/// Replays every published composition the player fully owns with the player's
+/// builds and ranks them by the player's DPS (progress sent as "gcsim-progress").
+#[tauri::command]
+pub async fn gcsim_analyze(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> Result<SavedAnalysis, String> {
+    use tauri::Emitter;
+    let gcsim = gcsim_path(&app)?;
+    if !net::verify(&gcsim) {
+        return Err("gcsim is not installed".into());
+    }
+    let cache = load_cache(&app).ok_or("no community configurations yet")?;
+    let acc = {
+        let guard = state.account.lock().map_err(|e| e.to_string())?;
+        guard.as_ref().ok_or("no account loaded")?.clone()
+    };
+    let work = data_dir(&app)?.join("gcsim").join("runs");
+    let out = analysis_path(&app)?;
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let analysis = miga_gcsim::analysis::analyze(
+            embedded(),
+            &acc,
+            &cache.entries,
+            &gcsim,
+            &work,
+            RANK_ITERATIONS,
+            RANK_WORKERS,
+            &|done, total| {
+                let _ = app2.emit("gcsim-progress", Progress { done, total });
+            },
+        );
+        let saved = SavedAnalysis {
+            fingerprint: fingerprint(&acc, cache.fetched_at),
+            created: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0),
+            iterations: RANK_ITERATIONS,
+            analysis,
+            current: true,
+        };
+        std::fs::write(
+            &out,
+            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(saved)
     })
     .await
     .map_err(|e| e.to_string())?

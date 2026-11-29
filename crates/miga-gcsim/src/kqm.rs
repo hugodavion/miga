@@ -43,6 +43,9 @@ pub struct Entry {
     /// The database's own check that the entry still runs on current gcsim.
     #[serde(default)]
     pub valid: bool,
+    /// Mean fight length of the published run, seconds (0 when unknown).
+    #[serde(default)]
+    pub sim_duration: f64,
 }
 
 /// Parses the database answer (`{ "data": [ … ] }`).
@@ -68,6 +71,7 @@ pub fn parse_entries(json: &str) -> Result<Vec<Entry>, String> {
                 published_dps: s["mean_dps_per_target"].as_f64()?,
                 target_count: s["target_count"].as_u64().unwrap_or(1) as u32,
                 valid: e["is_db_valid"].as_bool().unwrap_or(false),
+                sim_duration: s["sim_duration"]["mean"].as_f64().unwrap_or(0.0),
             })
         })
         .collect())
