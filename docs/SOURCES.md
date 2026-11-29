@@ -36,6 +36,15 @@ Règle : **rien n'est affiché sans source.** Chaque donnée vient du jeu (via d
 | Raffinement des armes non possédées | R1 (5★), R5 (3–4★) | Convention des tableaux communautaires ; affiché |
 | Réaction d'un membre | aucune | Choisie par le joueur |
 
+## Images des actions (moteur de chronologie)
+| Donnée | Source |
+|---|---|
+| Images de chaque coup et d'annulation (attaques normales, chargées, compétence, déchaînement, chaînes d'état) | `gamedata/frames.json` : relevées dans gcsim (commit 41bfe49, nombres seulement, aucun code copié) par `tools/extract-frames.mjs` ; mesures d'origine citées par personnage (`measuredBy` : feuilles de comptage d'images KQM et vidéos, avec leurs auteurs), 113 personnages sur 114 |
+| Durée de la ruée selon la morphologie | gcsim `internal/template/character/stam.go` + morphologie du catalogue gcsim (données du jeu) |
+| Recharge entre deux changements de personnage : 60 images | gcsim `pkg/core/player/player.go` (SwapCDFrames) |
+| Délai de changement : 1 image | Réglage par défaut de gcsim, affiché comme hypothèse |
+| Correspondance coups mesurés ↔ coups du kit | `gamedata/actions.json` par `tools/build-actions.mjs` : automatique seulement si le nombre d'instances est identique ; sinon listé (`unmapped`) ou complété dans `gamedata/manual/actions.json`, qui ne contient aucun nombre, seulement des renvois aux tables mesurées |
+
 ## Rotations
 | Rotation | Source |
 |---|---|

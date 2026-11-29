@@ -30,3 +30,9 @@ jamais livrer de fuite.
 - `cd app && npx tauri build`, note de version listant le nouveau contenu.
 - Plus tard : paquet de données importable par le bouton « Mettre à jour les données »
   sans réinstaller l'application.
+
+## Images des actions (gcsim)
+1. Récupérer gcsim (clone partiel, lu comme données) au commit voulu.
+2. `node tools/extract-frames.mjs <gcsim>/internal/characters <commit>` → `gamedata/frames.json`.
+3. `node tools/build-actions.mjs` → `gamedata/actions.json` (lire le résumé de couverture et la liste `unmapped`).
+4. `cargo test --workspace`.

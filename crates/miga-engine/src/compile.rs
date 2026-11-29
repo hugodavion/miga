@@ -1,0 +1,454 @@
+//! Rotation compiler: community notation → timeline of damage instances.
+//!
+//! Works for any team: it only uses per-character data (`gamedata/actions.json`,
+//! measured frames; `gamedata/manual/mechanics.json`, summons). Notation, as in
+//! community guides: segments separated by ">", each starting with a character,
+//! then tokens: N1…N9 (normal chain up to that hit), C or CA (charged), E / tE
+//! (skill, tap), Q (burst), D (dash), W<frames> (wait). Glued tokens are accepted
+//! ("N5Q", "ED"). Alternatives such as "(C/CD)" are refused: the player chooses.
+//!
+//! Timing rules (gcsim, cited facts): an action starts when the previous one can be
+//! cancelled into it (its cancel frame for that action type, or its full animation);
+//! a swap starts at the previous action's swap-cancel frame, at least 60 frames
+//! after the previous swap, and the next character acts `swap_delay` frames later
+//! (1 by default: a gcsim setting, shown as an assumption).
+
+use crate::rotation::summons;
+use crate::timeline::{TimedHit, Timeline};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+/// Frames between two swaps (gcsim pkg/core/player/player.go, SwapCDFrames).
+pub const SWAP_CD_FRAMES: f64 = 60.0;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ActionHit {
+    pub frame: f64,
+    pub hit: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Token {
+    #[serde(default)]
+    pub cancels: BTreeMap<String, f64>,
+    #[serde(default)]
+    pub hits: Vec<ActionHit>,
+    #[serde(default)]
+    pub enter_state: Option<String>,
+}
+
+impl Token {
+    /// Frames from the start of this action until `next` can start.
+    fn until(&self, next: &str) -> f64 {
+        self.cancels
+            .get(next)
+            .or_else(|| self.cancels.get("default"))
+            .copied()
+            .unwrap_or(0.0)
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct State {
+    #[serde(default)]
+    pub chain: Vec<Token>,
+    #[serde(default)]
+    pub tokens: BTreeMap<String, Token>,
+    #[serde(default)]
+    pub leave_on: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CharActions {
+    #[serde(default)]
+    pub tokens: BTreeMap<String, Token>,
+    #[serde(default)]
+    pub chains: BTreeMap<String, Vec<Token>>,
+    #[serde(default)]
+    pub states: BTreeMap<String, State>,
+}
+
+pub fn actions() -> &'static BTreeMap<String, CharActions> {
+    #[derive(Deserialize)]
+    struct F {
+        characters: BTreeMap<String, CharActions>,
+    }
+    static A: OnceLock<F> = OnceLock::new();
+    &A.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../gamedata/actions.json"))
+            .expect("actions.json is valid")
+    })
+    .characters
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum Act {
+    Normal { upto: usize },
+    Charged,
+    Skill,
+    Burst,
+    Dash,
+    Wait { frames: f64 },
+}
+
+impl Act {
+    /// Action type name used in cancel tables.
+    fn kind(&self) -> &'static str {
+        match self {
+            Act::Normal { .. } => "attack",
+            Act::Charged => "charge",
+            Act::Skill => "skill",
+            Act::Burst => "burst",
+            Act::Dash => "dash",
+            Act::Wait { .. } => "walk",
+        }
+    }
+    fn token(&self) -> &'static str {
+        match self {
+            Act::Normal { .. } => "N",
+            Act::Charged => "C",
+            Act::Skill => "E",
+            Act::Burst => "Q",
+            Act::Dash => "D",
+            Act::Wait { .. } => "W",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanStep {
+    pub character: String,
+    pub act: Act,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CompileError {
+    UnknownCharacter(String),
+    NotInTeam(String),
+    UnknownToken(String),
+    Alternative(String),
+    /// No measured frames for this action of this character.
+    NoFrames {
+        character: String,
+        token: String,
+    },
+}
+
+/// Parses community notation. `names` maps lowercase names (keys, FR/EN names,
+/// without spaces) to character keys.
+pub fn parse(text: &str, names: &BTreeMap<String, String>) -> Result<Vec<PlanStep>, CompileError> {
+    let mut out = Vec::new();
+    for seg in text.split('>') {
+        let seg = seg.trim();
+        if seg.is_empty() {
+            continue;
+        }
+        if seg.contains('(') || seg.contains('/') {
+            return Err(CompileError::Alternative(seg.to_string()));
+        }
+        let mut words = seg.split_whitespace();
+        let who = words.next().unwrap_or_default();
+        let key = names
+            .get(&who.to_lowercase())
+            .cloned()
+            .ok_or_else(|| CompileError::UnknownCharacter(who.to_string()))?;
+        for w in words {
+            let mut rest = w;
+            while !rest.is_empty() {
+                let (act, n) =
+                    next_token(rest).ok_or_else(|| CompileError::UnknownToken(rest.to_string()))?;
+                out.push(PlanStep {
+                    character: key.clone(),
+                    act,
+                });
+                rest = &rest[n..];
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn next_token(s: &str) -> Option<(Act, usize)> {
+    let b = s.as_bytes();
+    let digits = |from: usize| {
+        let mut i = from;
+        while i < b.len() && (b[i].is_ascii_digit() || b[i] == b'.') {
+            i += 1;
+        }
+        i
+    };
+    match b.first()? {
+        b'N' => {
+            let e = digits(1);
+            let n: usize = s.get(1..e)?.parse().ok()?;
+            (n > 0).then_some((Act::Normal { upto: n }, e))
+        }
+        b'W' => {
+            let e = digits(1);
+            Some((
+                Act::Wait {
+                    frames: s.get(1..e)?.parse().ok()?,
+                },
+                e,
+            ))
+        }
+        b'C' if s.starts_with("CA") => Some((Act::Charged, 2)),
+        b'C' => Some((Act::Charged, 1)),
+        b't' if s.starts_with("tE") => Some((Act::Skill, 2)),
+        b'E' => Some((Act::Skill, 1)),
+        b'Q' => Some((Act::Burst, 1)),
+        b'D' => Some((Act::Dash, 1)),
+        _ => None,
+    }
+}
+
+/// One action placed on the timeline (for display and checks).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Placed {
+    pub character: String,
+    pub token: String,
+    pub start: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Compiled {
+    pub timeline: Timeline,
+    pub placed: Vec<Placed>,
+    /// Frame at which the last action can be followed by anything.
+    pub end: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Options {
+    /// Frames between a swap input and the next character acting (gcsim default 1).
+    pub swap_delay: f64,
+    /// Rotation length in frames for steady-state summon counting; None = end of the
+    /// last action.
+    pub duration: Option<f64>,
+    pub constellation_of: fn(&str) -> u32,
+}
+
+fn c0(_: &str) -> u32 {
+    0
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options {
+            swap_delay: 1.0,
+            duration: None,
+            constellation_of: c0,
+        }
+    }
+}
+
+/// Builds the timeline of a plan.
+pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compiled, CompileError> {
+    let all = actions();
+    let mut hits: Vec<TimedHit> = Vec::new();
+    let mut placed = Vec::new();
+    let mut casts: Vec<(String, &'static str, f64)> = Vec::new(); // (character, "skill"/"burst", frame)
+    let mut active: Option<String> = None;
+    let mut state: BTreeMap<String, String> = BTreeMap::new();
+    // When the previous action started, and the token that can be cancelled.
+    let mut prev: Option<(f64, Token)> = None;
+    let mut last_swap: Option<f64> = None;
+    let mut t = 0.0;
+
+    for st in plan {
+        if !team.contains(&st.character) {
+            return Err(CompileError::NotInTeam(st.character.clone()));
+        }
+        let ca = all
+            .get(&st.character)
+            .ok_or_else(|| CompileError::NoFrames {
+                character: st.character.clone(),
+                token: "*".into(),
+            })?;
+        // Swap when another character acts.
+        if active.as_deref() != Some(st.character.as_str()) {
+            if let Some((ps, pt)) = &prev {
+                let mut at = ps + pt.until("swap");
+                if let Some(ls) = last_swap {
+                    at = at.max(ls + SWAP_CD_FRAMES);
+                }
+                last_swap = Some(at);
+                t = at + opt.swap_delay;
+                if let Some(a) = &active
+                    && let Some(s) = state.get(a)
+                    && ca_state(all, a, s).is_some_and(|x| x.leave_on.iter().any(|l| l == "swap"))
+                {
+                    state.remove(a);
+                }
+                placed.push(Placed {
+                    character: st.character.clone(),
+                    token: "swap".into(),
+                    start: at,
+                });
+            }
+            active = Some(st.character.clone());
+            prev = None;
+        }
+        let in_state = state.get(&st.character).and_then(|s| ca.states.get(s));
+        let no_frames = || CompileError::NoFrames {
+            character: st.character.clone(),
+            token: st.act.token().into(),
+        };
+        // Start of this action: when the previous one can be cancelled into it.
+        let kind = st.act.kind();
+        if let Some((ps, pt)) = &prev {
+            t = ps + pt.until(kind);
+        }
+        match &st.act {
+            Act::Wait { frames } => {
+                placed.push(Placed {
+                    character: st.character.clone(),
+                    token: format!("W{frames}"),
+                    start: t,
+                });
+                t += frames;
+                prev = Some((
+                    t,
+                    Token {
+                        cancels: BTreeMap::new(),
+                        hits: vec![],
+                        enter_state: None,
+                    },
+                ));
+                continue;
+            }
+            Act::Normal { upto } => {
+                let chain = in_state
+                    .map(|s| &s.chain)
+                    .filter(|c| !c.is_empty())
+                    .or_else(|| ca.chains.get("normal"))
+                    .ok_or_else(no_frames)?;
+                if *upto > chain.len() {
+                    return Err(no_frames());
+                }
+                let mut s = t;
+                for (i, step) in chain.iter().take(*upto).enumerate() {
+                    for h in &step.hits {
+                        hits.push(TimedHit {
+                            frame: s + h.frame,
+                            character: st.character.clone(),
+                            hit: h.hit.clone(),
+                            factor: None,
+                        });
+                    }
+                    placed.push(Placed {
+                        character: st.character.clone(),
+                        token: format!("N{}", i + 1),
+                        start: s,
+                    });
+                    if i + 1 < *upto {
+                        s += step.until("attack");
+                    } else {
+                        prev = Some((s, step.clone()));
+                    }
+                }
+            }
+            act => {
+                let key = act.token();
+                let tok = in_state
+                    .and_then(|s| s.tokens.get(key))
+                    .or_else(|| ca.tokens.get(key))
+                    .ok_or_else(no_frames)?;
+                for h in &tok.hits {
+                    hits.push(TimedHit {
+                        frame: t + h.frame,
+                        character: st.character.clone(),
+                        hit: h.hit.clone(),
+                        factor: None,
+                    });
+                }
+                placed.push(Placed {
+                    character: st.character.clone(),
+                    token: key.into(),
+                    start: t,
+                });
+                if matches!(act, Act::Skill) {
+                    casts.push((st.character.clone(), "skill", t));
+                } else if matches!(act, Act::Burst) {
+                    casts.push((st.character.clone(), "burst", t));
+                }
+                if let Some(s) = &tok.enter_state {
+                    state.insert(st.character.clone(), s.clone());
+                }
+                prev = Some((t, tok.clone()));
+            }
+        }
+    }
+    let end = prev
+        .as_ref()
+        .map(|(s, tk)| s + tk.until("default"))
+        .unwrap_or(t);
+    let duration = opt.duration.unwrap_or(end);
+
+    // Summons: each cast schedules its summon's hits. A summon replaced on recast
+    // stops at the next cast of the same summon (in the next rotation at the latest:
+    // cast + duration, steady state); otherwise all its hits count.
+    for (key, s) in summons() {
+        if !team.contains(&s.character) {
+            continue;
+        }
+        let mine: Vec<f64> = casts
+            .iter()
+            .filter(|(c, k, _)| *c == s.character && *k == s.cast)
+            .map(|(_, _, f)| *f)
+            .collect();
+        for (i, &cast) in mine.iter().enumerate() {
+            let stop = if s.replaced_on_recast {
+                Some(mine.get(i + 1).copied().unwrap_or(cast + duration) - cast)
+            } else {
+                None
+            };
+            for (hit, h) in &s.hits {
+                let n = crate::rotation::hits_per_cast(
+                    s,
+                    h,
+                    (opt.constellation_of)(&s.character),
+                    stop,
+                );
+                for k in 0..n {
+                    let f = if !h.hit_frames.is_empty() {
+                        h.hit_frames[k as usize]
+                    } else {
+                        h.first_hit_frame.unwrap_or(0.0)
+                            + (h.interval_frames.unwrap_or(0.0) * k as f64).ceil()
+                    };
+                    hits.push(TimedHit {
+                        frame: cast + f,
+                        character: s.character.clone(),
+                        hit: hit.clone(),
+                        factor: None,
+                    });
+                }
+            }
+            let _ = key;
+        }
+    }
+    hits.sort_by(|a, b| a.frame.total_cmp(&b.frame));
+    Ok(Compiled {
+        timeline: Timeline {
+            duration_frames: duration,
+            hits,
+            windows: vec![],
+            trigger_buffs: vec![],
+        },
+        placed,
+        end,
+    })
+}
+
+fn ca_state<'a>(all: &'a BTreeMap<String, CharActions>, ch: &str, s: &str) -> Option<&'a State> {
+    all.get(ch)?.states.get(s)
+}

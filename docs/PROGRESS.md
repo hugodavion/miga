@@ -83,6 +83,12 @@ _Dernière mise à jour : 2026-11-28_
 - Moteur : `summon_count`, étapes `from` / `casts`, `stepCounts` dans le résultat ; commande `team_summons`.
 - Écran : sélecteur « Ajouter des coups hors terrain… », utilisations par rotation et nombre de coups calculé (non vérifié à l'écran).
 
+## Fait (suite 10, 2026-11-29) — moteur de chronologie et compilateur
+- `state.rs` + `timeline.rs` : matrice de dégâts coup par coup, fenêtres de conditions, buffs limités.
+- `tools/extract-frames.mjs` → `gamedata/frames.json` (114 personnages, sources de mesure citées) ; `tools/build-actions.mjs` → `gamedata/actions.json`.
+- `compile.rs` : notation → chronologie pour toute équipe (changements de personnage, états, invocations).
+- 63 tests verts. Pas encore dans l'interface.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

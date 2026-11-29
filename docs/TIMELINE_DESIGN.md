@@ -21,7 +21,8 @@ _But : la matrice de dégâts exacte, coup par coup, selon la méthode des simul
 
 ## Étapes
 1. ✅ Noyau : instances datées, fenêtres, buffs limités, matrice, cache d'états (tests).
-2. Images des actions de l'équipe Skirk / Furina / Escoffier (gcsim) ; Vodyanitsa absente de gcsim → source à trouver.
-3. Fenêtres des buffs de l'équipe (durées du jeu), modèle de PV pour la Fanfare.
+2. ✅ Images des actions pour tous les personnages (`frames.json`, `actions.json`) et **compilateur de notation** générique (`compile.rs`). Couverture automatique : attaques normales 103/114, chargées 65, ruée 95, compétences 28, déchaînements 35 ; le reste est listé avec la raison. Vodyanitsa : aucune image publiée.
+2b. Compléter les compétences et déchaînements (plusieurs coups, constantes nommées différemment) et trancher les 11 désaccords « ×N ».
+3. Règles de fenêtres des buffs (déclencheur + durée du jeu) par condition, pour tous les personnages ; modèle de PV pour la Fanfare.
 4. Rotation Skirk en chronologie, comparaison avec le modèle actuel.
 5. Déclencheurs (Yelan, Xingqiu, Raiden, Nahida…), jauge élémentaire, extension aux autres personnages.

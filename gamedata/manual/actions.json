@@ -1,0 +1,33 @@
+{
+  "note": "Rotation tokens that tools/build-actions.mjs cannot map automatically. Frames are never typed here: entries point to measured tables of gamedata/frames.json (`framesTable`, `hitmark`, `hitmarkList`, `chain`) and say which kit hit each instance is. `source` explains the pairing.",
+  "characters": {
+    "Skirk": {
+      "tokens": {
+        "E": { "framesTable": "skillFrames", "hits": [], "enterState": "sevenPhaseFlash", "source": "gcsim skirk/skill.go: Tap E deals no damage and enters Seven-Phase Flash" },
+        "D": { "useDefaultDash": true, "hits": [], "source": "gcsim skirk/dash.go: outside Seven-Phase Flash, the default dash of her body type" }
+      },
+      "states": {
+        "sevenPhaseFlash": {
+          "name": { "fr": "mode Flash à sept phases", "en": "Seven-Phase Flash" },
+          "chain": { "chain": "attackSkill", "kitHits": ["skill_0", "skill_1", "skill_2", "skill_3", "skill_4"] },
+          "tokens": {
+            "C": { "framesTable": "chargeSkillFrames", "hitmarkList": "chargeSkillHitmarks", "kitHits": ["skill_chargedDmg"], "source": "gcsim skirk/charge.go: 3 instances of Seven-Phase Flash Charged Attack" },
+            "Q": { "framesTable": "burstSkillFrames", "hits": [], "source": "gcsim skirk/burst.go: Havoc: Extinction in Seven-Phase Flash deals no damage (Normal Attack bonus)" },
+            "D": { "cancelsFrom": { "default": "skillDashLength", "jump": "@dash.jump" }, "hits": [], "source": "gcsim skirk/dash.go: dash in Seven-Phase Flash lasts skillDashLength" }
+          },
+          "leaveOn": ["swap"]
+        }
+      }
+    },
+    "Furina": {
+      "tokens": {
+        "E": { "framesTable": "skillFrames[ousia]", "hitmark": "ousiaBubbleHitmark", "kitHits": ["skill_bubbleDmg"], "source": "gcsim furina/skill.go: Furina starts in Ousia; Ousia Bubble at ousiaBubbleHitmark" }
+      }
+    },
+    "Escoffier": {
+      "tokens": {
+        "Q": { "framesTable": "burstFrames", "hitmark": "hitmark", "kitHits": ["burst"], "source": "gcsim escoffier/burst.go: the burst hit is queued at `hitmark`" }
+      }
+    }
+  }
+}

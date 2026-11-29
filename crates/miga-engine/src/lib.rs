@@ -3,6 +3,7 @@
 //! Layer 1 (`stats`): final stats. Layer 2 (`reactions`): reaction formulas.
 
 pub mod combat;
+pub mod compile;
 pub mod damage;
 pub mod reactions;
 pub mod rotation;
