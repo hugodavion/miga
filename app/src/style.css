@@ -429,3 +429,7 @@ table.kv td:first-child { color: var(--muted); }
 .partial ul { margin: 6px 0 0; padding-left: 18px; }
 .step-note td { font-size: 0.74rem; color: var(--muted); padding-top: 0; border-bottom: 1.5px solid var(--line); }
 .step-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; color: var(--gold, #e8b64c); border: 1.5px solid currentColor; white-space: nowrap; }
+
+/* Frame-by-frame timeline */
+.notation-input { width: 100%; font: 600 0.95rem/1.4 Bahnschrift, "Segoe UI", sans-serif; padding: 8px 10px; border-radius: 8px; border: 2px solid var(--line, #333); background: rgba(0, 0, 0, 0.35); color: inherit; resize: vertical; margin: 6px 0; }
+.timeline table th { text-align: left; font-size: 0.75rem; opacity: 0.8; }

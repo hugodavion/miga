@@ -109,6 +109,11 @@ _Dernière mise à jour : 2026-11-28_
 - Application par coup dans `actions.json` (85 chaînes d'attaques normales, 24 déchaînements, 23 compétences automatiquement ; références manuelles pour le reste et pour les 12 invocations) ; infusion d'état (Paramita Papilio : Pyro, citation du jeu).
 - Matrice en mode jauge : ICD par personnage et étiquette, réaction réelle, réactions transformatives avec leur ICD de dégâts. 79 tests verts (Vaporisation, Surcharge, Électrocution, Gel signalé).
 
+## Fait (suite 15, 2026-11-29) — chronologie dans l'appli
+- Commande `timeline_eval` (notation → matrice, jauge en option) ; noms acceptés : clé, nom complet sans espaces, ou un mot du nom officiel FR/EN qui désigne un seul membre (« Kazuha », « Raiden »).
+- Page Équipes : panneau « Chronologie image par image » (saisie de la notation, durée, jauge), DPS d'équipe, parts, réactions (noms officiels), hypothèses et limites, matrice par coup, placement des actions.
+- 80 tests verts ; build de l'interface OK. **Pas encore vérifié à l'écran.**
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

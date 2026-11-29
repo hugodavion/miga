@@ -1,5 +1,6 @@
 mod dps;
 mod kb;
+mod timeline_cmd;
 
 use miga_account::extras::Extras;
 use miga_account::{ImportWarning, import::summary, import_good_str};
@@ -458,6 +459,7 @@ pub fn run() {
             dps::team_rotation,
             dps::save_rotation,
             dps::team_summons,
+            timeline_cmd::timeline_eval,
             dps::compare_dps,
             save_account,
             load_account,

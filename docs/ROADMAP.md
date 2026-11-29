@@ -20,6 +20,8 @@ Import GOOD/Leyline et compte mémorisé · données de jeu FR/EN (personnages, 
 - Réactions par action de la rotation (au lieu de « chaque coup réagit »).
 - Buffs à cible unique (ex. Histoire des chasseurs de dragon) donnés au seul personnage suivant.
 
+- ✅ Moteur de chronologie image par image dans l'appli (notation communautaire, buffs à durée, jauge élémentaire).
+
 ### 2. Investissements et conseils chiffrés
 - Graphiques par personnage : constellations (C1…C6), raffinements (R1…R5), armes et sets, en % de DPS.
 - « Que faire ensuite » chiffré : meilleure arme possédée, set à farmer, sous-stats à viser, gain attendu.

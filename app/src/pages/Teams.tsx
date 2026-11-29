@@ -6,6 +6,7 @@ import { Dot } from "../ui";
 import type { Nav } from "../App";
 import { Suggest, type Suggestion } from "../Suggest";
 import { RotationPanel } from "../RotationPanel";
+import { TimelinePanel } from "../TimelinePanel";
 
 interface Props {
   t: Strings;
@@ -82,6 +83,9 @@ export function Teams({ t, lang, view, preset, nav }: Props) {
           <RotationPanel t={t} team={team} reactions={reactions} assume={assume} name={name}
             hitsOf={Object.fromEntries(res.members.map((m) => [m.key, m.hits.filter((h) => !h.unverifiedMechanic)]))}
             onDpsTable={(k, rotation) => nav.compare(k, { team, reactions, rotation })} />
+
+          <TimelinePanel t={t} team={team} assume={assume} name={name}
+            hitsOf={Object.fromEntries(res.members.map((m) => [m.key, m.hits]))} />
 
           <div className="team-grid">
             {res.members.map((m) => {

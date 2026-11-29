@@ -113,6 +113,13 @@ export interface Rotation {
   notCounted?: Localized[];
 }
 export interface RotationView { rotation: Rotation | null; result: { total: number; dps: number; perCharacter: Record<string, number>; missing: Step[]; stepCounts: number[] } | null }
+export interface TimelineView {
+  duration: number; total: number; dps: number; perCharacter: Record<string, number>;
+  placed: { character: string; token: string; at: number }[];
+  hits: { character: string; hit: string; count: number; total: number }[];
+  reactions: { reaction: string; count: number; damage: number }[];
+  assumptions: Localized[]; assumed: string[]; gaugeNotes: string[]; unresolvedRules: string[]; missing: number;
+}
 export interface SummonView { key: string; character: string; cast: string; name: Localized; hits: string[]; source: string }
 export interface DpsRow {
   key: string; name: string; rarity: number; refinement: number | null; owned: boolean; current: boolean;
@@ -124,6 +131,8 @@ export const api = {
   teamRotation: (team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation | null) =>
     invoke<RotationView>("team_rotation", { team, reactions, assumptions, rotation }),
   saveRotation: (team: string[], rotation: Rotation | null) => invoke<void>("save_rotation", { team, rotation }),
+  timelineEval: (team: string[], notation: string, duration: number | null, gauge: boolean, assumptions: Assumptions) =>
+    invoke<TimelineView>("timeline_eval", { team, notation, duration, gauge, assumptions }),
   teamSummons: (team: string[]) => invoke<SummonView[]>("team_summons", { team }),
   compareDps: (character: string, kind: "weapons" | "sets", team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation, lang: Lang) =>
     invoke<DpsRow[]>("compare_dps", { character, kind, team, reactions, assumptions, rotation, lang }),
