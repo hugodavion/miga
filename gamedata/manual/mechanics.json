@@ -24,12 +24,14 @@
         "parfaitDmg": {
           "firstHitFrame": 148,
           "intervalFrames": 58.5,
-          "maxHits": 21
+          "maxHits": 21,
+          "attackInfo": "skill:Frosty Parfait"
         },
         "bladeDmg": {
           "hitFrames": [
             83
-          ]
+          ],
+          "attackInfo": "skill#1"
         }
       },
       "source": "gcsim",
@@ -49,15 +51,18 @@
       "hits": {
         "skill_chevalDmg": {
           "firstHitFrame": 72.3333,
-          "intervalFrames": 97.5858
+          "intervalFrames": 97.5858,
+          "attackInfo": "skill#1"
         },
         "skill_usherDmg": {
           "firstHitFrame": 74.5,
-          "intervalFrames": 202.138
+          "intervalFrames": 202.138,
+          "attackInfo": "skill#2"
         },
         "skill_crabDmg": {
           "firstHitFrame": 71.5926,
-          "intervalFrames": 313.859
+          "intervalFrames": 313.859,
+          "attackInfo": "skill#3"
         }
       },
       "source": "gcsim",
@@ -76,7 +81,8 @@
         "skill": {
           "firstHitFrame": 126,
           "intervalFrames": 100,
-          "maxHits": 4
+          "maxHits": 4,
+          "attackInfo": "skill:Guoba"
         }
       },
       "source": "gcsim",
@@ -100,7 +106,8 @@
             "4": {
               "maxHits": 12
             }
-          }
+          },
+          "attackInfo": "burst:Pyronado"
         }
       },
       "source": "gcsim",
@@ -124,7 +131,8 @@
             "6": {
               "maxHits": 12
             }
-          }
+          },
+          "attackInfo": "skill#1"
         }
       },
       "source": "gcsim",
@@ -148,7 +156,8 @@
             "6": {
               "maxHits": 12
             }
-          }
+          },
+          "attackInfo": "skill#1"
         }
       },
       "source": "gcsim",
@@ -173,7 +182,8 @@
             510,
             630,
             750
-          ]
+          ],
+          "attackInfo": "skill:Bake-Kurage"
         }
       },
       "source": "gcsim",
@@ -197,7 +207,8 @@
             "2": {
               "maxHits": 10
             }
-          }
+          },
+          "attackInfo": "skill:Grass Ring of Sanctification"
         }
       },
       "source": "gcsim",
@@ -216,7 +227,8 @@
         "burst_box": {
           "firstHitFrame": 136,
           "intervalFrames": 59,
-          "maxHits": 11
+          "maxHits": 11,
+          "attackInfo": "bogglecatbox:Bogglecat Box"
         }
       },
       "source": "gcsim",
@@ -235,7 +247,8 @@
         "skill_frostgroveDmg": {
           "firstHitFrame": 62,
           "intervalFrames": 117,
-          "maxHits": 8
+          "maxHits": 8,
+          "attackInfo": "skill:Frostgrove Sanctuary"
         }
       },
       "source": "gcsim",
@@ -254,7 +267,8 @@
       "hits": {
         "skill_birgittaDmg": {
           "firstHitFrame": 110,
-          "intervalFrames": 119
+          "intervalFrames": 119,
+          "attackInfo": "skill:Birgitta"
         }
       },
       "source": "gcsim",
@@ -273,7 +287,8 @@
         "turretDmg": {
           "firstHitFrame": 60,
           "intervalFrames": 216,
-          "maxHits": 5
+          "maxHits": 5,
+          "attackInfo": "skill#1"
         }
       },
       "source": "gcsim",

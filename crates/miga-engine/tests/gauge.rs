@@ -74,7 +74,8 @@ fn electro_charged_ticks_consume_both() {
         g.apply(Ele::Electro, 2.0, 0.0),
         Some(Reaction::ElectroCharged)
     );
-    // First tick at once: both 1.6 - 0.4 = 1.2.
+    // First tick at once (reported by advance): both 1.6 - 0.4 = 1.2.
+    assert_eq!(g.advance(0.0).len(), 1);
     assert!(close(g.aura(Ele::Hydro), 1.2) && close(g.aura(Ele::Electro), 1.2));
     let ticks = g.advance(1.0);
     assert_eq!(ticks.len(), 1);

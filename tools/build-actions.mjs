@@ -15,6 +15,29 @@ const kitsFile = JSON.parse(fs.readFileSync("gamedata/kits.json", "utf8"));
 const kits = kitsFile.characters ?? kitsFile;
 const manual = JSON.parse(fs.readFileSync("gamedata/manual/actions.json", "utf8"));
 const summons = JSON.parse(fs.readFileSync("gamedata/manual/mechanics.json", "utf8")).summons;
+const icd = JSON.parse(fs.readFileSync("gamedata/icd.json", "utf8"));
+
+// Element application of an attack (gcsim AttackInfo): element, gauge units, ICD tag/group.
+const appOf = (a) => a && a.durability !== null && a.element && a.icdTag && a.icdGroup
+  ? { element: a.element.toLowerCase(), units: a.durability / 25, icdTag: a.icdTag, icdGroup: a.icdGroup }
+  : null;
+/** The single application of a file, when all its attack definitions agree. */
+function singleApp(key, file) {
+  const list = icd.characters[key]?.[file] ?? [];
+  const apps = list.map(appOf);
+  if (!apps.length || apps.some((x) => !x)) return null;
+  const sig = new Set(apps.map((x) => JSON.stringify(x)));
+  return sig.size === 1 ? apps[0] : null;
+}
+/** "skill#2" (rank in file) or "skill:Frosty Parfait" (ability name). */
+function refApp(key, ref) {
+  const m = /^(\w+)(?:#(\d+)|:(.+))$/.exec(ref);
+  if (!m) return null;
+  const list = icd.characters[key]?.[m[1]] ?? [];
+  const a = m[2] !== undefined ? list[Number(m[2])] : list.find((x) => x.abil === m[3]);
+  return appOf(a);
+}
+const withApp = (hits, app) => hits.map((h) => (app ? { ...h, app } : h));
 
 // Hits fired by summons are scheduled from the summon timings, not by the cast token.
 const summonHits = new Set();
@@ -61,7 +84,12 @@ for (const [key, f] of Object.entries(frames.characters)) {
   // Normal attack chain → N1..Nn.
   const normals = hitsOf((h) => /^normal_\d+$/.test(h.id));
   const chain = f.normal.length ? mapChain(f.normal, normals) : null;
-  if (chain) { c.chains.normal = chain; stats.normal++; }
+  if (chain) {
+    const app = singleApp(key, "attack");
+    c.chains.normal = chain.map((st) => ({ ...st, hits: withApp(st.hits, app) }));
+    if (!app) c.unmapped.push({ token: "N", reason: "element application: attack definitions differ (infusion, states)" });
+    stats.normal++;
+  }
   else c.unmapped.push({ token: "N", reason: `measured instances per step [${f.normal.map((s) => s.hitmarks.length)}] vs kit [${normals.map((h) => h.multi ?? 1)}]` });
 
   // Charged attack: chargeFrames + chargeHitmarks (or a single chargeHitmark).
@@ -70,7 +98,12 @@ for (const [key, f] of Object.entries(frames.characters)) {
   const cFrames = f.abilities.chargeFrames;
   if (cMarks && cFrames) {
     const m = mapChain([{ hitmarks: cMarks, cancels: cFrames }], charged);
-    if (m) { c.tokens.C = m[0]; stats.charged++; }
+    if (m) {
+      const app = singleApp(key, "charge");
+      c.tokens.C = { ...m[0], hits: withApp(m[0].hits, app) };
+      if (!app) c.unmapped.push({ token: "C", reason: "element application: charge definitions differ" });
+      stats.charged++;
+    }
     else c.unmapped.push({ token: "C", reason: `measured ${cMarks.length} instance(s) vs kit [${charged.map((h) => h.id + "×" + (h.multi ?? 1))}]` });
   } else c.unmapped.push({ token: "C", reason: "no charged frame table or hitmark" });
 
@@ -80,7 +113,9 @@ for (const [key, f] of Object.entries(frames.characters)) {
     const marks = Object.entries(f.hitmarks).filter(([k]) => k.toLowerCase().startsWith(move) && !/final|plunge|aligned|collision/i.test(k));
     const fr = f.abilities[table];
     if (fr && hits.length === 1 && (hits[0].multi ?? 1) === 1 && marks.length === 1) {
-      c.tokens[tok] = { cancels: fr, hits: [{ frame: marks[0][1], hit: hits[0].id }], from: marks[0][0] };
+      const app = singleApp(key, move);
+      c.tokens[tok] = { cancels: fr, hits: withApp([{ frame: marks[0][1], hit: hits[0].id }], app), from: marks[0][0] };
+      if (!app) c.unmapped.push({ token: tok, reason: `element application: ${move}.go definitions differ` });
       stats[move]++;
     } else {
       c.unmapped.push({ token: tok, reason: `${hits.length} kit hit(s), hitmark constants [${marks.map((m) => m[0])}], frame table ${fr ? "yes" : "no"}` });
@@ -124,7 +159,11 @@ for (const [key, f] of Object.entries(frames.characters)) {
       hits = m[0].hits;
     }
     const { framesTable, hitmark, hitmarkList, inlineHitmark, kitHits, useDefaultDash, cancelsFrom, ...rest } = v;
-    return { ...rest, cancels, hits };
+    // Application: an explicit gcsim attack reference (file#rank or file:Ability).
+    const app = v.attackInfo ? refApp(key, v.attackInfo) : null;
+    if (v.attackInfo && !app) throw new Error(`${key} ${tok}: attack ${v.attackInfo} not found`);
+    const { attackInfo, ...rest2 } = rest;
+    return { ...rest2, cancels, hits: withApp(hits, app) };
   };
   if (man) {
     for (const [tok, v] of Object.entries(man.tokens ?? {})) {
@@ -138,10 +177,15 @@ for (const [key, f] of Object.entries(frames.characters)) {
         const ch = f.chains[st.chain.chain];
         mapped = ch && mapChain(ch, st.chain.kitHits.map(kitHit));
         if (!mapped) throw new Error(`${key} state ${sname}: chain ${st.chain.chain} does not match`);
+        const capp = st.chain.attackInfo ? refApp(key, st.chain.attackInfo) : null;
+        if (st.chain.attackInfo && !capp) throw new Error(`${key} state ${sname}: attack ${st.chain.attackInfo} not found`);
+        mapped = mapped.map((x) => ({ ...x, hits: withApp(x.hits, capp) }));
       }
       c.states ??= {};
       c.states[sname] = {
         name: st.name,
+        // Element forced by the state (e.g. Paramita Papilio: Pyro), with its quote.
+        infusion: st.infusion ?? null,
         leaveOn: st.leaveOn ?? [],
         chain: mapped,
         tokens: Object.fromEntries(Object.entries(st.tokens ?? {}).map(([t, v]) => [t, resolveToken(t, v)])),
@@ -151,5 +195,17 @@ for (const [key, f] of Object.entries(frames.characters)) {
   out.characters[key] = c;
   stats.chars++;
 }
+// Summon hits: application from the reference given in mechanics.json.
+out.summonApps = {};
+for (const [skey, sm] of Object.entries(summons)) {
+  for (const [hit, h] of Object.entries(sm.hits)) {
+    if (!h.attackInfo) continue;
+    const app = refApp(sm.character, h.attackInfo);
+    if (!app) throw new Error(`${skey} ${hit}: attack ${h.attackInfo} not found`);
+    (out.summonApps[skey] ??= {})[hit] = app;
+  }
+}
+out.icdGroups = icd.groups;
+out.icdSource = icd.source;
 fs.writeFileSync("gamedata/actions.json", JSON.stringify(out, null, 1) + "\n");
 console.log(stats);

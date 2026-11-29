@@ -26,6 +26,8 @@ pub const SWAP_CD_FRAMES: f64 = 60.0;
 pub struct ActionHit {
     pub frame: f64,
     pub hit: String,
+    #[serde(default)]
+    pub app: Option<crate::timeline::App>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -59,6 +61,9 @@ pub struct State {
     pub tokens: BTreeMap<String, Token>,
     #[serde(default)]
     pub leave_on: Vec<String>,
+    /// Element forced on this character's attacks while in the state.
+    #[serde(default)]
+    pub infusion: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -71,17 +76,27 @@ pub struct CharActions {
     pub states: BTreeMap<String, State>,
 }
 
-pub fn actions() -> &'static BTreeMap<String, CharActions> {
-    #[derive(Deserialize)]
-    struct F {
-        characters: BTreeMap<String, CharActions>,
-    }
-    static A: OnceLock<F> = OnceLock::new();
-    &A.get_or_init(|| {
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionsFile {
+    pub characters: BTreeMap<String, CharActions>,
+    /// Summon key → hit → element application.
+    #[serde(default)]
+    pub summon_apps: BTreeMap<String, BTreeMap<String, crate::timeline::App>>,
+    #[serde(default)]
+    pub icd_groups: BTreeMap<String, crate::timeline::IcdGroup>,
+}
+
+pub fn actions_file() -> &'static ActionsFile {
+    static A: OnceLock<ActionsFile> = OnceLock::new();
+    A.get_or_init(|| {
         serde_json::from_str(include_str!("../../../gamedata/actions.json"))
             .expect("actions.json is valid")
     })
-    .characters
+}
+
+pub fn actions() -> &'static BTreeMap<String, CharActions> {
+    &actions_file().characters
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -238,6 +253,8 @@ pub struct Options {
     /// last action.
     pub duration: Option<f64>,
     pub constellation_of: fn(&str) -> u32,
+    /// Simulate the elemental gauge (actual reaction of each hit).
+    pub gauge: bool,
 }
 
 fn c0(_: &str) -> u32 {
@@ -250,6 +267,7 @@ impl Default for Options {
             swap_delay: 1.0,
             duration: None,
             constellation_of: c0,
+            gauge: false,
         }
     }
 }
@@ -350,6 +368,7 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
                             character: st.character.clone(),
                             hit: h.hit.clone(),
                             factor: None,
+                            app: infuse(h.app.clone(), in_state),
                         });
                     }
                     placed.push(Placed {
@@ -376,6 +395,7 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
                         character: st.character.clone(),
                         hit: h.hit.clone(),
                         factor: None,
+                        app: infuse(h.app.clone(), in_state),
                     });
                 }
                 placed.push(Placed {
@@ -460,10 +480,14 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
                         character: s.character.clone(),
                         hit: hit.clone(),
                         factor: None,
+                        app: actions_file()
+                            .summon_apps
+                            .get(key)
+                            .and_then(|m| m.get(hit))
+                            .cloned(),
                     });
                 }
             }
-            let _ = key;
         }
     }
     hits.sort_by(|a, b| a.frame.total_cmp(&b.frame));
@@ -489,6 +513,7 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
             windows: applied.windows,
             trigger_buffs: applied.triggers,
             declared: applied.declared,
+            gauge: opt.gauge,
             active: active_spans,
         },
         placed,
@@ -730,4 +755,18 @@ fn apply_rules(
 
 fn ca_state<'a>(all: &'a BTreeMap<String, CharActions>, ch: &str, s: &str) -> Option<&'a State> {
     all.get(ch)?.states.get(s)
+}
+
+/// Applies a state's forced element to an instance's application.
+fn infuse(
+    app: Option<crate::timeline::App>,
+    state: Option<&State>,
+) -> Option<crate::timeline::App> {
+    let inf = state.and_then(|s| s.infusion.clone());
+    app.map(|mut a| {
+        if let Some(e) = inf {
+            a.element = e;
+        }
+        a
+    })
 }

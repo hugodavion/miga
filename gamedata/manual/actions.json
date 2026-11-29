@@ -29,7 +29,8 @@
               "skill_2",
               "skill_3",
               "skill_4"
-            ]
+            ],
+            "attackInfo": "attack#1"
           },
           "tokens": {
             "C": {
@@ -38,7 +39,8 @@
               "kitHits": [
                 "skill_chargedDmg"
               ],
-              "source": "gcsim skirk/charge.go: 3 instances of Seven-Phase Flash Charged Attack"
+              "source": "gcsim skirk/charge.go: 3 instances of Seven-Phase Flash Charged Attack",
+              "attackInfo": "charge#1"
             },
             "Q": {
               "framesTable": "burstSkillFrames",
@@ -68,7 +70,8 @@
           "kitHits": [
             "skill_bubbleDmg"
           ],
-          "source": "gcsim furina/skill.go: Furina starts in Ousia; Ousia Bubble at ousiaBubbleHitmark"
+          "source": "gcsim furina/skill.go: Furina starts in Ousia; Ousia Bubble at ousiaBubbleHitmark",
+          "attackInfo": "skill#0"
         }
       }
     },
@@ -80,7 +83,8 @@
           "kitHits": [
             "burst"
           ],
-          "source": "gcsim escoffier/burst.go: the burst hit is queued at `hitmark`"
+          "source": "gcsim escoffier/burst.go: the burst hit is queued at `hitmark`",
+          "attackInfo": "burst#0"
         }
       }
     },
@@ -92,7 +96,8 @@
           "kitHits": [
             "skill_press"
           ],
-          "source": "gcsim bennett/skill.go: Press = charge level 0, hit at skillPressHitmark"
+          "source": "gcsim bennett/skill.go: Press = charge level 0, hit at skillPressHitmark",
+          "attackInfo": "skill#0"
         },
         "Q": {
           "framesTable": "burstFrames",
@@ -100,7 +105,8 @@
           "kitHits": [
             "burst"
           ],
-          "source": "gcsim bennett/burst.go: burst hit queued at frame 37 (first attack call)"
+          "source": "gcsim bennett/burst.go: burst hit queued at frame 37 (first attack call)",
+          "attackInfo": "burst#0"
         }
       }
     },
@@ -119,7 +125,8 @@
             "burst_dmg2",
             "burst_dmg3"
           ],
-          "source": "gcsim xiangling/burst.go: three initial swings at burstHitmarks; the spin is a summon"
+          "source": "gcsim xiangling/burst.go: three initial swings at burstHitmarks; the spin is a summon",
+          "attackInfo": "burst#0"
         }
       }
     },
@@ -131,7 +138,8 @@
           "kitHits": [
             "skill_press"
           ],
-          "source": "gcsim shenhe/skill.go: Press"
+          "source": "gcsim shenhe/skill.go: Press",
+          "attackInfo": "skill#0"
         },
         "Q": {
           "framesTable": "burstFrames",
@@ -139,7 +147,8 @@
           "kitHits": [
             "burst"
           ],
-          "source": "gcsim shenhe/burst.go: initial hit at burstHitmark; field DoT not counted yet"
+          "source": "gcsim shenhe/burst.go: initial hit at burstHitmark; field DoT not counted yet",
+          "attackInfo": "burst#0"
         }
       }
     },
@@ -151,7 +160,8 @@
           "kitHits": [
             "skill"
           ],
-          "source": "gcsim raiden/skill.go: skill hit at skillHitmark"
+          "source": "gcsim raiden/skill.go: skill hit at skillHitmark",
+          "attackInfo": "skill#0"
         }
       }
     },
@@ -163,7 +173,8 @@
           "kitHits": [
             "skill"
           ],
-          "source": "gcsim sucrose/skill.go: skill hit queued at frame 42"
+          "source": "gcsim sucrose/skill.go: skill hit queued at frame 42",
+          "attackInfo": "skill#0"
         }
       }
     },
@@ -175,7 +186,8 @@
           "kitHits": [
             "skill"
           ],
-          "source": "gcsim faruzan/skill.go: skill hit at skillHitmark; vortex (after aimed shot) not counted"
+          "source": "gcsim faruzan/skill.go: skill hit at skillHitmark; vortex (after aimed shot) not counted",
+          "attackInfo": "skill#0"
         }
       }
     },
@@ -187,7 +199,8 @@
           "kitHits": [
             "burst_press"
           ],
-          "source": "gcsim yelan/burst.go: initial hit at burstHitmark; Exquisite Throws (triggered by the active character) not counted yet"
+          "source": "gcsim yelan/burst.go: initial hit at burstHitmark; Exquisite Throws (triggered by the active character) not counted yet",
+          "attackInfo": "burst#0"
         }
       }
     },
@@ -205,7 +218,8 @@
           "kitHits": [
             "burst"
           ],
-          "source": "gcsim hutao/burst.go: hit at burstHitmark (HP above 50%; the low-HP variant is not chosen automatically)"
+          "source": "gcsim hutao/burst.go: hit at burstHitmark (HP above 50%; the low-HP variant is not chosen automatically)",
+          "attackInfo": "burst#0"
         }
       },
       "states": {
@@ -222,12 +236,15 @@
               "kitHits": [
                 "charged"
               ],
-              "source": "gcsim hutao/charge.go: Charged Attack in Paramita Papilio (ppChargeFrames, ppChargeHitmark)"
+              "source": "gcsim hutao/charge.go: Charged Attack in Paramita Papilio (ppChargeFrames, ppChargeHitmark)",
+              "attackInfo": "charge#0"
             }
           },
           "leaveOn": [
             "swap"
-          ]
+          ],
+          "infusion": "pyro",
+          "infusionEvidenceEn": "Converts attack DMG to Pyro DMG, which cannot be overridden by any other elemental infusion."
         }
       }
     }

@@ -39,6 +39,7 @@ fn hit(frame: f64, c: &str, h: &str) -> TimedHit {
         character: c.into(),
         hit: h.into(),
         factor: None,
+        app: None,
     }
 }
 

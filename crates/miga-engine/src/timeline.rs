@@ -12,7 +12,8 @@
 //! and are listed in `Matrix::assumed`.
 
 use crate::combat::Assumptions;
-use crate::damage::{Enemy, kits};
+use crate::damage::{Enemy, ReactionMode, kits};
+use crate::gauge::{Ele, Gauge, Icd, Reaction};
 use crate::state::{State, take_fallbacks, with_state};
 use crate::team::{Member, TeamResult, evaluate as team_evaluate};
 use miga_gamedata::GameData;
@@ -30,6 +31,20 @@ pub struct TimedHit {
     /// Game multiplier on this instance (e.g. Salon Members' 140 %).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub factor: Option<f64>,
+    /// Element application of this instance (gcsim attack definition), when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<App>,
+}
+
+/// Element application of a damage instance: element, gauge units (25 durability =
+/// 1U), ICD tag (counted per character) and ICD group (pattern, `icd.json`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct App {
+    pub element: String,
+    pub units: f64,
+    pub icd_tag: String,
+    pub icd_group: String,
 }
 
 /// A named condition holding `value` on frames [start, end).
@@ -87,6 +102,10 @@ pub struct Timeline {
     /// Who is on the field, frame spans [start, end).
     #[serde(default)]
     pub active: Vec<ActiveSpan>,
+    /// Simulate the elemental gauge on the enemy: each instance triggers the reaction
+    /// it really causes (instead of a fixed reaction per character).
+    #[serde(default)]
+    pub gauge: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -121,6 +140,22 @@ pub struct Matrix {
     pub assumed: Vec<String>,
     /// Distinct combat states evaluated.
     pub states: usize,
+    /// Reactions triggered on the enemy (gauge mode), in time order.
+    pub reactions: Vec<ReactionEvent>,
+    /// What the gauge could not decide (instances without known application,
+    /// reactions not modelled): the result is a lower bound when this is not empty.
+    pub gauge_notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReactionEvent {
+    pub frame: f64,
+    pub character: String,
+    pub reaction: Reaction,
+    /// Damage of a transformative reaction instance (0 when the reaction damage ICD
+    /// blocks it, or for amplifying reactions, counted in the triggering hit).
+    pub damage: f64,
 }
 
 fn move_of(character: &str, hit: &str) -> Option<&'static str> {
@@ -163,6 +198,13 @@ pub fn evaluate(
     let mut rows = Vec::with_capacity(order.len());
     let mut per: BTreeMap<String, f64> = members.iter().map(|m| (m.ch.key.clone(), 0.0)).collect();
     let mut missing = Vec::new();
+    let mut gauge = Gauge::default();
+    let mut icds: BTreeMap<(String, String), Icd> = BTreeMap::new();
+    let mut reaction_icds: BTreeMap<(String, String), (f64, usize)> = BTreeMap::new();
+    let mut events: Vec<ReactionEvent> = Vec::new();
+    let mut unknown: BTreeSet<String> = BTreeSet::new();
+    let mut unsupported: BTreeSet<String> = BTreeSet::new();
+    let mut ec_owner: Option<String> = None;
 
     for i in order {
         let h = &tl.hits[i];
@@ -212,13 +254,161 @@ pub fn evaluate(
                 ));
             }
         }
-        let sig = st.signature();
+        // Gauge: does this instance apply its element (ICD), and what does it trigger?
+        let mut reaction_mode: Option<ReactionMode> = None;
+        let mut transformative: Vec<(f64, String, Reaction)> = Vec::new();
+        if tl.gauge {
+            let t = h.frame / 60.0;
+            for (tf, r) in gauge.advance(t) {
+                transformative.push((tf * 60.0, ec_owner.clone().unwrap_or_default(), r));
+            }
+            match &h.app {
+                None => {
+                    if move_of(&h.character, &h.hit).is_some() {
+                        unknown.insert(format!("{}:{}", h.character, h.hit));
+                    }
+                }
+                Some(ap) => {
+                    let ele = Ele::parse(&ap.element);
+                    let applies = match ap.icd_tag.as_str() {
+                        "None" => true,
+                        tag => {
+                            let g = icd_groups()
+                                .get(&ap.icd_group)
+                                .or_else(|| icd_groups().get("Default"));
+                            match g {
+                                Some(g) => icds
+                                    .entry((h.character.clone(), tag.to_string()))
+                                    .or_default()
+                                    .hit(t, g.reset_frames / 60.0, &g.application),
+                                None => true,
+                            }
+                        }
+                    };
+                    if let (Some(e), true) = (ele, applies && ap.units > 0.0)
+                        && let Some(r) = gauge.apply(e, ap.units, t)
+                    {
+                        {
+                            if r.amplifying().is_some() {
+                                // Counted in this hit's damage (multiplier).
+                                events.push(ReactionEvent {
+                                    frame: h.frame,
+                                    character: h.character.clone(),
+                                    reaction: r,
+                                    damage: 0.0,
+                                });
+                            }
+                            match r {
+                                Reaction::Vaporize { .. } => {
+                                    reaction_mode = Some(ReactionMode::Vaporize)
+                                }
+                                Reaction::Melt { .. } => reaction_mode = Some(ReactionMode::Melt),
+                                Reaction::Unsupported => {
+                                    unsupported.insert(format!(
+                                        "{}:{} ({})",
+                                        h.character, h.hit, ap.element
+                                    ));
+                                }
+                                Reaction::Crystallize { .. } => {
+                                    events.push(ReactionEvent {
+                                        frame: h.frame,
+                                        character: h.character.clone(),
+                                        reaction: r,
+                                        damage: 0.0,
+                                    });
+                                }
+                                Reaction::ElectroCharged => ec_owner = Some(h.character.clone()),
+                                _ => {}
+                            }
+                            if !matches!(
+                                r,
+                                Reaction::Unsupported
+                                    | Reaction::Crystallize { .. }
+                                    | Reaction::ElectroCharged
+                            ) {
+                                transformative.push((h.frame, h.character.clone(), r));
+                            }
+                            // Electro-Charged ticks at once when it starts.
+                            for (tf, r) in gauge.advance(t) {
+                                transformative.push((
+                                    tf * 60.0,
+                                    ec_owner.clone().unwrap_or_default(),
+                                    r,
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let sig = format!("{}|{:?}:{}", st.signature(), reaction_mode, h.character);
         if !cache.contains_key(&sig) {
-            let r = with_state(&st, || team_evaluate(gd, members, enemy, a));
+            let r = with_state(&st, || {
+                if tl.gauge {
+                    // Only this instance's character reacts, with the reaction found.
+                    let ms: Vec<Member> = members
+                        .iter()
+                        .map(|m| Member {
+                            ch: m.ch,
+                            weapon: m.weapon,
+                            artifacts: m.artifacts.clone(),
+                            reaction: if m.ch.key == h.character {
+                                reaction_mode
+                            } else {
+                                None
+                            },
+                        })
+                        .collect();
+                    team_evaluate(gd, &ms, enemy, a)
+                } else {
+                    team_evaluate(gd, members, enemy, a)
+                }
+            });
             assumed.extend(take_fallbacks());
             cache.insert(sig.clone(), r);
         }
         let r = &cache[&sig];
+        // Transformative reactions: separate instances, limited by the reaction ICD.
+        for (frame, who, re) in transformative {
+            let key = match re {
+                Reaction::Overloaded => "overloaded",
+                Reaction::Superconduct => "superconduct",
+                Reaction::ElectroCharged => "electrocharged",
+                Reaction::Swirl { .. } => "swirl",
+                _ => continue,
+            };
+            let tag = match re {
+                Reaction::Swirl { aura } => format!("swirl-{aura:?}"),
+                _ => key.to_string(),
+            };
+            let allowed = reaction_icd(&who, &tag, key, frame / 60.0, &mut reaction_icds);
+            let dmg = if allowed > 0.0 {
+                let level = members
+                    .iter()
+                    .find(|m| m.ch.key == who)
+                    .map(|m| m.ch.level)
+                    .unwrap_or(90);
+                transformative_damage(r, level, &who, key, re, enemy) * allowed
+            } else {
+                0.0
+            };
+            if dmg > 0.0 {
+                *per.entry(who.clone()).or_default() += dmg;
+                rows.push(MatrixRow {
+                    frame,
+                    character: who.clone(),
+                    hit: format!("reaction:{key}"),
+                    damage: dmg,
+                    active: vec![],
+                });
+            }
+            events.push(ReactionEvent {
+                frame,
+                character: who,
+                reaction: re,
+                damage: dmg,
+            });
+        }
         let dmg = r
             .members
             .iter()
@@ -255,5 +445,96 @@ pub fn evaluate(
             .map(|(o, c)| format!("{o}:{c}"))
             .collect(),
         states: cache.len(),
+        reactions: events,
+        gauge_notes: unknown
+            .into_iter()
+            .map(|x| format!("application unknown: {x}"))
+            .chain(
+                unsupported
+                    .into_iter()
+                    .map(|x| format!("reaction not modelled: {x}")),
+            )
+            .collect(),
     }
+}
+
+/// ICD group table (from `gamedata/actions.json`, extracted from gcsim's generated
+/// game data).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IcdGroup {
+    pub reset_frames: f64,
+    #[serde(default)]
+    pub application: Vec<f64>,
+    #[serde(default)]
+    pub damage: Vec<f64>,
+}
+
+pub fn icd_groups() -> &'static BTreeMap<String, IcdGroup> {
+    &crate::compile::actions_file().icd_groups
+}
+
+/// Reaction damage ICD: groups per reaction (`gamedata/manual/reaction_icd.json`).
+/// Returns the damage multiplier of this reaction instance (0 when blocked).
+fn reaction_icd(
+    who: &str,
+    tag: &str,
+    key: &str,
+    t: f64,
+    state: &mut BTreeMap<(String, String), (f64, usize)>,
+) -> f64 {
+    #[derive(Deserialize)]
+    struct F {
+        groups: BTreeMap<String, String>,
+    }
+    static R: std::sync::OnceLock<F> = std::sync::OnceLock::new();
+    let f = R.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../gamedata/manual/reaction_icd.json"))
+            .expect("reaction_icd.json is valid")
+    });
+    let Some(g) = f.groups.get(key).and_then(|g| icd_groups().get(g)) else {
+        return 1.0;
+    };
+    let e = state
+        .entry((who.to_string(), tag.to_string()))
+        .or_insert((f64::NEG_INFINITY, 0));
+    if t - e.0 >= g.reset_frames / 60.0 {
+        *e = (t, 0);
+    }
+    let m = g.damage.get(e.1).copied().unwrap_or(0.0);
+    e.1 += 1;
+    m
+}
+
+/// Damage of one transformative reaction instance triggered by `who`.
+fn transformative_damage(
+    r: &TeamResult,
+    level: u32,
+    who: &str,
+    key: &str,
+    re: Reaction,
+    enemy: Enemy,
+) -> f64 {
+    let Some(def) = crate::reactions::reaction(key) else {
+        return 0.0;
+    };
+    let Some(m) = r.members.iter().find(|m| m.key == who) else {
+        return 0.0;
+    };
+    let stat = |k: &str| m.stats.totals.get(k).copied().unwrap_or(0.0);
+    let element = match re {
+        Reaction::Swirl { aura } => format!("{aura:?}").to_lowercase(),
+        _ => def.damage_element.unwrap_or("physical").to_string(),
+    };
+    let res = enemy.res + r.res_change.get(&element).copied().unwrap_or(0.0);
+    let out = crate::reactions::evaluate(
+        def,
+        crate::reactions::ReactionInput {
+            char_level: level,
+            em: stat("eleMas"),
+            reaction_bonus: stat(&format!("{key}_dmg_")),
+            enemy_res: res,
+        },
+    );
+    out.value.unwrap_or(0.0)
 }

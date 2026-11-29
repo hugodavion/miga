@@ -201,8 +201,9 @@ impl Gauge {
                     self.attach(i, units, false);
                     let started = self.ec_next.is_none();
                     if started {
+                        // First tick now: produced by the caller's next `advance(t)`,
+                        // so that its damage is reported.
                         self.ec_next = Some(t);
-                        self.advance(t);
                     }
                     return Some(Reaction::ElectroCharged);
                 }

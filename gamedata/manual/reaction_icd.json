@@ -1,0 +1,9 @@
+{
+  "note": "ICD group of each transformative reaction's damage (how many reaction damage instances count per 0.5 s, per character and reaction; Swirl per swirled element). Groups' tables are in gamedata/icd.json (generated game data in gcsim). Facts read from gcsim pkg/reactable (commit 41bfe49): overload.go ICDGroupReactionB, electrocharged.go ICDGroupReactionB, superconduct.go ICDGroupReactionA, swirl.go ICDGroupReactionA. KQM 'Internal Cooldown': Swirl damage ICD is not shared between different Element Swirls.",
+  "groups": {
+    "overloaded": "ReactionB",
+    "electrocharged": "ReactionB",
+    "superconduct": "ReactionA",
+    "swirl": "ReactionA"
+  }
+}

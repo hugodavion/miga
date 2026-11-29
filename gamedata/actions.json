@@ -41,7 +41,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -59,7 +65,13 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -77,11 +89,23 @@
       "hits": [
        {
         "frame": 35,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 43,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -140,11 +164,23 @@
      "hits": [
       {
        "frame": 20,
-       "hit": "charged_1"
+       "hit": "charged_1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 20,
-       "hit": "charged_2"
+       "hit": "charged_2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -172,7 +208,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -190,7 +232,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -208,7 +256,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -226,7 +280,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -243,7 +303,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -287,11 +353,23 @@
      "hits": [
       {
        "frame": 19,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "AlhaithamExtraAttack"
+       }
       },
       {
        "frame": 27,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "AlhaithamExtraAttack"
+       }
       }
      ]
     },
@@ -307,7 +385,13 @@
      "hits": [
       {
        "frame": 94,
-       "hit": "burst_instanceDmg"
+       "hit": "burst_instanceDmg",
+       "app": {
+        "element": "dendro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -337,7 +421,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -356,7 +446,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -375,11 +471,23 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 29,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -398,7 +506,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -416,7 +530,13 @@
       "hits": [
        {
         "frame": 35,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -469,7 +589,13 @@
      "hits": [
       {
        "frame": 100,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "cryo",
+        "units": 2,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -497,11 +623,23 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 24,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -518,7 +656,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -535,7 +679,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -552,7 +702,13 @@
       "hits": [
        {
         "frame": 30,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -591,7 +747,13 @@
      "hits": [
       {
        "frame": 24,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -620,7 +782,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -639,7 +807,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -658,11 +832,23 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 32,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -680,7 +866,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -742,7 +934,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Amber"
+        }
        }
       ]
      },
@@ -759,7 +957,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Amber"
+        }
        }
       ]
      },
@@ -776,7 +980,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Amber"
+        }
        }
       ]
      },
@@ -793,7 +1003,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Amber"
+        }
        }
       ]
      },
@@ -810,7 +1026,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Amber"
+        }
        }
       ]
      }
@@ -853,7 +1075,13 @@
      "hits": [
       {
        "frame": 110,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmarks"
@@ -883,7 +1111,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -902,7 +1136,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -921,7 +1161,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -940,11 +1186,23 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 35,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -963,7 +1221,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -982,7 +1246,13 @@
       "hits": [
        {
         "frame": 44,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -1042,15 +1312,33 @@
      "hits": [
       {
        "frame": 27,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "AyakaExtraAttack"
+       }
       },
       {
        "frame": 33,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "AyakaExtraAttack"
+       }
       },
       {
        "frame": 39,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "AyakaExtraAttack"
+       }
       }
      ]
     },
@@ -1065,7 +1353,13 @@
      "hits": [
       {
        "frame": 33,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "cryo",
+        "units": 2,
+        "icdTag": "ElementalArt",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -1087,7 +1381,13 @@
       "hits": [
        {
         "frame": 8,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "icdGroup"
+        }
        }
       ]
      },
@@ -1105,7 +1405,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "icdGroup"
+        }
        }
       ]
      },
@@ -1123,7 +1429,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "icdGroup"
+        }
        }
       ]
      },
@@ -1141,15 +1453,33 @@
       "hits": [
        {
         "frame": 8,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "icdGroup"
+        }
        },
        {
         "frame": 15,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "icdGroup"
+        }
        },
        {
         "frame": 22,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "icdGroup"
+        }
        }
       ]
      },
@@ -1166,7 +1496,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "icdGroup"
+        }
        }
       ]
      }
@@ -1227,7 +1563,13 @@
      "hits": [
       {
        "frame": 24,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -1255,7 +1597,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1272,7 +1620,13 @@
       "hits": [
        {
         "frame": 18,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1290,7 +1644,13 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1308,11 +1668,23 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 25,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1329,7 +1701,13 @@
       "hits": [
        {
         "frame": 41,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -1370,7 +1748,13 @@
      "hits": [
       {
        "frame": 59,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "dendro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -1388,7 +1772,13 @@
      "hits": [
       {
        "frame": 13,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "dendro",
+        "units": 1,
+        "icdTag": "ElementalArt",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillFirstHitmark"
@@ -1418,7 +1808,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1437,7 +1833,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1456,11 +1858,23 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 35,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1479,7 +1893,13 @@
       "hits": [
        {
         "frame": 30,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -1623,7 +2043,13 @@
      "hits": [
       {
        "frame": 55,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -1645,7 +2071,13 @@
       "hits": [
        {
         "frame": 6,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1664,7 +2096,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1683,7 +2121,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1701,7 +2145,13 @@
       "hits": [
        {
         "frame": 32,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -1743,7 +2193,13 @@
      "hits": [
       {
        "frame": 23,
-       "hit": "skill_press"
+       "hit": "skill_press",
+       "app": {
+        "element": "electro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -1771,7 +2227,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1788,7 +2250,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1805,7 +2273,13 @@
       "hits": [
        {
         "frame": 45,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1822,7 +2296,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1839,7 +2319,13 @@
       "hits": [
        {
         "frame": 43,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -1888,11 +2374,23 @@
      "hits": [
       {
        "frame": 10,
-       "hit": "charged_1"
+       "hit": "charged_1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 21,
-       "hit": "charged_2"
+       "hit": "charged_2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -1914,7 +2412,13 @@
      "hits": [
       {
        "frame": 16,
-       "hit": "skill_press"
+       "hit": "skill_press",
+       "app": {
+        "element": "pyro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -1929,7 +2433,13 @@
      "hits": [
       {
        "frame": 37,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "pyro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -1950,7 +2460,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1968,7 +2484,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -1986,7 +2508,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2004,7 +2532,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2021,7 +2555,13 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -2057,7 +2597,13 @@
      "hits": [
       {
        "frame": 25,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -2085,7 +2631,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2102,7 +2654,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2120,11 +2678,23 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 39,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2141,7 +2711,13 @@
       "hits": [
        {
         "frame": 43,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -2217,7 +2793,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2236,7 +2818,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2255,13 +2843,23 @@
       "hits": [
        {
         "frame": 31,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
     ]
    },
    "unmapped": [
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
     {
      "token": "E",
      "reason": "4 kit hit(s), hitmark constants [skillPressHitmark,skillHoldHitmark], frame table no"
@@ -2318,7 +2916,13 @@
      "hits": [
       {
        "frame": 3,
-       "hit": "skill_activationDmg"
+       "hit": "skill_activationDmg",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmarks"
@@ -2406,6 +3010,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "C",
      "reason": "no charged frame table or hitmark"
     },
@@ -2454,7 +3062,13 @@
      "hits": [
       {
        "frame": 27,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -2483,7 +3097,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2502,7 +3122,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2521,11 +3147,23 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 25,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2543,7 +3181,13 @@
       "hits": [
        {
         "frame": 33,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -2586,11 +3230,23 @@
      "hits": [
       {
        "frame": 25,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 26,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -2604,7 +3260,13 @@
      "hits": [
       {
        "frame": 92,
-       "hit": "bloomDmg"
+       "hit": "bloomDmg",
+       "app": {
+        "element": "geo",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -2633,7 +3295,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2651,7 +3319,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2669,11 +3343,23 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 32,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2690,7 +3376,13 @@
       "hits": [
        {
         "frame": 37,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -2730,7 +3422,13 @@
      "hits": [
       {
        "frame": 36,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "cryo",
+        "units": 2,
+        "icdTag": "ElementalArt",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -2746,7 +3444,13 @@
      "hits": [
       {
        "frame": 77,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "cryo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmarkC6"
@@ -2833,6 +3537,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "C",
      "reason": "no charged frame table or hitmark"
     }
@@ -2868,7 +3576,13 @@
      "hits": [
       {
        "frame": 50,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "cryo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -2897,7 +3611,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2916,7 +3636,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -2935,7 +3661,13 @@
       "hits": [
        {
         "frame": 36,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -2973,7 +3705,13 @@
      "hits": [
       {
        "frame": 38,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -2990,7 +3728,13 @@
      "hits": [
       {
        "frame": 11,
-       "hit": "skill_bladeDmg"
+       "hit": "skill_bladeDmg",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillDashHitmark"
@@ -3110,6 +3854,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "Q",
      "reason": "1 kit hit(s), hitmark constants [], frame table yes"
     }
@@ -3154,7 +3902,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3171,7 +3925,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3188,7 +3948,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3205,7 +3971,13 @@
       "hits": [
        {
         "frame": 32,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -3254,7 +4026,13 @@
      "hits": [
       {
        "frame": 110,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "hydro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -3284,7 +4062,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3303,7 +4087,13 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3322,7 +4112,13 @@
       "hits": [
        {
         "frame": 41,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -3465,6 +4261,14 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
      "token": "E",
      "reason": "2 kit hit(s), hitmark constants [skillHitmark,skillBHitmark], frame table yes"
     },
@@ -3494,11 +4298,23 @@
      "hits": [
       {
        "frame": 10,
-       "hit": "charged_dmg1"
+       "hit": "charged_dmg1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 10,
-       "hit": "charged_dmg2"
+       "hit": "charged_dmg2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -3514,7 +4330,13 @@
      "hits": [
       {
        "frame": 30,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "hydro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -3544,7 +4366,13 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3563,7 +4391,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3582,11 +4416,23 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 15,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3604,7 +4450,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -3678,7 +4530,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3695,7 +4553,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3712,7 +4576,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3729,7 +4599,13 @@
       "hits": [
        {
         "frame": 41,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -3799,7 +4675,13 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3816,7 +4698,13 @@
       "hits": [
        {
         "frame": 39,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3833,7 +4721,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3850,7 +4744,13 @@
       "hits": [
        {
         "frame": 49,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -3922,7 +4822,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3939,7 +4845,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3956,7 +4868,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3973,7 +4891,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -3990,7 +4914,13 @@
       "hits": [
        {
         "frame": 38,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -4038,7 +4968,13 @@
      "hits": [
       {
        "frame": 28,
-       "hit": "burst_connector"
+       "hit": "burst_connector",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "DoriBurst"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -4066,7 +5002,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4083,11 +5025,23 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 33,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4104,7 +5058,13 @@
       "hits": [
        {
         "frame": 60,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -4144,7 +5104,13 @@
      "hits": [
       {
        "frame": 17,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -4173,7 +5139,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4192,7 +5164,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4211,11 +5189,23 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 37,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4233,7 +5223,13 @@
       "hits": [
        {
         "frame": 38,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -4271,7 +5267,13 @@
      "hits": [
       {
        "frame": 26,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -4287,7 +5289,13 @@
      "hits": [
       {
        "frame": 12,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "dendro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -4317,7 +5325,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4336,7 +5350,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4355,7 +5375,13 @@
       "hits": [
        {
         "frame": 33,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4373,7 +5399,13 @@
       "hits": [
        {
         "frame": 34,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -4409,7 +5441,13 @@
      "hits": [
       {
        "frame": 20,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -4446,7 +5484,13 @@
      "hits": [
       {
        "frame": 92,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "cryo",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -4468,7 +5512,13 @@
       "hits": [
        {
         "frame": 7,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4487,7 +5537,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4505,17 +5561,34 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 40,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
     ]
    },
-   "unmapped": []
+   "unmapped": [
+    {
+     "token": "E",
+     "reason": "element application: skill.go definitions differ"
+    }
+   ]
   },
   "Eula": {
    "measuredBy": [
@@ -4596,7 +5669,13 @@
      "hits": [
       {
        "frame": 54,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -4622,7 +5701,13 @@
      "hits": [
       {
        "frame": 14,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -4642,7 +5727,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4659,7 +5750,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4676,7 +5773,13 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -4693,7 +5796,13 @@
       "hits": [
        {
         "frame": 29,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -4848,12 +5957,20 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "C",
      "reason": "no charged frame table or hitmark"
     },
     {
      "token": "E",
      "reason": "0 kit hit(s), hitmark constants [skillOzHitmark], frame table yes"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     }
    ]
   },
@@ -5029,7 +6146,24 @@
      }
     ]
    },
-   "unmapped": []
+   "unmapped": [
+    {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
+     "token": "E",
+     "reason": "element application: skill.go definitions differ"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
+    }
+   ]
   },
   "Freminet": {
    "measuredBy": [
@@ -5071,7 +6205,13 @@
      "hits": [
       {
        "frame": 44,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "cryo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -5162,6 +6302,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "C",
      "reason": "no charged frame table or hitmark"
     },
@@ -5248,7 +6392,13 @@
      "hits": [
       {
        "frame": 33,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -5265,7 +6415,13 @@
      "hits": [
       {
        "frame": 98,
-       "hit": "burst_skillDmg"
+       "hit": "burst_skillDmg",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -5291,7 +6447,13 @@
      "hits": [
       {
        "frame": 18,
-       "hit": "skill_bubbleDmg"
+       "hit": "skill_bubbleDmg",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -5373,7 +6535,12 @@
      }
     ]
    },
-   "unmapped": []
+   "unmapped": [
+    {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    }
+   ]
   },
   "Gaming": {
    "measuredBy": [
@@ -5403,7 +6570,13 @@
      "hits": [
       {
        "frame": 60,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -5432,7 +6605,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5450,7 +6629,13 @@
       "hits": [
        {
         "frame": 18,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5468,7 +6653,13 @@
       "hits": [
        {
         "frame": 34,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5486,7 +6677,13 @@
       "hits": [
        {
         "frame": 48,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -5560,7 +6757,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5577,7 +6780,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5594,7 +6803,13 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5611,7 +6826,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5628,7 +6849,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5645,7 +6872,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -5698,7 +6931,13 @@
      "hits": [
       {
        "frame": 34,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "geo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -5726,7 +6965,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5743,7 +6988,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5760,7 +7011,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5777,7 +7034,13 @@
       "hits": [
        {
         "frame": 31,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -5822,7 +7085,13 @@
      "hits": [
       {
        "frame": 24,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -5867,7 +7136,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5886,7 +7161,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5905,7 +7186,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5924,15 +7211,33 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 19,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 27,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -5950,7 +7255,13 @@
       "hits": [
        {
         "frame": 31,
-        "hit": "normal_6"
+        "hit": "normal_6",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -5960,6 +7271,10 @@
     {
      "token": "E",
      "reason": "0 kit hit(s), hitmark constants [skillHitmark], frame table no"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     }
    ]
   },
@@ -6002,7 +7317,13 @@
      "hits": [
       {
        "frame": 19,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -6036,7 +7357,13 @@
      "hits": [
       {
        "frame": 66,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "pyro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -6057,7 +7384,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6075,7 +7408,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6093,7 +7432,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6111,7 +7456,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6129,11 +7480,23 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 26,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6150,7 +7513,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_6"
+        "hit": "normal_6",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -6163,6 +7532,7 @@
       "fr": "Paramita Papilio",
       "en": "Paramita Papilio"
      },
+     "infusion": "pyro",
      "leaveOn": [
       "swap"
      ],
@@ -6179,7 +7549,13 @@
        "hits": [
         {
          "frame": 3,
-         "hit": "charged"
+         "hit": "charged",
+         "app": {
+          "element": "physical",
+          "units": 1,
+          "icdTag": "ExtraAttack",
+          "icdGroup": "PoleExtraAttack"
+         }
         }
        ]
       }
@@ -6216,7 +7592,13 @@
      "hits": [
       {
        "frame": 9,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -6233,7 +7615,13 @@
      "hits": [
       {
        "frame": 38,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -6256,7 +7644,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6275,7 +7669,13 @@
       "hits": [
        {
         "frame": 7,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6293,7 +7693,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -6420,6 +7826,14 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
      "token": "E",
      "reason": "0 kit hit(s), hitmark constants [], frame table yes"
     },
@@ -6462,7 +7876,13 @@
      "hits": [
       {
        "frame": 23,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -6477,7 +7897,13 @@
      "hits": [
       {
        "frame": 48,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "geo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -6507,7 +7933,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6526,7 +7958,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6545,11 +7983,23 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 32,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6567,7 +8017,13 @@
       "hits": [
        {
         "frame": 43,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -6609,7 +8065,13 @@
      "hits": [
       {
        "frame": 23,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -6621,7 +8083,13 @@
      "hits": [
       {
        "frame": 26,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -6651,7 +8119,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6670,7 +8144,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6689,11 +8169,23 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 21,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6711,7 +8203,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -6833,7 +8331,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6851,11 +8355,23 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 29,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6873,7 +8389,13 @@
       "hits": [
        {
         "frame": 40,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -6887,6 +8409,10 @@
     {
      "token": "E",
      "reason": "3 kit hit(s), hitmark constants [], frame table yes"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     }
    ]
   },
@@ -6917,7 +8443,13 @@
      "hits": [
       {
        "frame": 36,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -6931,7 +8463,13 @@
      "hits": [
       {
        "frame": 21,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "anemo",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -6960,7 +8498,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6978,7 +8522,13 @@
       "hits": [
        {
         "frame": 6,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -6996,7 +8546,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7014,7 +8570,13 @@
       "hits": [
        {
         "frame": 37,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7031,7 +8593,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -7078,11 +8646,23 @@
      "hits": [
       {
        "frame": 16,
-       "hit": "charged_dmg1"
+       "hit": "charged_dmg1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 16,
-       "hit": "charged_dmg2"
+       "hit": "charged_dmg2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -7097,7 +8677,13 @@
      "hits": [
       {
        "frame": 28,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "cryo",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -7113,7 +8699,13 @@
      "hits": [
       {
        "frame": 53,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "cryo",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -7142,7 +8734,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7160,7 +8758,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7178,7 +8782,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7196,7 +8806,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7213,7 +8829,13 @@
       "hits": [
        {
         "frame": 30,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -7250,7 +8872,13 @@
      "hits": [
       {
        "frame": 35,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "dendro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -7267,7 +8895,13 @@
      "hits": [
       {
        "frame": 36,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "dendro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -7296,7 +8930,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7314,7 +8954,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7332,7 +8978,13 @@
       "hits": [
        {
         "frame": 33,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7350,7 +9002,13 @@
       "hits": [
        {
         "frame": 40,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -7397,11 +9055,23 @@
      "hits": [
       {
        "frame": 20,
-       "hit": "charged_1"
+       "hit": "charged_1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 20,
-       "hit": "charged_2"
+       "hit": "charged_2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -7429,7 +9099,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7446,7 +9122,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7464,11 +9146,23 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 25,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7486,7 +9180,13 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7503,15 +9203,33 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 19,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 27,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -7609,7 +9327,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7627,7 +9351,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7645,7 +9375,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7663,11 +9399,23 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 21,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7684,13 +9432,23 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
     ]
    },
    "unmapped": [
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
     {
      "token": "E",
      "reason": "3 kit hit(s), hitmark constants [skillHitmark,skillRecastHitmark], frame table yes"
@@ -7780,7 +9538,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7799,7 +9563,13 @@
       "hits": [
        {
         "frame": 18,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7818,11 +9588,23 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 39,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7840,7 +9622,13 @@
       "hits": [
        {
         "frame": 39,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -7897,7 +9685,13 @@
      "hits": [
       {
        "frame": 76,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -7927,7 +9721,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "KleeFireDamage",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7947,7 +9747,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "KleeFireDamage",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -7966,7 +9772,13 @@
       "hits": [
        {
         "frame": 37,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "KleeFireDamage",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -8019,7 +9831,13 @@
      "hits": [
       {
        "frame": 48,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -8035,7 +9853,13 @@
      "hits": [
       {
        "frame": 49,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "hydro",
+        "units": 2,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -8065,7 +9889,13 @@
       "hits": [
        {
         "frame": 2,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8083,7 +9913,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8102,7 +9938,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -8135,11 +9977,23 @@
      "hits": [
       {
        "frame": 14,
-       "hit": "charged_dmg1"
+       "hit": "charged_dmg1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 25,
-       "hit": "charged_dmg2"
+       "hit": "charged_dmg2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -8154,7 +10008,13 @@
      "hits": [
       {
        "frame": 11,
-       "hit": "pressDmg"
+       "hit": "pressDmg",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "ElementalArt",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -8183,7 +10043,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8201,7 +10067,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8219,7 +10091,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8236,7 +10114,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -8368,6 +10252,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "C",
      "reason": "measured 3 instance(s) vs kit [charged×1]"
     },
@@ -8404,7 +10292,13 @@
      "hits": [
       {
        "frame": 73,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "dendro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -8426,7 +10320,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8445,7 +10345,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8463,7 +10369,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -8506,11 +10418,23 @@
      "hits": [
       {
        "frame": 16,
-       "hit": "charged_1"
+       "hit": "charged_1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 27,
-       "hit": "charged_2"
+       "hit": "charged_2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -8539,7 +10463,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8558,7 +10488,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8576,7 +10512,13 @@
       "hits": [
        {
         "frame": 31,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -8627,7 +10569,13 @@
      "hits": [
       {
        "frame": 70,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -8671,7 +10619,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "LisaElectro",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8689,7 +10643,13 @@
       "hits": [
        {
         "frame": 18,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "LisaElectro",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8707,7 +10667,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "LisaElectro",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8724,7 +10690,13 @@
       "hits": [
        {
         "frame": 31,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "LisaElectro",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -8734,6 +10706,10 @@
     {
      "token": "E",
      "reason": "1 kit hit(s), hitmark constants [skillPressHitmark,skillHoldHitmark], frame table no"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     }
    ]
   },
@@ -8775,11 +10751,23 @@
      "hits": [
       {
        "frame": 12,
-       "hit": "charged_1"
+       "hit": "charged_1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 13,
-       "hit": "charged_2"
+       "hit": "charged_2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -8825,7 +10813,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8844,7 +10838,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8862,11 +10862,23 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 31,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -8884,7 +10896,13 @@
       "hits": [
        {
         "frame": 29,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -8894,6 +10912,10 @@
     {
      "token": "E",
      "reason": "2 kit hit(s), hitmark constants [skillPressHitmark,skillHoldEndHitmark], frame table no"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     }
    ]
   },
@@ -8921,7 +10943,13 @@
      "hits": [
       {
        "frame": 18,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -9014,7 +11042,13 @@
      "hits": [
       {
        "frame": 106,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -9114,6 +11148,14 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
      "token": "E",
      "reason": "2 kit hit(s), hitmark constants [skillHitmark], frame table yes"
     },
@@ -9146,7 +11188,13 @@
      "hits": [
       {
        "frame": 26,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -9175,7 +11223,13 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9194,7 +11248,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9213,7 +11273,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9232,11 +11298,23 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 24,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9254,7 +11332,13 @@
       "hits": [
        {
         "frame": 30,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -9301,7 +11385,13 @@
      "hits": [
       {
        "frame": 39,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -9330,7 +11420,13 @@
       "hits": [
        {
         "frame": 7,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9349,7 +11445,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9368,7 +11470,13 @@
       "hits": [
        {
         "frame": 37,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -9432,7 +11540,13 @@
      "hits": [
       {
        "frame": 66,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -9470,7 +11584,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "MonaWaterDamage",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9488,7 +11608,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "MonaWaterDamage",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9506,7 +11632,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "MonaWaterDamage",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9523,7 +11655,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "MonaWaterDamage",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -9533,6 +11671,10 @@
     {
      "token": "E",
      "reason": "2 kit hit(s), hitmark constants [], frame table no"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     },
     {
      "token": "D",
@@ -9575,7 +11717,13 @@
      "hits": [
       {
        "frame": 108,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmarks"
@@ -9644,6 +11792,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "C",
      "reason": "no charged frame table or hitmark"
     },
@@ -9687,7 +11839,13 @@
      "hits": [
       {
        "frame": 65,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "dendro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -9716,7 +11874,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9735,7 +11899,13 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9754,7 +11924,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9774,7 +11950,13 @@
       "hits": [
        {
         "frame": 40,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "dendro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -9834,7 +12016,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9843,7 +12031,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9854,15 +12048,33 @@
       "hits": [
        {
         "frame": 31,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 39,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 48,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9871,7 +12083,13 @@
       "hits": [
        {
         "frame": 41,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -9925,7 +12143,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9944,7 +12168,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -9963,7 +12193,13 @@
       "hits": [
        {
         "frame": 32,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "hydro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -10016,7 +12252,13 @@
      "hits": [
       {
        "frame": 66,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -10034,7 +12276,13 @@
      "hits": [
       {
        "frame": 9,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -10082,7 +12330,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10101,7 +12355,13 @@
       "hits": [
        {
         "frame": 8,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10120,13 +12380,24 @@
       "hits": [
        {
         "frame": 38,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
     ]
    },
-   "unmapped": []
+   "unmapped": [
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
+    }
+   ]
   },
   "Nilou": {
    "measuredBy": [
@@ -10162,7 +12433,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10180,7 +12457,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10197,7 +12480,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -10239,7 +12528,13 @@
      "hits": [
       {
        "frame": 17,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "geo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -10304,11 +12599,23 @@
      "hits": [
       {
        "frame": 23,
-       "hit": "charged_spinning"
+       "hit": "charged_spinning",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 26,
-       "hit": "charged_final"
+       "hit": "charged_final",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -10326,7 +12633,13 @@
      "hits": [
       {
        "frame": 14,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "geo",
+        "units": 2,
+        "icdTag": "ElementalArt",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -10356,7 +12669,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10375,7 +12694,13 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10394,7 +12719,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10413,7 +12744,13 @@
       "hits": [
        {
         "frame": 41,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -10456,7 +12793,13 @@
      "hits": [
       {
        "frame": 30,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -10485,7 +12828,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10504,7 +12853,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10523,11 +12878,23 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 31,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10546,7 +12913,13 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10564,7 +12937,13 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -10622,7 +13001,13 @@
      "hits": [
       {
        "frame": 31,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "ElementalArt",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -10651,7 +13036,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10669,7 +13060,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10687,7 +13084,13 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -10734,7 +13137,13 @@
      "hits": [
       {
        "frame": 46,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -10763,7 +13172,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10782,7 +13197,13 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10800,7 +13221,13 @@
       "hits": [
        {
         "frame": 42,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -10885,7 +13312,13 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10903,7 +13336,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10920,11 +13359,23 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 20,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10942,11 +13393,23 @@
       "hits": [
        {
         "frame": 8,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 18,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -10963,7 +13426,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -10977,6 +13446,10 @@
     {
      "token": "E",
      "reason": "2 kit hit(s), hitmark constants [skillHitmark], frame table yes"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     }
    ]
   },
@@ -11034,7 +13507,13 @@
      "hits": [
       {
        "frame": 51,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -11138,6 +13617,14 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
      "token": "Q",
      "reason": "0 kit hit(s), hitmark constants [burstHitmark], frame table yes"
     }
@@ -11204,7 +13691,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11221,7 +13714,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11238,7 +13737,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11255,7 +13760,13 @@
       "hits": [
        {
         "frame": 38,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -11269,6 +13780,10 @@
     {
      "token": "E",
      "reason": "2 kit hit(s), hitmark constants [], frame table no"
+    },
+    {
+     "token": "Q",
+     "reason": "element application: burst.go definitions differ"
     }
    ]
   },
@@ -11298,7 +13813,13 @@
      "hits": [
       {
        "frame": 22,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -11326,7 +13847,13 @@
       "hits": [
        {
         "frame": 9,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11344,7 +13871,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11362,11 +13895,23 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 28,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11384,7 +13929,13 @@
       "hits": [
        {
         "frame": 32,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11401,11 +13952,23 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 40,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -11450,7 +14013,13 @@
       "hits": [
        {
         "frame": 24,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11469,7 +14038,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11488,7 +14063,13 @@
       "hits": [
        {
         "frame": 49,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -11560,7 +14141,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11577,7 +14164,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11594,7 +14187,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11611,7 +14210,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11628,7 +14233,13 @@
       "hits": [
        {
         "frame": 32,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -11682,7 +14293,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11699,7 +14316,13 @@
       "hits": [
        {
         "frame": 29,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11716,11 +14339,23 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 26,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11737,7 +14372,13 @@
       "hits": [
        {
         "frame": 35,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -11792,7 +14433,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11810,11 +14457,23 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 15,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11832,7 +14491,13 @@
       "hits": [
        {
         "frame": 39,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -11894,7 +14559,13 @@
      "hits": [
       {
        "frame": 25,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -11919,7 +14590,13 @@
      "hits": [
       {
        "frame": 4,
-       "hit": "skill_press"
+       "hit": "skill_press",
+       "app": {
+        "element": "cryo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -11936,7 +14613,13 @@
      "hits": [
       {
        "frame": 78,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "cryo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -11957,7 +14640,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11975,7 +14664,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -11993,7 +14688,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12011,11 +14712,23 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 18,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12032,7 +14745,13 @@
       "hits": [
        {
         "frame": 26,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -12066,7 +14785,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12084,7 +14809,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12102,7 +14833,13 @@
       "hits": [
        {
         "frame": 38,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -12293,6 +15030,14 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
      "token": "Q",
      "reason": "0 kit hit(s), hitmark constants [], frame table yes"
     }
@@ -12303,6 +15048,7 @@
       "fr": "mode Flash à sept phases",
       "en": "Seven-Phase Flash"
      },
+     "infusion": null,
      "leaveOn": [
       "swap"
      ],
@@ -12322,7 +15068,13 @@
        "hits": [
         {
          "frame": 12,
-         "hit": "skill_0"
+         "hit": "skill_0",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "NormalAttack",
+          "icdGroup": "Default"
+         }
         }
        ]
       },
@@ -12341,7 +15093,13 @@
        "hits": [
         {
          "frame": 11,
-         "hit": "skill_1"
+         "hit": "skill_1",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "NormalAttack",
+          "icdGroup": "Default"
+         }
         }
        ]
       },
@@ -12360,11 +15118,23 @@
        "hits": [
         {
          "frame": 11,
-         "hit": "skill_2"
+         "hit": "skill_2",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "NormalAttack",
+          "icdGroup": "Default"
+         }
         },
         {
          "frame": 23,
-         "hit": "skill_2"
+         "hit": "skill_2",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "NormalAttack",
+          "icdGroup": "Default"
+         }
         }
        ]
       },
@@ -12383,11 +15153,23 @@
        "hits": [
         {
          "frame": 11,
-         "hit": "skill_3"
+         "hit": "skill_3",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "NormalAttack",
+          "icdGroup": "Default"
+         }
         },
         {
          "frame": 27,
-         "hit": "skill_3"
+         "hit": "skill_3",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "NormalAttack",
+          "icdGroup": "Default"
+         }
         }
        ]
       },
@@ -12406,7 +15188,13 @@
        "hits": [
         {
          "frame": 25,
-         "hit": "skill_4"
+         "hit": "skill_4",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "NormalAttack",
+          "icdGroup": "Default"
+         }
         }
        ]
       }
@@ -12426,15 +15214,33 @@
        "hits": [
         {
          "frame": 28,
-         "hit": "skill_chargedDmg"
+         "hit": "skill_chargedDmg",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "ExtraAttack",
+          "icdGroup": "Default"
+         }
         },
         {
          "frame": 37,
-         "hit": "skill_chargedDmg"
+         "hit": "skill_chargedDmg",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "ExtraAttack",
+          "icdGroup": "Default"
+         }
         },
         {
          "frame": 46,
-         "hit": "skill_chargedDmg"
+         "hit": "skill_chargedDmg",
+         "app": {
+          "element": "cryo",
+          "units": 1,
+          "icdTag": "ExtraAttack",
+          "icdGroup": "Default"
+         }
         }
        ]
       },
@@ -12504,7 +15310,13 @@
      "hits": [
       {
        "frame": 54,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -12523,7 +15335,13 @@
      "hits": [
       {
        "frame": 42,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -12545,7 +15363,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12564,7 +15388,13 @@
       "hits": [
        {
         "frame": 18,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12583,7 +15413,13 @@
       "hits": [
        {
         "frame": 28,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12602,7 +15438,13 @@
       "hits": [
        {
         "frame": 28,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -12671,11 +15513,23 @@
      "hits": [
       {
        "frame": 14,
-       "hit": "charged_aimed"
+       "hit": "charged_aimed",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 27,
-       "hit": "charged_aimedCharged"
+       "hit": "charged_aimedCharged",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -12788,6 +15642,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "E",
      "reason": "2 kit hit(s), hitmark constants [skillHitmark,skillWalkHitmark,skillDashHitmark], frame table no"
     },
@@ -12821,7 +15679,13 @@
      "hits": [
       {
        "frame": 27,
-       "hit": "charged_dmg1"
+       "hit": "charged_dmg1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -12835,7 +15699,13 @@
      "hits": [
       {
        "frame": 11,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -12864,7 +15734,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12882,7 +15758,13 @@
       "hits": [
        {
         "frame": 18,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12900,11 +15782,23 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 23,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -12921,7 +15815,13 @@
       "hits": [
        {
         "frame": 20,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -12985,7 +15885,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13002,7 +15908,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13019,11 +15931,23 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 25,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13040,7 +15964,13 @@
       "hits": [
        {
         "frame": 28,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -13108,7 +16038,13 @@
       "hits": [
        {
         "frame": 23,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13127,7 +16063,13 @@
       "hits": [
        {
         "frame": 7,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13146,7 +16088,13 @@
       "hits": [
        {
         "frame": 33,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -13330,6 +16278,14 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
      "token": "E",
      "reason": "3 kit hit(s), hitmark constants [skillHitmark], frame table yes"
     },
@@ -13390,11 +16346,23 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 27,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13411,7 +16379,13 @@
       "hits": [
        {
         "frame": 19,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13428,7 +16402,13 @@
       "hits": [
        {
         "frame": 28,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13445,11 +16425,23 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 28,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13466,7 +16458,13 @@
       "hits": [
        {
         "frame": 17,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13483,7 +16481,13 @@
       "hits": [
        {
         "frame": 49,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "None",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -13577,7 +16581,13 @@
      "hits": [
       {
        "frame": 19,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "cryo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -13599,7 +16609,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13618,7 +16634,13 @@
       "hits": [
        {
         "frame": 10,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13637,7 +16659,13 @@
       "hits": [
        {
         "frame": 18,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13656,11 +16684,23 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 35,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13679,7 +16719,13 @@
       "hits": [
        {
         "frame": 39,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "cryo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -13734,7 +16780,13 @@
      "hits": [
       {
        "frame": 24,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -13764,15 +16816,33 @@
      "hits": [
       {
        "frame": 18,
-       "hit": "burst_dmg1"
+       "hit": "burst_dmg1",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 33,
-       "hit": "burst_dmg2"
+       "hit": "burst_dmg2",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 57,
-       "hit": "burst_dmg3"
+       "hit": "burst_dmg3",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -13792,7 +16862,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13809,7 +16885,13 @@
       "hits": [
        {
         "frame": 8,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13827,11 +16909,23 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 18,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13849,19 +16943,43 @@
       "hits": [
        {
         "frame": 5,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 15,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 24,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 29,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13878,7 +16996,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -13940,7 +17064,13 @@
      "hits": [
       {
        "frame": 56,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -13969,7 +17099,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -13988,7 +17124,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14007,7 +17149,13 @@
       "hits": [
        {
         "frame": 34,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14025,7 +17173,13 @@
       "hits": [
        {
         "frame": 38,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "anemo",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -14082,7 +17236,13 @@
      "hits": [
       {
        "frame": 16,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -14098,7 +17258,13 @@
      "hits": [
       {
        "frame": 4,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "anemo",
+        "units": 1,
+        "icdTag": "ElementalArt",
+        "icdGroup": "XiaoDash"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -14145,7 +17311,13 @@
      "hits": [
       {
        "frame": 23,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -14160,7 +17332,13 @@
      "hits": [
       {
        "frame": 6,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "geo",
+        "units": 1,
+        "icdTag": "ElementalArt",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmarks"
@@ -14232,6 +17410,10 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
      "token": "Q",
      "reason": "2 kit hit(s), hitmark constants [], frame table yes"
     },
@@ -14267,11 +17449,23 @@
      "hits": [
       {
        "frame": 8,
-       "hit": "charged_dmg1"
+       "hit": "charged_dmg1",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       },
       {
        "frame": 20,
-       "hit": "charged_dmg2"
+       "hit": "charged_dmg2",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "NormalAttack",
+        "icdGroup": "Default"
+       }
       }
      ]
     },
@@ -14286,7 +17480,13 @@
      "hits": [
       {
        "frame": 18,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -14350,7 +17550,13 @@
       "hits": [
        {
         "frame": 25,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14367,7 +17573,13 @@
       "hits": [
        {
         "frame": 27,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14384,7 +17596,13 @@
       "hits": [
        {
         "frame": 47,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14401,7 +17619,13 @@
       "hits": [
        {
         "frame": 35,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -14461,7 +17685,13 @@
      "hits": [
       {
        "frame": 90,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "electro",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "YaeCharged"
+       }
       }
      ]
     },
@@ -14489,7 +17719,13 @@
       "hits": [
        {
         "frame": 14,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14507,7 +17743,13 @@
       "hits": [
        {
         "frame": 22,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14525,7 +17767,13 @@
       "hits": [
        {
         "frame": 33,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "electro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -14570,7 +17818,13 @@
      "hits": [
       {
        "frame": 32,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "pyro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -14587,7 +17841,13 @@
      "hits": [
       {
        "frame": 24,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "pyro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -14616,7 +17876,13 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14634,7 +17900,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14652,7 +17924,13 @@
       "hits": [
        {
         "frame": 37,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "pyro",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -14688,7 +17966,13 @@
      "hits": [
       {
        "frame": 24,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -14717,7 +18001,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14736,7 +18026,13 @@
       "hits": [
        {
         "frame": 16,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14755,11 +18051,23 @@
       "hits": [
        {
         "frame": 12,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 31,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -14777,7 +18085,13 @@
       "hits": [
        {
         "frame": 21,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -14845,7 +18159,13 @@
      "hits": [
       {
        "frame": 35,
-       "hit": "skill"
+       "hit": "skill",
+       "app": {
+        "element": "hydro",
+        "units": 1,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "skillHitmark"
@@ -14868,7 +18188,13 @@
      "hits": [
       {
        "frame": 76,
-       "hit": "burst_press"
+       "hit": "burst_press",
+       "app": {
+        "element": "hydro",
+        "units": 2,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ]
     }
@@ -14975,7 +18301,13 @@
      "hits": [
       {
        "frame": 25,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -14989,7 +18321,13 @@
      "hits": [
       {
        "frame": 35,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "geo",
+        "units": 2,
+        "icdTag": "ElementalBurst",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -15018,7 +18356,13 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_0"
+        "hit": "normal_0",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -15036,7 +18380,13 @@
       "hits": [
        {
         "frame": 13,
-        "hit": "normal_1"
+        "hit": "normal_1",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -15054,11 +18404,23 @@
       "hits": [
        {
         "frame": 8,
-        "hit": "normal_2"
+        "hit": "normal_2",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 23,
-        "hit": "normal_3"
+        "hit": "normal_3",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -15076,11 +18438,23 @@
       "hits": [
        {
         "frame": 11,
-        "hit": "normal_4"
+        "hit": "normal_4",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        },
        {
         "frame": 23,
-        "hit": "normal_5"
+        "hit": "normal_5",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      },
@@ -15097,7 +18471,13 @@
       "hits": [
        {
         "frame": 15,
-        "hit": "normal_6"
+        "hit": "normal_6",
+        "app": {
+         "element": "physical",
+         "units": 1,
+         "icdTag": "NormalAttack",
+         "icdGroup": "Default"
+        }
        }
       ]
      }
@@ -15150,7 +18530,13 @@
      "hits": [
       {
        "frame": 4,
-       "hit": "charged"
+       "hit": "charged",
+       "app": {
+        "element": "physical",
+        "units": 1,
+        "icdTag": "ExtraAttack",
+        "icdGroup": "PoleExtraAttack"
+       }
       }
      ]
     },
@@ -15164,7 +18550,13 @@
      "hits": [
       {
        "frame": 101,
-       "hit": "burst"
+       "hit": "burst",
+       "app": {
+        "element": "geo",
+        "units": 4,
+        "icdTag": "None",
+        "icdGroup": "Default"
+       }
       }
      ],
      "from": "burstHitmark"
@@ -15340,10 +18732,2052 @@
    },
    "unmapped": [
     {
+     "token": "N",
+     "reason": "element application: attack definitions differ (infusion, states)"
+    },
+    {
+     "token": "C",
+     "reason": "element application: charge definitions differ"
+    },
+    {
+     "token": "E",
+     "reason": "element application: skill.go definitions differ"
+    },
+    {
      "token": "Q",
      "reason": "1 kit hit(s), hitmark constants [], frame table yes"
     }
    ]
   }
+ },
+ "summonApps": {
+  "Escoffier.coldStorage": {
+   "parfaitDmg": {
+    "element": "cryo",
+    "units": 1,
+    "icdTag": "ElementalArt",
+    "icdGroup": "EscoffierSkill"
+   },
+   "bladeDmg": {
+    "element": "cryo",
+    "units": 0,
+    "icdTag": "None",
+    "icdGroup": "Default"
+   }
+  },
+  "Furina.salon": {
+   "skill_chevalDmg": {
+    "element": "hydro",
+    "units": 1,
+    "icdTag": "FurinaChevalmarin",
+    "icdGroup": "FurinaSalonSolitaire"
+   },
+   "skill_usherDmg": {
+    "element": "hydro",
+    "units": 1,
+    "icdTag": "FurinaUsher",
+    "icdGroup": "FurinaSalonSolitaire"
+   },
+   "skill_crabDmg": {
+    "element": "hydro",
+    "units": 1,
+    "icdTag": "None",
+    "icdGroup": "Default"
+   }
+  },
+  "Xiangling.guoba": {
+   "skill": {
+    "element": "pyro",
+    "units": 1,
+    "icdTag": "None",
+    "icdGroup": "Default"
+   }
+  },
+  "Xiangling.pyronado": {
+   "burst_dmgNado": {
+    "element": "pyro",
+    "units": 1,
+    "icdTag": "None",
+    "icdGroup": "Default"
+   }
+  },
+  "Fischl.ozSkill": {
+   "skill_oz": {
+    "element": "electro",
+    "units": 1,
+    "icdTag": "ElementalArt",
+    "icdGroup": "Fischl"
+   }
+  },
+  "Fischl.ozBurst": {
+   "skill_oz": {
+    "element": "electro",
+    "units": 1,
+    "icdTag": "ElementalArt",
+    "icdGroup": "Fischl"
+   }
+  },
+  "SangonomiyaKokomi.kurage": {
+   "skill": {
+    "element": "hydro",
+    "units": 1,
+    "icdTag": "None",
+    "icdGroup": "Default"
+   }
+  },
+  "KukiShinobu.ring": {
+   "ringDmg": {
+    "element": "electro",
+    "units": 1,
+    "icdTag": "ElementalArt",
+    "icdGroup": "Default"
+   }
+  },
+  "Lynette.bogglecat": {
+   "burst_box": {
+    "element": "anemo",
+    "units": 1,
+    "icdTag": "ElementalBurst",
+    "icdGroup": "Default"
+   }
+  },
+  "Lauma.frostgrove": {
+   "skill_frostgroveDmg": {
+    "element": "dendro",
+    "units": 1,
+    "icdTag": "None",
+    "icdGroup": "Default"
+   }
+  },
+  "Ineffa.birgitta": {
+   "skill_birgittaDmg": {
+    "element": "electro",
+    "units": 1,
+    "icdTag": "None",
+    "icdGroup": "Default"
+   }
+  },
+  "Chiori.tamoto": {
+   "turretDmg": {
+    "element": "geo",
+    "units": 1,
+    "icdTag": "ChioriSkill",
+    "icdGroup": "ChioriSkill"
+   }
+  }
+ },
+ "icdGroups": {
+  "Default": {
+   "resetFrames": 150,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "PoleExtraAttack": {
+   "resetFrames": 30,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "ReactionA": {
+   "resetFrames": 30,
+   "application": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "damage": [
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "ReactionB": {
+   "resetFrames": 30,
+   "application": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "damage": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "Burning": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "AinoBurstMoonHit": {
+   "resetFrames": 108,
+   "application": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "AlhaithamExtraAttack": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "AlhaithamProjectionAttack": {
+   "resetFrames": 720,
+   "application": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "AlyoshaBurst": {
+   "resetFrames": 96,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "Amber": {
+   "resetFrames": 60,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "ArlecchinoElementalArt": {
+   "resetFrames": 600,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "AyakaExtraAttack": {
+   "resetFrames": 30,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "BaizhuC2": {
+   "resetFrames": 240,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "CharlotteKamera": {
+   "resetFrames": 240,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "CharlotteMark": {
+   "resetFrames": 720,
+   "application": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "ChascaBurst": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "ChascaShadowhunt": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "ChascaShining": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "ChascaTap": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "ChevreuseBurstMines": {
+   "resetFrames": 180,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "ChioriSkill": {
+   "resetFrames": 114,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "CitlaliFrostfallStorm": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "ClorindeElementalArt": {
+   "resetFrames": 60,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "ColleiBurst": {
+   "resetFrames": 180,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "CynoBolt": {
+   "resetFrames": 150,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "Diluc": {
+   "resetFrames": 300,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "DoriBurst": {
+   "resetFrames": 180,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "DurinBurstBlack": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "DurinBurstWhite": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "DurinSkill": {
+   "resetFrames": 18,
+   "application": [
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1
+   ]
+  },
+  "EmilieLumidouce": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "EscoffierSkill": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "Fischl": {
+   "resetFrames": 300,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "FurinaSalonSolitaire": {
+   "resetFrames": 1800,
+   "application": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "IfaSedationMark": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "IfaSkillHit": {
+   "resetFrames": 720,
+   "application": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "JahodaBurst": {
+   "resetFrames": 900,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "JahodaCons": {
+   "resetFrames": 900,
+   "application": [
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "KinichLoopShot": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "KinichScalespikerCannon": {
+   "resetFrames": 72,
+   "application": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "LanyanRingAttack": {
+   "resetFrames": 150,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "LanyanRingAttackMix": {
+   "resetFrames": 150,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "Layla": {
+   "resetFrames": 180,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "LyneyExtra": {
+   "resetFrames": 60,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "MizukiSkill": {
+   "resetFrames": 72,
+   "application": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "NahidaSkill": {
+   "resetFrames": 60,
+   "application": [
+    1.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "NaviaBurst": {
+   "resetFrames": 720,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "Nilou": {
+   "resetFrames": 114,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "OdetteDanceDuo": {
+   "resetFrames": 180,
+   "application": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "OroronElementalBurst": {
+   "resetFrames": 180,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "SandroneSweepingFire": {
+   "resetFrames": 84,
+   "application": [
+    1,
+    0
+   ],
+   "damage": [
+    1,
+    1
+   ]
+  },
+  "Sigewinne": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "SigewinneBurst": {
+   "resetFrames": 114,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "Tighnari": {
+   "resetFrames": 150,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "TravelerBurst": {
+   "resetFrames": 480,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "TravelerCryoIcicle": {
+   "resetFrames": 150,
+   "application": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "TravelerDewdrop": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "Venti": {
+   "resetFrames": 60,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "WandererA4": {
+   "resetFrames": 60,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "WandererC6": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "XiaoDash": {
+   "resetFrames": 6,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "YaeCharged": {
+   "resetFrames": 30,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "YaoyaoRadishBurst": {
+   "resetFrames": 90,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "YaoyaoRadishSkill": {
+   "resetFrames": 150,
+   "application": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "YelanBreakthrough": {
+   "resetFrames": 18,
+   "application": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    0,
+    0,
+    0
+   ]
+  },
+  "YelanBurst": {
+   "resetFrames": 120,
+   "application": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "damage": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "icdSource": {
+  "name": "gcsim",
+  "url": "https://github.com/genshinsim/gcsim/tree/41bfe49151658b4571848ca193d5c9cf55933bce",
+  "commit": "41bfe49151658b4571848ca193d5c9cf55933bce",
+  "license": "AGPL-3.0 (facts cited, code not copied)"
  }
 }
