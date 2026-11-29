@@ -160,7 +160,7 @@ fn window_rules_are_quoted_from_the_game() {
             .flat_map(|t| t.lines.clone())
             .collect::<Vec<_>>()
             .join(" ")
-            .replace(|c: char| c == '\n', " ")
+            .replace('\n', " ")
     };
     let clean = |s: &str| {
         let mut out = String::new();
