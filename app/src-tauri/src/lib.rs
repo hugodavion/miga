@@ -1,4 +1,5 @@
 mod dps;
+mod gcsim_cmd;
 mod kb;
 mod timeline_cmd;
 
@@ -460,6 +461,11 @@ pub fn run() {
             dps::save_rotation,
             dps::team_summons,
             timeline_cmd::timeline_eval,
+            gcsim_cmd::gcsim_status,
+            gcsim_cmd::gcsim_install,
+            gcsim_cmd::kqm_sync,
+            gcsim_cmd::kqm_teams,
+            gcsim_cmd::gcsim_simulate,
             dps::compare_dps,
             save_account,
             load_account,

@@ -39,7 +39,14 @@ pub fn run(gcsim: &Path, config: &str, workdir: &Path) -> Result<SimResult, RunE
     let out: PathBuf = workdir.join("result.json");
     let _ = std::fs::remove_file(&out);
     std::fs::write(&cfg, config).map_err(|e| RunError::Io(e.to_string()))?;
-    let o = Command::new(gcsim)
+    let mut cmd = Command::new(gcsim);
+    #[cfg(windows)]
+    {
+        // No console window flashing when the desktop app runs gcsim.
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let o = cmd
         .arg("-c")
         .arg(&cfg)
         .arg("-out")

@@ -120,6 +120,11 @@ export interface TimelineView {
   reactions: { reaction: string; count: number; damage: number }[];
   assumptions: Localized[]; assumed: string[]; gaugeNotes: string[]; unresolvedRules: string[]; missing: number;
 }
+export interface GcsimStatus { installed: boolean; tag: string; size: number; url: string; sha256: string; cached: number; fetchedAt: number | null }
+export interface EntryView { id: string; description: string; submitter: string; created: number; publishedDps: number; targetCount: number }
+export interface TeamOption { team: string[]; owned: boolean[]; variants: number; best: EntryView }
+export interface SimStat { mean: number; sd: number; min: number; max: number }
+export interface SimView { entry: EntryView; yours: string[]; publishedBuilds: string[]; result: { simVersion: string; iterations: number; duration: number; dps: SimStat; characterDps: Record<string, SimStat> }; problems: unknown[] }
 export interface SummonView { key: string; character: string; cast: string; name: Localized; hits: string[]; source: string }
 export interface DpsRow {
   key: string; name: string; rarity: number; refinement: number | null; owned: boolean; current: boolean;
@@ -133,6 +138,11 @@ export const api = {
   saveRotation: (team: string[], rotation: Rotation | null) => invoke<void>("save_rotation", { team, rotation }),
   timelineEval: (team: string[], notation: string, duration: number | null, gauge: boolean, assumptions: Assumptions) =>
     invoke<TimelineView>("timeline_eval", { team, notation, duration, gauge, assumptions }),
+  gcsimStatus: () => invoke<GcsimStatus>("gcsim_status"),
+  gcsimInstall: () => invoke<void>("gcsim_install"),
+  kqmSync: () => invoke<number>("kqm_sync"),
+  kqmTeams: (minOwned: number) => invoke<TeamOption[]>("kqm_teams", { minOwned }),
+  gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   teamSummons: (team: string[]) => invoke<SummonView[]>("team_summons", { team }),
   compareDps: (character: string, kind: "weapons" | "sets", team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation, lang: Lang) =>
     invoke<DpsRow[]>("compare_dps", { character, kind, team, reactions, assumptions, rotation, lang }),

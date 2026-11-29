@@ -19,6 +19,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 pub mod kqm;
+pub mod net;
 pub mod run;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

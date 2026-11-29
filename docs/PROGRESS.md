@@ -123,7 +123,7 @@ _Dernière mise à jour : 2026-11-28_
 - Base de configurations : API publique `https://db.kqm.gg/api/db?q=…` (celle du site de gcsim) ; filtre par personnage, pagination ; chaque entrée : configuration complète, auteur, description, résultat publié.
 - Builds du compte à la place des builds publiés (`with_account_builds`), rotation, énergie et ennemi inchangés ; essais réels sur 5 équipes Skirk du compte de test.
 - Clés gcsim embarquées (`gamedata/gcsim_keys.json`, catalogue de la version v2.50.0) ; exécution gcsim (`run.rs`, version, taille et SHA-256 épinglés).
-- Reste : gestionnaire de téléchargement dans l'appli (accord, vérification), cache des configurations, écran « Simuler avec gcsim ».
+- Dans l'appli : page « Simulations » (dock) : téléchargement de gcsim officiel sur accord (taille et SHA-256 vérifiés, fichier refusé sinon), récupération des ~6 000 configurations publiées sur accord (cache local, seules les entrées validées par la base), compositions jouables avec tes personnages (4, 3 ou 2 sur 4), simulation avec tes builds (DPS moyen ± écart-type, part par personnage, builds publiés gardés signalés). **Pas encore vérifié à l'écran.**
 
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).

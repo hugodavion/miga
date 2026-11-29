@@ -40,6 +40,9 @@ pub struct Entry {
     /// Published mean DPS per target and its standard deviation (from total damage).
     pub published_dps: f64,
     pub target_count: u32,
+    /// The database's own check that the entry still runs on current gcsim.
+    #[serde(default)]
+    pub valid: bool,
 }
 
 /// Parses the database answer (`{ "data": [ … ] }`).
@@ -64,6 +67,7 @@ pub fn parse_entries(json: &str) -> Result<Vec<Entry>, String> {
                     .collect(),
                 published_dps: s["mean_dps_per_target"].as_f64()?,
                 target_count: s["target_count"].as_u64().unwrap_or(1) as u32,
+                valid: e["is_db_valid"].as_bool().unwrap_or(false),
             })
         })
         .collect())

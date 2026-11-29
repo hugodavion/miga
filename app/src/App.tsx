@@ -9,12 +9,14 @@ import { Library } from "./pages/Library";
 import { Roster } from "./pages/Roster";
 import { Simulator } from "./pages/Simulator";
 import { Teams } from "./pages/Teams";
+import { Gcsim } from "./pages/Gcsim";
 
-export type Page = "home" | "roster" | "teams" | "simulator" | "wishes" | "library";
+export type Page = "home" | "roster" | "teams" | "gcsim" | "simulator" | "wishes" | "library";
 const PAGES: { id: Page; icon: ReactNode }[] = [
   { id: "home", icon: <IconHome /> },
   { id: "roster", icon: <IconRoster /> },
   { id: "teams", icon: <IconTeams /> },
+  { id: "gcsim", icon: <IconSimulator /> },
   { id: "simulator", icon: <IconSimulator /> },
   { id: "wishes", icon: <IconWishes /> },
   { id: "library", icon: <IconLibrary /> },
@@ -121,6 +123,7 @@ export function App() {
           )}
           {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} nav={nav} />}
           {page === "teams" && <Teams t={t} lang={lang} view={view} preset={teamPreset} nav={nav} />}
+          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} />}
           {page === "simulator" && <Simulator t={t} lang={lang} view={view} character={selected} setCharacter={setSelected} teamContext={simTeam} setTeamContext={setSimTeam} nav={nav} />}
           {page === "library" && <Library t={t} lang={lang} ownedWeapons={ownedWeapons} />}
           {page === "wishes" && <div className="empty-state"><p>{t.wish_soon}</p></div>}
