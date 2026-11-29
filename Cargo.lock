@@ -2073,6 +2073,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "miga-gcsim"
+version = "0.1.0"
+dependencies = [
+ "miga-account",
+ "miga-engine",
+ "miga-gamedata",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "miga-ingest"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,13 @@
+[package]
+name = "miga-gcsim"
+description = "Account → gcsim configuration, notation → gcsim script, gcsim result reading (gcsim is run as a separate program)"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+
+[dependencies]
+miga-account = { path = "../miga-account" }
+miga-engine = { path = "../miga-engine" }
+miga-gamedata = { path = "../miga-gamedata" }
+serde.workspace = true
+serde_json.workspace = true
