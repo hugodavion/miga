@@ -1,0 +1,41 @@
+{
+  "note": "Window rules the automatic reader cannot derive. Each carries the game sentence it comes from (checked by tests). `durationParam` reads the duration from the talent table by parameter name instead of typing it.",
+  "rules": {
+    "Furina:burstFanfare": {
+      "owner": "Furina",
+      "cond": "burstFanfare",
+      "talent": "burst",
+      "by": "Furina",
+      "on": "cast",
+      "what": "burst",
+      "durationParam": {
+        "talent": "burst",
+        "param": "Duration"
+      },
+      "value": "assumption",
+      "evidenceEn": "When the duration ends, Furina's Fanfare points will be cleared.",
+      "assumption": {
+        "fr": "Fanfare : présente seulement pendant le déchaînement de Furina ; sa montée avec les variations de PV n'est pas encore modélisée (maximum supposé)",
+        "en": "Fanfare: only during Furina's Burst; its build-up from HP changes is not modelled yet (maximum assumed)"
+      }
+    }
+  },
+  "triggerBuffs": {
+    "Skirk:normal_dmg_": {
+      "owner": "Skirk",
+      "stat": "normal_dmg_",
+      "on": "cast",
+      "what": "burst",
+      "inState": "sevenPhaseFlash",
+      "durationS": 12.5,
+      "triggers": 10,
+      "icdFrames": 6,
+      "moves": [
+        "normal"
+      ],
+      "durationEvidenceEn": "within 12.5s after Skirk unleashes the special Elemental Burst Havoc: Extinction",
+      "triggersEvidenceEn": "This effect will be canceled when it has triggered 10 times.",
+      "icdEvidenceEn": "every 0.1s, after Skirk's Normal Attack hits an opponent"
+    }
+  }
+}

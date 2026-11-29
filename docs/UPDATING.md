@@ -36,3 +36,4 @@ jamais livrer de fuite.
 2. `node tools/extract-frames.mjs <gcsim>/internal/characters <commit>` → `gamedata/frames.json`.
 3. `node tools/build-actions.mjs` → `gamedata/actions.json` (lire le résumé de couverture et la liste `unmapped`).
 4. `cargo test --workspace`.
+5. `node tools/build-windows.mjs` → `gamedata/windows.json` (lire le nombre de règles et `unresolved`).

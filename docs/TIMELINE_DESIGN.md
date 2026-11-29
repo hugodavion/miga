@@ -23,6 +23,7 @@ _But : la matrice de dégâts exacte, coup par coup, selon la méthode des simul
 1. ✅ Noyau : instances datées, fenêtres, buffs limités, matrice, cache d'états (tests).
 2. ✅ Images des actions pour tous les personnages (`frames.json`, `actions.json`) et **compilateur de notation** générique (`compile.rs`). Couverture automatique : attaques normales 103/114, chargées 65, ruée 95, compétences 28, déchaînements 35 ; le reste est listé avec la raison. Vodyanitsa : aucune image publiée.
 2b. Compléter les compétences et déchaînements (plusieurs coups, constantes nommées différemment) et trancher les 11 désaccords « ×N ».
-3. Règles de fenêtres des buffs (déclencheur + durée du jeu) par condition, pour tous les personnages ; modèle de PV pour la Fanfare.
+3. ✅ Langage de règles générique (`gamedata/windows.json`) : « au lancement » (compétence, déchaînement, l'un ou l'autre, dans un état), « à chaque coup » (types de coups, invocations comprises), buffs limités. Appliqué par le compilateur pour toute équipe. Durées citées du texte du jeu ou lues dans les tables (par nom de paramètre).
+3b. Couverture des règles : 7 sur 498 conditions (dérivation automatique stricte + règles manuelles citées). Le reste garde l'hypothèse globale et est listé. À compléter par lots, personnage par personnage (jamais équipe par équipe) ; armes et sets : règles « porteur » à ajouter. Modèle de PV pour la Fanfare.
 4. Rotation Skirk en chronologie, comparaison avec le modèle actuel.
 5. Déclencheurs (Yelan, Xingqiu, Raiden, Nahida…), jauge élémentaire, extension aux autres personnages.

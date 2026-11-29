@@ -145,3 +145,94 @@ fn notation_to_damage_matrix() {
         m.per_character
     );
 }
+
+/// Every window rule quotes the game text it comes from, and a typed duration
+/// appears in that quote ("12s", "12.5s").
+#[test]
+fn window_rules_are_quoted_from_the_game() {
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("../../../gamedata/windows.json")).unwrap();
+    let texts = miga_gamedata::embedded_texts(miga_gamedata::Lang::En);
+    let all_of = |ch: &str| -> String {
+        texts.characters[ch]
+            .talents
+            .values()
+            .flat_map(|t| t.lines.clone())
+            .collect::<Vec<_>>()
+            .join(" ")
+            .replace(|c: char| c == '\n', " ")
+    };
+    let clean = |s: &str| {
+        let mut out = String::new();
+        let mut tag = false;
+        for c in s.chars() {
+            match c {
+                '<' => tag = true,
+                '>' => tag = false,
+                _ if !tag => out.push(c),
+                _ => {}
+            }
+        }
+        out.split_whitespace().collect::<Vec<_>>().join(" ")
+    };
+    for (key, r) in v["rules"].as_object().unwrap() {
+        let q = r["evidenceEn"].as_str().expect(key);
+        let text = clean(&all_of(r["owner"].as_str().unwrap()));
+        assert!(text.contains(q), "{key}: quote not in game text");
+        if let Some(d) = r["durationS"].as_f64() {
+            assert!(q.contains(&format!("{d}s")), "{key}: {d}s not in quote");
+        } else {
+            assert!(r["durationParam"].is_object(), "{key}: no duration");
+        }
+    }
+    for (key, t) in v["triggerBuffs"].as_object().unwrap() {
+        let text = clean(&all_of(t["owner"].as_str().unwrap()));
+        for f in ["durationEvidenceEn", "triggersEvidenceEn", "icdEvidenceEn"] {
+            assert!(text.contains(t[f].as_str().unwrap()), "{key}.{f}");
+        }
+        let d = t["durationS"].as_f64().unwrap();
+        assert!(
+            t["durationEvidenceEn"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("{d}s"))
+        );
+    }
+}
+
+/// Windows come from casts and hits of any team: Escoffier's RES shred follows her
+/// Skill/Burst hits (Frosty Parfaits included); Skirk's 10-hit bonus starts with
+/// Havoc: Extinction in Seven-Phase Flash; Fanfare only lasts Furina's Burst.
+#[test]
+fn rules_produce_windows_from_the_timeline() {
+    let t = team(&["Skirk", "Furina", "Escoffier"]);
+    let p = parse(
+        "Escoffier E N1 > Furina E D Q > Escoffier Q > Skirk tE N5Q N5D N5C N5",
+        &names(),
+    )
+    .unwrap();
+    let c = compile(
+        &t,
+        &p,
+        Options {
+            duration: Some(1260.0),
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    let w = |cond: &str| c.timeline.windows.iter().filter(|x| x.cond == cond).count();
+    assert!(w("a4SkillBurstHit") > 15, "one per Skill/Burst hit");
+    assert_eq!(w("burstFanfare"), 1);
+    assert_eq!(c.timeline.trigger_buffs.len(), 1);
+    let tb = &c.timeline.trigger_buffs[0];
+    assert_eq!((tb.triggers, tb.end - tb.start), (10, 750.0));
+    // Fanfare window = Burst duration from the talent table (18 s).
+    let fan = c
+        .timeline
+        .windows
+        .iter()
+        .find(|x| x.cond == "burstFanfare")
+        .unwrap();
+    assert_eq!(fan.end - fan.start, 18.0 * 60.0);
+    assert!(c.unresolved_rules.is_empty(), "{:?}", c.unresolved_rules);
+}

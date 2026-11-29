@@ -89,6 +89,10 @@ _Dernière mise à jour : 2026-11-28_
 - `compile.rs` : notation → chronologie pour toute équipe (changements de personnage, états, invocations).
 - 63 tests verts. Pas encore dans l'interface.
 
+## Fait (suite 11, 2026-11-29) — fenêtres de buffs
+- `tools/build-windows.mjs` → `gamedata/windows.json` (+ `manual/windows.json`) ; le compilateur produit fenêtres et buffs limités depuis les lancements et les coups.
+- Couverture : 7 conditions sur 498 ; le reste reste sur l'hypothèse globale (listé).
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

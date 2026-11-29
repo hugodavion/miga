@@ -1,0 +1,905 @@
+{
+ "note": "When buff conditions hold on a timeline. Built by tools/build-windows.mjs from game text (one unambiguous sentence per rule, quoted) and gamedata/manual/windows.json. Conditions not listed keep the global assumption.",
+ "rules": {
+  "Escoffier:a4SkillBurstHit": {
+   "owner": "Escoffier",
+   "cond": "a4SkillBurstHit",
+   "talent": "passive2",
+   "by": "Escoffier",
+   "on": "hit",
+   "moves": [
+    "skill",
+    "burst"
+   ],
+   "durationS": 12,
+   "evidenceEn": "When there are 1/2/3/4 Hydro or Cryo characters in the party, Escoffier will decrease the Hydro RES and Cryo RES of any opponents hit by her Elemental Skill, Low-Temperature Cooking, or her Elemental Burst, Scoring Cuts, by 5%/10%/15%/55% for 12s.",
+   "derived": "game text pattern"
+  },
+  "Ifa:c4AfterBurst": {
+   "owner": "Ifa",
+   "cond": "c4AfterBurst",
+   "talent": "constellation4",
+   "by": "Ifa",
+   "on": "cast",
+   "what": "burst",
+   "durationS": 15,
+   "evidenceEn": "Additionally, Ifa gains 100 Elemental Mastery for 15s after using his Elemental Burst Compound Sedation Field.",
+   "derived": "game text pattern"
+  },
+  "Illuga:a1AfterSkillBurst": {
+   "owner": "Illuga",
+   "cond": "a1AfterSkillBurst",
+   "talent": "passive1",
+   "by": "Illuga",
+   "on": "cast",
+   "what": "skillOrBurst",
+   "durationS": 20,
+   "evidenceEn": "After unleashing Elemental Skill Dawnbearing Songbird or Elemental Burst Shadowless Reflection, other nearby party members will gain the Lightkeeper's Oath effect for 20s: For Geo DMG dealt to opponents, CRIT Rate increases by 5% and CRIT DMG increases by 10%.",
+   "derived": "game text pattern"
+  },
+  "Kirara:c6AfterSkillBurst": {
+   "owner": "Kirara",
+   "cond": "c6AfterSkillBurst",
+   "talent": "constellation6",
+   "by": "Kirara",
+   "on": "cast",
+   "what": "skillOrBurst",
+   "durationS": 15,
+   "evidenceEn": "All nearby party members gain a 12% All Elemental DMG Bonus for 15s after Kirara uses her Elemental Skill or Burst.",
+   "derived": "game text pattern"
+  },
+  "TravelerPyro:c4AfterBurst": {
+   "owner": "TravelerPyro",
+   "cond": "c4AfterBurst",
+   "talent": "constellation4",
+   "by": "TravelerPyro",
+   "on": "cast",
+   "what": "burst",
+   "durationS": 9,
+   "evidenceEn": "After using the Elemental Burst Plains Scorcher, the Traveler gains 20% Pyro DMG Bonus for 9s.",
+   "derived": "game text pattern"
+  },
+  "Valeriy:c2Skill": {
+   "owner": "Valeriy",
+   "cond": "c2Skill",
+   "talent": "constellation2",
+   "by": "Valeriy",
+   "on": "cast",
+   "what": "skill",
+   "durationS": 18,
+   "evidenceEn": "All nearby party members gain 100 Elemental Mastery for 18s after Valeriy uses his Elemental Skill Active Defense: Bastion Charge.",
+   "derived": "game text pattern"
+  },
+  "Furina:burstFanfare": {
+   "owner": "Furina",
+   "cond": "burstFanfare",
+   "talent": "burst",
+   "by": "Furina",
+   "on": "cast",
+   "what": "burst",
+   "durationParam": {
+    "talent": "burst",
+    "param": "Duration"
+   },
+   "value": "assumption",
+   "evidenceEn": "When the duration ends, Furina's Fanfare points will be cleared.",
+   "assumption": {
+    "fr": "Fanfare : présente seulement pendant le déchaînement de Furina ; sa montée avec les variations de PV n'est pas encore modélisée (maximum supposé)",
+    "en": "Fanfare: only during Furina's Burst; its build-up from HP changes is not modelled yet (maximum assumed)"
+   },
+   "derived": "manual"
+  }
+ },
+ "triggerBuffs": {
+  "Skirk:normal_dmg_": {
+   "owner": "Skirk",
+   "stat": "normal_dmg_",
+   "on": "cast",
+   "what": "burst",
+   "inState": "sevenPhaseFlash",
+   "durationS": 12.5,
+   "triggers": 10,
+   "icdFrames": 6,
+   "moves": [
+    "normal"
+   ],
+   "durationEvidenceEn": "within 12.5s after Skirk unleashes the special Elemental Burst Havoc: Extinction",
+   "triggersEvidenceEn": "This effect will be canceled when it has triggered 10 times.",
+   "icdEvidenceEn": "every 0.1s, after Skirk's Normal Attack hits an opponent"
+  }
+ },
+ "unresolved": [
+  {
+   "key": "Aino:c1AfterSkillOrBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Albedo:c1LockAfterSkill",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Albedo:lockHomework",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Albedo:c6LockAfterDestroy",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Alhaitham:excessMirror",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Aloy:A1",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Amber:A4",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Amber:C6",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "AratakiItto:burstCond",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "AratakiItto:constellation4",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Arlecchino:c6AfterSkill",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Baizhu:c4AfterBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Barbara:c2",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Beidou:Ascension4",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Beidou:burst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Beidou:lockRevelation",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Beidou:lockStellarRadianceSc",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Candace:c2AfterSkillHit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Charlotte:c4Marked",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Chasca:c6FatalRounds",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Chiori:a4Construct",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Chongyun:c6",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Citlali:c1BladeConsume",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Citlali:c2ShieldEleMas",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Clorinde:c6AfterSkill",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Collei:offField",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Collei:afterBurst",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Columbina:c2Brilliance",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Cyno:afterBurst",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Cyno:c1Together",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Cyno:lockRevelation",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Cyno:lockStellarRadianceSc",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Cyno:a1Judication",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Dahlia:burstActive",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Dahlia:c2BurstConsumed",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Dehya:c2InField",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Diluc:Burst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Diluc:DilucC6",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Diluc:DilucC1",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Diona:lockRevelation",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Diona:Ascension1",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Durin:c1Stacks",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Durin:c2AfterBurst",
+   "reason": "sentence has a further condition",
+   "sentence": "For 20s after Durin uses an Elemental Burst, after nearby party members trigger Vaporize, Melt, Burning, Overloaded, Pyro Swirl, or Pyro Crystallize reactions, or deal Pyro DMG or Dendro DMG to an opponent affected by Burning, all nearby party members gain a 50% increase to their Pyro DMG and to the corresponding elemental DMG involved in the reaction for 6s."
+  },
+  {
+   "key": "Emilie:c6Fragrance",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Escoffier:c2Stacks",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Eula:TidalIllusion",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Eula:grimheartConsumed",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Eula:LightfallSwordC4",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Faruzan:burstBenefit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Faruzan:burstHit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Faruzan:a4Active",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Faruzan:c6Crit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Freminet:a4AfterShatter",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Furina:c6",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Furina:c6Pneuma",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Gaming:c2Overheal",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ganyu:A4",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ganyu:C1",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ganyu:A1",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "HuTao:GuideToAfterlifeVoyage",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "HuTao:FlutterBy",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "HuTao:SanguineRouge",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "HuTao:GardenOfEternalRest",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "HuTao:ButterflysEmbrace",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Iansan:a1Precise",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Iansan:c6Extreme",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ifa:a4NsBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Illuga:burstSong",
+   "reason": "sentence has a further condition",
+   "sentence": "Within 20s after unleashing his Elemental Burst, Illuga can gain a maximum of 15 additional stacks of Nightingale's Song this way."
+  },
+  {
+   "key": "Illuga:c4BurstActive",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ineffa:a4AfterBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Jahoda:a4Heal",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Jean:c1",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Jean:c2",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Kachina:a1NightsoulBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Kaeya:CryoC1",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "KamisatoAyato:c1OppHp",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "KamisatoAyato:burstInArea",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "KamisatoAyato:c4AfterBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Kaveh:afterBurst",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Kaveh:c1AfterSkill",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Kinich:c2FirstHit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Klee:lockHomework",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Klee:lockC1",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Klee:BlazingDelight",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "KukiShinobu:underHP",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "KukiShinobu:c6Trigger",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "LanYan:c4AfterBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Layla:c4Active",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Linnea:c4Moondrift",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Linnea:c2Moondrift",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Lisa:LisaC2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Lohen:a4MasterCryo",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Lohen:c6BurstMaster",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Lohen:c2Blade",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Lynette:c6AfterThrust",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Mavuika:a1NsBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Mavuika:c1GainSpirit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Mika:inSoulwind",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Mika:c6Crit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Mitya:c1Core",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Mitya:c2CoreField",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Mona:Omen",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Mona:lockHomework",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Mona:lockC2Charged",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Mona:ProphecyOfSubmersion",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Navia:a1AfterSkill",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Nefer:c4ShadowDance",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Nicole:skillGraceActive",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Nicole:a1GuidanceActive",
+   "reason": "sentence has a further condition",
+   "sentence": "For 20s after unleashing the Elemental Skill Revelation: Uncreated Light, Nicole will continuously \"observe\" the other current active party members."
+  },
+  {
+   "key": "Nicole:c4Pathfinder",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Nilou:c4AfterPirHit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ningguang:Ascension4",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ningguang:Constellation4",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Noelle:SweepingTime",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Odette:burstCond",
+   "reason": "sentence has a further condition",
+   "sentence": "Additionally, for 6s after unleashing the Elemental Burst Presto: Bluebird Finale, Odette's Elemental Skill Adagio: Phantom Night Dancers will be replaced with the special Elemental Skill Adagio: Coda at Dawn's Tolling instead."
+  },
+  {
+   "key": "Odette:c2NearOpponent",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Ororon:c1AfterSkillHit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Prune:c6RallyReaction",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Qiqi:QiqiC2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Qiqi:QiqiA1",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Qiqi:QiqiC6",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Qiqi:lockRevelation",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "RaidenShogun:skillEyeTeam",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "RaidenShogun:InBurst",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Razor:A4",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Razor:TheWolfWithin",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Razor:C1",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Razor:C2",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Razor:lockC6Sigil",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Razor:lockHomework",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Rosaria:RosariaA1",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Rosaria:RosariaA4",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Rosaria:RosariaC1",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Sandrone:c1Decoding",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "SangonomiyaKokomi:c6",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Sethos:c4Strike",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "ShikanoinHeizou:takeField",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "ShikanoinHeizou:skillHit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Sigewinne:a1BedRest",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Skirk:c2AfterBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Sucrose:skillHit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Thoma:c6AfterBarrier",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Tighnari:p1AfterWreath",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Tighnari:c2EnemyField",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "TravelerAnemo:bonusSkirk2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerCryo:bonusSkirk2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerCryo:c2Crystal",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "TravelerCryo:c2ActiveStellar",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "TravelerDendro:bonusSkirk2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerDendro:c6BurstEffect",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "TravelerElectro:bonusSkirk2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerElectro:electroSkillAmulet",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerElectro:electroC2Thunder",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerGeo:bonusSkirk2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerGeo:geoC1BurstArea",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerHydro:bonusSkirk2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerPyro:bonusSkirk2",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "TravelerPyro:c1SkillActive",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "TravelerPyro:c1Ns",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "TravelerPyro:c6InNs",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Valeriy:chargedOffensive",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Valeriy:c6Hit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Varesa:c4FpApex",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Venti:lockHomework",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Venti:lockC4SkillBurst",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Vesna:skillArmed",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Vodyanitsa:c1Heal",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Vodyanitsa:skillSong",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Vodyanitsa:a1Vortex",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Wanderer:afterSkill",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Wanderer:c2Points",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Xiangling:afterChili",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Xiangling:afterPyronado",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Xianyun:c2AfterSkill",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Xiao:offField",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Xilonen:nsBurst",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Xilonen:c6Imperishable",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Xilonen:sourceActive",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Xilonen:c4Blooming",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Xinyan:p2Shield",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Xinyan:c1Crit",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Xinyan:c4Burst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Xinyan:c6Charged",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "YaeMiko:lockRevelation",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "YaeMiko:c1",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Yanfei:afterBurst",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Yanfei:c2EnemyHp",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Yaoyao:adeptalLegacy",
+   "reason": "talent not identified from the name"
+  },
+  {
+   "key": "Yaoyao:c1Explode",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Yaoyao:c4AfterSkillBurst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Yoimiya:burst",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "YumemizukiMizuki:a4Phec",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "YumemizukiMizuki:c1Awaiting",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "YunJin:skill",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "YunJin:c4",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Zibai:c2ShiftMode",
+   "reason": "no recognised phrasing"
+  },
+  {
+   "key": "Zibai:c1FirstStride",
+   "reason": "no recognised phrasing"
+  }
+ ]
+}

@@ -14,7 +14,7 @@
 //! (1 by default: a gcsim setting, shown as an assumption).
 
 use crate::rotation::summons;
-use crate::timeline::{TimedHit, Timeline};
+use crate::timeline::{TimedHit, Timeline, TriggerBuff, Window};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -224,6 +224,10 @@ pub struct Compiled {
     pub placed: Vec<Placed>,
     /// Frame at which the last action can be followed by anything.
     pub end: f64,
+    /// Assumptions made by the window rules used (shown to the player).
+    pub assumptions: Vec<crate::rotation::Localized>,
+    /// Rules that could not be applied (e.g. a duration that depends on the level).
+    pub unresolved_rules: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -255,7 +259,8 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
     let all = actions();
     let mut hits: Vec<TimedHit> = Vec::new();
     let mut placed = Vec::new();
-    let mut casts: Vec<(String, &'static str, f64)> = Vec::new(); // (character, "skill"/"burst", frame)
+    // (character, "skill"/"burst", frame, state the character was in)
+    let mut casts: Vec<Cast> = Vec::new();
     let mut active: Option<String> = None;
     let mut state: BTreeMap<String, String> = BTreeMap::new();
     // When the previous action started, and the token that can be cancelled.
@@ -376,9 +381,19 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
                     start: t,
                 });
                 if matches!(act, Act::Skill) {
-                    casts.push((st.character.clone(), "skill", t));
+                    casts.push((
+                        st.character.clone(),
+                        "skill",
+                        t,
+                        state.get(&st.character).cloned(),
+                    ));
                 } else if matches!(act, Act::Burst) {
-                    casts.push((st.character.clone(), "burst", t));
+                    casts.push((
+                        st.character.clone(),
+                        "burst",
+                        t,
+                        state.get(&st.character).cloned(),
+                    ));
                 }
                 if let Some(s) = &tok.enter_state {
                     state.insert(st.character.clone(), s.clone());
@@ -402,8 +417,8 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
         }
         let mine: Vec<f64> = casts
             .iter()
-            .filter(|(c, k, _)| *c == s.character && *k == s.cast)
-            .map(|(_, _, f)| *f)
+            .filter(|(c, k, _, _)| *c == s.character && *k == s.cast)
+            .map(|(_, _, f, _)| *f)
             .collect();
         for (i, &cast) in mine.iter().enumerate() {
             let stop = if s.replaced_on_recast {
@@ -437,16 +452,206 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
         }
     }
     hits.sort_by(|a, b| a.frame.total_cmp(&b.frame));
+    let applied = apply_rules(team, &casts, &hits);
     Ok(Compiled {
         timeline: Timeline {
             duration_frames: duration,
             hits,
-            windows: vec![],
-            trigger_buffs: vec![],
+            windows: applied.windows,
+            trigger_buffs: applied.triggers,
         },
         placed,
         end,
+        assumptions: applied.assumptions,
+        unresolved_rules: applied.unresolved,
     })
+}
+
+// --- buff windows ---------------------------------------------------------------
+
+type Cast = (String, &'static str, f64, Option<String>);
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowRule {
+    pub owner: String,
+    pub cond: String,
+    pub by: String,
+    /// "cast" or "hit".
+    pub on: String,
+    /// For "cast": skill, burst or skillOrBurst.
+    #[serde(default)]
+    pub what: Option<String>,
+    /// For "hit": moves whose hits (re)start the window.
+    #[serde(default)]
+    pub moves: Vec<String>,
+    #[serde(default)]
+    pub duration_s: Option<f64>,
+    #[serde(default)]
+    pub duration_param: Option<ParamRef>,
+    /// "assumption": inside the window the global assumption applies.
+    #[serde(default)]
+    pub value: Option<serde_json::Value>,
+    #[serde(default)]
+    pub assumption: Option<crate::rotation::Localized>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ParamRef {
+    pub talent: String,
+    pub param: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TriggerRule {
+    pub owner: String,
+    pub stat: String,
+    pub what: String,
+    #[serde(default)]
+    pub in_state: Option<String>,
+    pub duration_s: f64,
+    pub triggers: u32,
+    pub icd_frames: f64,
+    pub moves: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowFile {
+    pub rules: BTreeMap<String, WindowRule>,
+    #[serde(default)]
+    pub trigger_buffs: BTreeMap<String, TriggerRule>,
+}
+
+pub fn window_rules() -> &'static WindowFile {
+    static W: OnceLock<WindowFile> = OnceLock::new();
+    W.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../gamedata/windows.json"))
+            .expect("windows.json is valid")
+    })
+}
+
+fn what_matches(what: &str, kind: &str) -> bool {
+    what == kind || (what == "skillOrBurst" && (kind == "skill" || kind == "burst"))
+}
+
+/// Duration (seconds) of a rule: typed from its quoted sentence, or read from the
+/// talent table by parameter name (must be the same at every talent level).
+pub fn rule_duration(r: &WindowRule) -> Option<f64> {
+    if let Some(d) = r.duration_s {
+        return Some(d);
+    }
+    let p = r.duration_param.as_ref()?;
+    let texts = miga_gamedata::embedded_texts(miga_gamedata::Lang::En);
+    let idx = texts
+        .characters
+        .get(&r.owner)?
+        .talents
+        .get(&p.talent)?
+        .params
+        .iter()
+        .position(|x| x == &p.param)?;
+    let gd = miga_gamedata::embedded();
+    let row = gd
+        .character(&r.owner)?
+        .skill_params
+        .get(&p.talent)?
+        .get(idx)?
+        .as_array()?;
+    let first = row.first()?.as_f64()?;
+    row.iter()
+        .all(|v| v.as_f64() == Some(first))
+        .then_some(first)
+}
+
+struct Applied {
+    windows: Vec<Window>,
+    triggers: Vec<TriggerBuff>,
+    assumptions: Vec<crate::rotation::Localized>,
+    unresolved: Vec<String>,
+}
+
+fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
+    let f = window_rules();
+    let mut out = Applied {
+        windows: vec![],
+        triggers: vec![],
+        assumptions: vec![],
+        unresolved: vec![],
+    };
+    for (key, r) in &f.rules {
+        if !team.contains(&r.by) || !team.contains(&r.owner) {
+            continue;
+        }
+        let Some(dur) = rule_duration(r) else {
+            out.unresolved.push(key.clone());
+            continue;
+        };
+        let assumed = r.value.as_ref().and_then(|v| v.as_str()) == Some("assumption");
+        let mut starts = Vec::new();
+        match r.on.as_str() {
+            "cast" => {
+                let what = r.what.as_deref().unwrap_or("");
+                for (c, k, t, _) in casts {
+                    if *c == r.by && what_matches(what, k) {
+                        starts.push(*t);
+                    }
+                }
+            }
+            "hit" => {
+                for h in hits.iter().filter(|h| h.character == r.by) {
+                    let mv = crate::damage::kits()
+                        .get(&h.character)
+                        .and_then(|k| k.hits.iter().find(|x| x.id == h.hit))
+                        .map(|x| x.move_.as_str());
+                    if mv.is_some_and(|m| r.moves.iter().any(|x| x == m)) {
+                        // Applied by the hit: covers the following instances.
+                        starts.push(h.frame + 1e-3);
+                    }
+                }
+            }
+            _ => {
+                out.unresolved.push(key.clone());
+                continue;
+            }
+        }
+        for start in starts {
+            out.windows.push(Window {
+                owner: r.owner.clone(),
+                cond: r.cond.clone(),
+                start,
+                end: start + dur * 60.0,
+                value: 1.0,
+                assumed,
+            });
+        }
+        if let Some(a) = &r.assumption {
+            out.assumptions.push(a.clone());
+        }
+    }
+    for t in f.trigger_buffs.values() {
+        if !team.contains(&t.owner) {
+            continue;
+        }
+        for (c, k, at, st) in casts {
+            if *c == t.owner
+                && what_matches(&t.what, k)
+                && (t.in_state.is_none() || t.in_state == *st)
+            {
+                out.triggers.push(TriggerBuff {
+                    owner: t.owner.clone(),
+                    stat: t.stat.clone(),
+                    start: *at,
+                    end: at + t.duration_s * 60.0,
+                    triggers: t.triggers,
+                    icd_frames: t.icd_frames,
+                    moves: t.moves.clone(),
+                });
+            }
+        }
+    }
+    out
 }
 
 fn ca_state<'a>(all: &'a BTreeMap<String, CharActions>, ch: &str, s: &str) -> Option<&'a State> {

@@ -45,6 +45,10 @@ pub struct Window {
     /// list condition.
     #[serde(default = "one")]
     pub value: f64,
+    /// Inside the window the value is the global assumption (e.g. Fanfare at its
+    /// maximum while its build-up is not modelled); outside it, off.
+    #[serde(default)]
+    pub assumed: bool,
 }
 
 fn one() -> f64 {
@@ -151,6 +155,12 @@ pub fn evaluate(
             .filter(|w| w.start <= h.frame && h.frame < w.end)
         {
             let key = (w.owner.clone(), w.cond.clone());
+            if w.assumed {
+                // Let the condition fall back to the global assumption.
+                st.values.remove(&key);
+                active.push(format!("{}:{} (assumed)", w.owner, w.cond));
+                continue;
+            }
             // Overlapping windows of one condition: the latest one wins.
             st.values.insert(key, w.value);
         }
