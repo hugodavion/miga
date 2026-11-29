@@ -45,7 +45,7 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
   }
 
   const update = (r: Rotation) => {
-    const next: Rotation = { ...r, kind: "custom", source: null };
+    const next: Rotation = { ...r, kind: "custom", source: null, notCounted: [] };
     setDraft(next);
     if (next.duration > 0 && next.steps.length) load(next);
   };
@@ -71,6 +71,13 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
           </>
         ) : t.ro_custom}
       </p>
+      {draft.kind === "sourced" && draft.source?.notation?.map((n, i) => <p key={i} className="notation">{n}</p>)}
+      {draft.notCounted && draft.notCounted.length > 0 && (
+        <div className="partial">
+          <strong>{t.ro_partial}</strong>
+          <ul>{draft.notCounted.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </div>
+      )}
 
       {result && (
         <div className="rot-shares">

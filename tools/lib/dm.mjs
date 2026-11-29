@@ -45,6 +45,14 @@ export function readDm(ts, sf) {
     }
     return null;
   };
+  // Upstream annotates multi-instance hits with a trailing comment such as
+  // "// 3x2" or "// x3" (the hit lands that many times). Kept as `multi`.
+  const withMulti = (v, node) => {
+    if (!v || v.talent === undefined || v.scalar) return v;
+    const after = sf.text.slice(node.end, node.end + 80);
+    const m = /^\s*,?\s*\/\/[^\n]*?(?:^|[^\w])\d*x(\d+)\b/.exec(after);
+    return m ? { ...v, multi: Number(m[1]) } : v;
+  };
   const value = (e) => {
     while (ts.isAsExpression(e) || ts.isParenthesizedExpression(e)) e = e.expression;
     // -skillParam_gen.x[i][0]: negated constant
@@ -71,11 +79,11 @@ export function readDm(ts, sf) {
     if (ts.isObjectLiteralExpression(e)) {
       const o = {};
       for (const p of e.properties) {
-        if (ts.isPropertyAssignment(p)) o[p.name.getText(sf).replace(/['"]/g, "")] = value(p.initializer);
+        if (ts.isPropertyAssignment(p)) o[p.name.getText(sf).replace(/['"]/g, "")] = withMulti(value(p.initializer), p);
       }
       return { obj: o };
     }
-    if (ts.isArrayLiteralExpression(e)) return { arr: e.elements.map(value) };
+    if (ts.isArrayLiteralExpression(e)) return { arr: e.elements.map((el) => withMulti(value(el), el)) };
     if (ts.isCommaListExpression?.(e) || ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.CommaToken) {
       value(e.left); return value(e.right);
     }

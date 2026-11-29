@@ -49,6 +49,7 @@ export function DamageList({ t, hits, enemy, unmodelled }: { t: Strings; hits: H
                   <tr key={h.id} title={h.multipliers.map(([s, v]) => `${(v * 100).toFixed(1)} % ${s}`).join(" + ")}>
                     <td>
                       <Dot element={h.element === "physical" ? null : h.element} /> {hitLabel(h.id, m, t, list.indexOf(h)) || tr(t, `move_${m}`)}
+                      {h.multi > 1 && <span className="flag">×{h.multi}</span>}
                       {h.partial && <span className="flag" title={t.dmg_partial}>min</span>}
                       {h.unverifiedMechanic && <span className="flag warn" title={t.dmg_unverified}>?</span>}
                     </td>

@@ -45,6 +45,7 @@ fn rotation_damage_is_the_weighted_sum_of_hits() {
             },
         ],
         source: None,
+        not_counted: vec![],
     };
     let out = evaluate(&r, &rot);
     let press = r.members[0]
@@ -73,5 +74,17 @@ fn shipped_rotations_are_sourced() {
                 && src.date.is_some()
         );
         assert!(s.rotation.duration > 0.0);
+        assert!(!src.notation.is_empty(), "published notation is kept");
+        // Every step points to an existing hit of a team member.
+        for st in &s.rotation.steps {
+            assert!(s.team.contains(&st.character), "{}", st.character);
+            let kit = miga_engine::damage::kits().get(&st.character).unwrap();
+            assert!(
+                kit.hits.iter().any(|h| h.id == st.hit),
+                "{} {}",
+                st.character,
+                st.hit
+            );
+        }
     }
 }

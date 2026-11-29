@@ -2,6 +2,7 @@
 export type Lang = "fr" | "en";
 
 const fr = {
+  "ro_partial": "DPS partiel : ces dégâts existent mais ne sont pas comptés, faute de source pour leur nombre de coups :",
   "ro_none": "Aucune rotation sourcée pour cette équipe dans M.I.G.A. pour l’instant. Le DPS n’est calculé qu’à partir d’une rotation réelle : saisis la tienne (ce que tu fais en jeu, mesuré sur un cycle) ou reprends celle d’un guide ou d’une vidéo dont tu as le lien.",
   "ro_create": "Saisir ma rotation",
   "ro_howto": "Indique la durée réelle d’un cycle (en secondes) et, pour chaque personnage, quels coups il porte et combien de fois. Rien n’est rempli à ta place.",
@@ -307,6 +308,7 @@ const fr = {
 };
 
 const en: typeof fr = {
+  "ro_partial": "Partial DPS: this damage exists but is not counted, because the source does not give its number of hits:",
   "ro_none": "No sourced rotation for this team in M.I.G.A. yet. DPS is only computed from a real rotation: enter your own (what you do in game, measured over one cycle) or one from a guide or video you have the link to.",
   "ro_create": "Enter my rotation",
   "ro_howto": "Give the real duration of one cycle (seconds) and, for each character, which hits they land and how many times. Nothing is filled in for you.",

@@ -32,6 +32,9 @@ pub struct SourceRef {
     pub title: String,
     pub url: Option<String>,
     pub date: Option<String>,
+    /// The published notation, copied as written (e.g. "Furina ED Q > …").
+    #[serde(default)]
+    pub notation: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -43,6 +46,11 @@ pub struct Rotation {
     pub steps: Vec<Step>,
     #[serde(default)]
     pub source: Option<SourceRef>,
+    /// Damage that the rotation produces but that cannot be counted yet (for
+    /// example off-field summons whose number of hits the source does not give).
+    /// A non-empty list makes the DPS a partial figure.
+    #[serde(default)]
+    pub not_counted: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -103,7 +111,9 @@ pub fn evaluate(team: &TeamResult, r: &Rotation) -> RotationResult {
             .find(|m| m.key == s.character)
             .and_then(|m| m.hits.iter().find(|h| h.id == s.hit));
         match hit {
-            Some(h) => *per.entry(s.character.clone()).or_default() += h.average * s.count,
+            Some(h) => {
+                *per.entry(s.character.clone()).or_default() += h.average * h.multi as f64 * s.count
+            }
             None => missing.push(s.clone()),
         }
     }

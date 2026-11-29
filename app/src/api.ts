@@ -62,7 +62,7 @@ export interface BuildQuality { critValue: number; artifactCount: number; maxLev
 export interface HitDamage {
   id: string; move: "normal" | "charged" | "plunging" | "skill" | "burst"; element: string;
   multipliers: [string, number][]; nonCrit: number; crit: number; average: number;
-  conditional: boolean; partial: boolean; unverifiedMechanic: boolean;
+  conditional: boolean; partial: boolean; unverifiedMechanic: boolean; multi: number;
 }
 export interface Enemy { level: number; res: number; defReduction: number; defIgnore: number }
 export interface ImportView {
@@ -108,7 +108,8 @@ export interface TeamView {
 export interface Step { character: string; hit: string; count: number }
 export interface Rotation {
   kind: "sourced" | "custom"; duration: number; steps: Step[];
-  source?: { title: string; url: string | null; date: string | null } | null;
+  source?: { title: string; url: string | null; date: string | null; notation?: string[] } | null;
+  notCounted?: string[];
 }
 export interface RotationView { rotation: Rotation | null; result: { total: number; dps: number; perCharacter: Record<string, number>; missing: Step[] } | null }
 export interface DpsRow {

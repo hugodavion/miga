@@ -1,4 +1,41 @@
 {
-  "note": "Community rotations. Each entry MUST have rotation.kind = \"sourced\" and rotation.source with title, url and date; checked by tests. Empty until rotations are transcribed from published sources.",
-  "rotations": []
+  "note": "Community rotations transcribed from published guides. Each entry keeps the published notation as written, the link and the page version. Steps count the player's inputs only; damage the notation does not quantify (off-field summons, special attacks not modelled) is listed in notCounted, which makes the DPS partial. Checked by tests.",
+  "rotations": [
+    {
+      "team": ["Skirk", "Furina", "Escoffier", "Vodyanitsa"],
+      "rotation": {
+        "kind": "sourced",
+        "duration": 21,
+        "source": {
+          "title": "KQM, Skirk Quick Guide : « Skirk — Furina — Escoffier — Vodyanitsa », rotation d'exemple (ping < 250 ms) et combo de base ; durée : rotations de 21 s recommandées pour les équipes avec un porteur de Histoire des chasseurs de dragon (Vodyanitsa)",
+          "url": "https://keqingmains.com/q/skirk-quickguide/",
+          "date": "page « Updated for Version 7.1 »",
+          "notation": [
+            "Escoffier E N1 > Furina ED Q > Escoffier Q > Vodyanitsa E > Skirk tE [combo]",
+            "[combo] = tE N5Q N5D N5(C/CD) N5"
+          ]
+        },
+        "steps": [
+          { "character": "Escoffier", "hit": "skill", "count": 1 },
+          { "character": "Escoffier", "hit": "normal_0", "count": 1 },
+          { "character": "Furina", "hit": "skill_bubbleDmg", "count": 1 },
+          { "character": "Furina", "hit": "burst_skillDmg", "count": 1 },
+          { "character": "Escoffier", "hit": "burst", "count": 1 },
+          { "character": "Vodyanitsa", "hit": "skill", "count": 1 },
+          { "character": "Skirk", "hit": "skill_0", "count": 4 },
+          { "character": "Skirk", "hit": "skill_1", "count": 4 },
+          { "character": "Skirk", "hit": "skill_2", "count": 4 },
+          { "character": "Skirk", "hit": "skill_3", "count": 4 },
+          { "character": "Skirk", "hit": "skill_4", "count": 4 },
+          { "character": "Skirk", "hit": "skill_chargedDmg", "count": 1 }
+        ],
+        "notCounted": [
+          "Skirk : Q pendant l'état de compétence (formule spéciale pas encore modélisée)",
+          "Furina : coups des membres du salon pendant 21 s (nombre de coups non donné par la source)",
+          "Escoffier : coups hors terrain de sa compétence (nombre non donné par la source)",
+          "Vodyanitsa : dégâts hors terrain après sa compétence (nombre non donné par la source)"
+        ]
+      }
+    }
+  ]
 }

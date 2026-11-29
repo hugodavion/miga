@@ -37,6 +37,11 @@ Règle : **rien n'est affiché sans source.** Chaque donnée vient du jeu (via d
 | Réaction d'un membre | aucune | Choisie par le joueur |
 
 ## Rotations
+| Rotation | Source |
+|---|---|
+| Skirk / Furina / Escoffier / Vodyanitsa, 21 s | keqingmains.com/q/skirk-quickguide/ (page « Updated for Version 7.1 ») ; DPS partiel, liste de ce qui n'est pas compté affichée |
+| Nombre de frappes (×2, ×3) | Annotations des tables de Genshin Optimizer |
+
 **Le logiciel ne génère aucune rotation.** Une rotation est soit sourcée (titre, lien, date obligatoires, vérifiés par un test : `gamedata/rotations.json`), soit saisie par le joueur. Sans rotation, il n'y a pas de DPS : seulement les dégâts par coup.
 
 ## Métriques communautaires

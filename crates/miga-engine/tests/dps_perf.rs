@@ -37,6 +37,7 @@ fn weapon_table_speed_if_private_present() {
             count: 1.0,
         }],
         source: None,
+        not_counted: vec![],
     };
     let t0 = std::time::Instant::now();
     let mut n = 0;

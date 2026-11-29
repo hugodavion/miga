@@ -39,6 +39,13 @@ pub struct KitHit {
     /// Lunar/Stellar-based hit: mechanic not verified.
     #[serde(default)]
     pub unverified_mechanic: bool,
+    /// Number of damage instances one use of this attack lands (e.g. "×2").
+    #[serde(default = "one")]
+    pub multi: u32,
+}
+
+fn one() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -104,6 +111,8 @@ pub struct HitDamage {
     /// Some upstream multiplier is not modelled: the number is a lower bound.
     pub partial: bool,
     pub unverified_mechanic: bool,
+    /// Instances per use (damage figures above are per instance).
+    pub multi: u32,
 }
 
 /// Talent levels after constellation boosts (+3 at C3/C5 on the listed talent).
@@ -275,6 +284,7 @@ pub fn character_hits_in(
                 conditional: h.conditional,
                 partial: h.extra_multiplier,
                 unverified_mechanic: h.unverified_mechanic,
+                multi: h.multi,
             })
         })
         .collect()

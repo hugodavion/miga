@@ -86,7 +86,7 @@ function extract(file) {
       const table = resolveDm(dm, a[3], sf, env);
       const move = moveOf(a[4]);
       if (!stat || !move || !table || table.talent === undefined) { unresolved.push({ name, reason: "unresolved table/stat/move" }); return; }
-      hits.push({ id: name, parts: [{ stat, talent: table.talent, index: table.index }], move, ...optionsOf(a[5], sf) });
+      hits.push({ id: name, parts: [{ stat, talent: table.talent, index: table.index }], move, ...(table.multi ? { multi: table.multi } : {}), ...optionsOf(a[5], sf) });
     } else {
       const stats = ts.isArrayLiteralExpression(a[2]) ? a[2].elements.map(statOf) : [];
       const tables = ts.isArrayLiteralExpression(a[3]) ? a[3].elements.map((x) => resolveDm(dm, x, sf, env)) : [];
@@ -121,7 +121,7 @@ function extract(file) {
       extra++;
     }
     if (!stat || !table || table.talent === undefined) return fail("custom formula");
-    hits.push({ id: name, parts: [{ stat, talent: table.talent, index: table.index }], move, ele, conditional: false, extraMultiplier: extra > 0 });
+    hits.push({ id: name, parts: [{ stat, talent: table.talent, index: table.index }], move, ele, conditional: false, extraMultiplier: extra > 0, ...(table.multi ? { multi: table.multi } : {}) });
   };
 
   // Walks calls, expanding .map/.flatMap over dm arrays and Object.entries(dm.x).
