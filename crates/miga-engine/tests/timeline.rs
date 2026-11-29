@@ -96,6 +96,7 @@ fn window_covers_only_its_hits() {
             end: 600.0,
             value: 300.0,
             assumed: false,
+            active_only: false,
         }],
         ..Default::default()
     };
