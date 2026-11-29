@@ -45,6 +45,14 @@ Règle : **rien n'est affiché sans source.** Chaque donnée vient du jeu (via d
 | Délai de changement : 1 image | Réglage par défaut de gcsim, affiché comme hypothèse |
 | Correspondance coups mesurés ↔ coups du kit | `gamedata/actions.json` par `tools/build-actions.mjs` : automatique seulement si le nombre d'instances est identique ; sinon listé (`unmapped`) ou complété dans `gamedata/manual/actions.json`, qui ne contient aucun nombre, seulement des renvois aux tables mesurées |
 
+## Jauge élémentaire et ICD
+| Donnée | Source |
+|---|---|
+| Taxe d'aura 0,8 ; décroissance D = 875/(4×25U) + 25/8 s par unité, fixée par la 1re application (Pyro mis à jour depuis 3.0) ; modificateurs : Surcharge/Supraconduction 1×, Vaporisation/Fonte fortes 2×, faibles 0,5×, Dispersion/Cristallisation 0,5×, Électrocution 0,4U des deux jauges par seconde ; un déclencheur ne laisse pas d'aura | KQM, « Elemental Gauge Theory » (library.keqingmains.com), citations dans `crates/miga-engine/src/gauge.rs` et tests |
+| Réapplication du même élément : la jauge prend la nouvelle valeur taxée (exemples KQM) ; si elle est plus faible, la page ne dit rien → la plus grande est gardée | KQM (exemples) + choix documenté dans DECISIONS.md |
+| ICD standard : 3 coups ou 2,5 s, le minuteur remet le compte à zéro, pas l'inverse ; propre à chaque personnage et chaque ennemi | KQM, « Internal Cooldown » |
+| Tables des groupes d'ICD (minuteur, séquence d'application, séquence de dégâts) et, par attaque, élément, unités et étiquette/groupe d'ICD | `gamedata/icd.json` : gcsim (données générées du jeu et valeurs littérales, commit 41bfe49), par `tools/extract-icd.mjs` |
+
 ## Rotations
 | Rotation | Source |
 |---|---|

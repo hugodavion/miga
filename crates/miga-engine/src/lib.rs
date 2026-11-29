@@ -5,6 +5,7 @@
 pub mod combat;
 pub mod compile;
 pub mod damage;
+pub mod gauge;
 pub mod reactions;
 pub mod rotation;
 pub mod state;
