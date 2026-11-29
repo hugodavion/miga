@@ -154,6 +154,68 @@
         "fr": "Yelan A4 : pendant la 1re seconde, le bonus de 1 % n'est pas compté (formule de Genshin Optimizer à partir d'un cumul) ; ensuite exact",
         "en": "Yelan A4: the 1% bonus of the first second is not counted (Genshin Optimizer formula starts at one stack); exact afterwards"
       }
+    },
+    "HuTao:GuideToAfterlifeVoyage": {
+      "owner": "HuTao",
+      "cond": "GuideToAfterlifeVoyage",
+      "by": "HuTao",
+      "talent": "skill",
+      "on": "cast",
+      "what": "skill",
+      "durationDm": "skill.duration",
+      "endsOnSwap": true,
+      "evidenceEn": "Paramita Papilio ends when its duration is over, or Hu Tao has left the battlefield or fallen."
+    },
+    "HuTao:FlutterBy": {
+      "owner": "HuTao",
+      "cond": "FlutterBy",
+      "by": "HuTao",
+      "talent": "passive1",
+      "on": "endOf",
+      "startsAtEndOf": "HuTao:GuideToAfterlifeVoyage",
+      "durationDm": "passive1.duration",
+      "evidenceEn": "When a Paramita Papilio state activated by Guide to Afterlife ends, all allies in the party (excluding Hu Tao herself) will have their CRIT Rate increased by 12% for 8s."
+    },
+    "Ganyu:A4": {
+      "owner": "Ganyu",
+      "cond": "A4",
+      "by": "Ganyu",
+      "talent": "passive2",
+      "on": "cast",
+      "what": "burst",
+      "durationDm": "burst.duration",
+      "activeOnly": true,
+      "evidenceEn": "Celestial Shower grants a 20% Cryo DMG Bonus to active party members in the AoE."
+    },
+    "KamisatoAyaka:afterSkillA1": {
+      "owner": "KamisatoAyaka",
+      "cond": "afterSkillA1",
+      "by": "KamisatoAyaka",
+      "talent": "passive1",
+      "on": "cast",
+      "what": "skill",
+      "durationDm": "passive1.duration",
+      "evidenceEn": "After using Kamisato Art: Hyouka, Kamisato Ayaka's Normal and Charged Attacks deal 30% increased DMG for 6s."
+    },
+    "KamisatoAyaka:afterApplySprint": {
+      "owner": "KamisatoAyaka",
+      "cond": "afterApplySprint",
+      "by": "KamisatoAyaka",
+      "talent": "passive2",
+      "on": "cast",
+      "what": "dash",
+      "durationDm": "passive2.duration",
+      "evidenceEn": "When the Cryo application at the end of Kamisato Art: Senho hits an opponent, Kamisato Ayaka gains the following effects:"
+    },
+    "Navia:a1AfterSkill": {
+      "owner": "Navia",
+      "cond": "a1AfterSkill",
+      "by": "Navia",
+      "talent": "passive1",
+      "on": "cast",
+      "what": "skill",
+      "durationDm": "passive1.duration",
+      "evidenceEn": "For 4s after using Ceremonial Crystalshot, the DMG dealt by Navia's Normal Attacks, Charged Attacks, and Plunging Attacks will be converted into Geo DMG which cannot be overridden by other Elemental infusions, and the DMG dealt by Navia's Normal Attacks, Charged Attacks, and Plunging Attacks will be increased by 40%."
     }
   },
   "triggerBuffs": {

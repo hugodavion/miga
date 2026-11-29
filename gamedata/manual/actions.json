@@ -190,6 +190,46 @@
           "source": "gcsim yelan/burst.go: initial hit at burstHitmark; Exquisite Throws (triggered by the active character) not counted yet"
         }
       }
+    },
+    "HuTao": {
+      "tokens": {
+        "E": {
+          "framesTable": "skillFrames",
+          "hits": [],
+          "enterState": "paramitaPapilio",
+          "source": "game text: Guide to Afterlife consumes HP and knocks enemies back (no damage); gcsim hutao/skill.go enters Paramita Papilio"
+        },
+        "Q": {
+          "framesTable": "burstFrames",
+          "hitmark": "burstHitmark",
+          "kitHits": [
+            "burst"
+          ],
+          "source": "gcsim hutao/burst.go: hit at burstHitmark (HP above 50%; the low-HP variant is not chosen automatically)"
+        }
+      },
+      "states": {
+        "paramitaPapilio": {
+          "name": {
+            "fr": "Paramita Papilio",
+            "en": "Paramita Papilio"
+          },
+          "chain": null,
+          "tokens": {
+            "C": {
+              "framesTable": "ppChargeFrames",
+              "hitmark": "ppChargeHitmark",
+              "kitHits": [
+                "charged"
+              ],
+              "source": "gcsim hutao/charge.go: Charged Attack in Paramita Papilio (ppChargeFrames, ppChargeHitmark)"
+            }
+          },
+          "leaveOn": [
+            "swap"
+          ]
+        }
+      }
     }
   }
 }

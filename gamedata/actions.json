@@ -6012,6 +6012,33 @@
       "jump": 4
      },
      "hits": []
+    },
+    "E": {
+     "hits": [],
+     "enterState": "paramitaPapilio",
+     "source": "game text: Guide to Afterlife consumes HP and knocks enemies back (no damage); gcsim hutao/skill.go enters Paramita Papilio",
+     "cancels": {
+      "default": 52,
+      "attack": 29,
+      "burst": 28,
+      "dash": 37,
+      "jump": 37
+     }
+    },
+    "Q": {
+     "source": "gcsim hutao/burst.go: hit at burstHitmark (HP above 50%; the low-HP variant is not chosen automatically)",
+     "cancels": {
+      "default": 98,
+      "attack": 97,
+      "skill": 97,
+      "swap": 95
+     },
+     "hits": [
+      {
+       "frame": 66,
+       "hit": "burst"
+      }
+     ]
     }
    },
    "chains": {
@@ -6129,16 +6156,36 @@
      }
     ]
    },
-   "unmapped": [
-    {
-     "token": "E",
-     "reason": "1 kit hit(s), hitmark constants [], frame table yes"
-    },
-    {
-     "token": "Q",
-     "reason": "2 kit hit(s), hitmark constants [burstHitmark], frame table yes"
+   "unmapped": [],
+   "states": {
+    "paramitaPapilio": {
+     "name": {
+      "fr": "Paramita Papilio",
+      "en": "Paramita Papilio"
+     },
+     "leaveOn": [
+      "swap"
+     ],
+     "chain": [],
+     "tokens": {
+      "C": {
+       "source": "gcsim hutao/charge.go: Charged Attack in Paramita Papilio (ppChargeFrames, ppChargeHitmark)",
+       "cancels": {
+        "default": 42,
+        "burst": 33,
+        "dash": 3,
+        "jump": 3
+       },
+       "hits": [
+        {
+         "frame": 3,
+         "hit": "charged"
+        }
+       ]
+      }
+     }
     }
-   ]
+   }
   },
   "Iansan": {
    "measuredBy": [

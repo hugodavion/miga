@@ -390,6 +390,18 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
                         t,
                         state.get(&st.character).cloned(),
                     ));
+                } else if matches!(act, Act::Dash | Act::Charged) {
+                    let k = if matches!(act, Act::Dash) {
+                        "dash"
+                    } else {
+                        "charged"
+                    };
+                    casts.push((
+                        st.character.clone(),
+                        k,
+                        t,
+                        state.get(&st.character).cloned(),
+                    ));
                 } else if matches!(act, Act::Burst) {
                     casts.push((
                         st.character.clone(),
@@ -469,7 +481,7 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
             end: to,
         });
     }
-    let applied = apply_rules(team, &casts, &hits);
+    let applied = apply_rules(team, &casts, &hits, &active_spans);
     Ok(Compiled {
         timeline: Timeline {
             duration_frames: duration,
@@ -521,6 +533,12 @@ pub struct WindowRule {
     /// Stacks that grow while the window lasts: +1 every `every_s`, up to `max`.
     #[serde(default)]
     pub ramp: Option<Ramp>,
+    /// The window ends when `by` leaves the field (e.g. Paramita Papilio).
+    #[serde(default)]
+    pub ends_on_swap: bool,
+    /// The window starts when the windows of this rule ("Owner:cond") end.
+    #[serde(default)]
+    pub starts_at_end_of: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -578,7 +596,12 @@ struct Applied {
     unresolved: Vec<String>,
 }
 
-fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
+fn apply_rules(
+    team: &[String],
+    casts: &[Cast],
+    hits: &[TimedHit],
+    active: &[crate::timeline::ActiveSpan],
+) -> Applied {
     let f = window_rules();
     let mut out = Applied {
         declared: vec![],
@@ -587,7 +610,11 @@ fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
         assumptions: vec![],
         unresolved: vec![],
     };
-    for (key, r) in &f.rules {
+    // Rules that start when another window ends are applied after it.
+    let mut ordered: Vec<_> = f.rules.iter().collect();
+    ordered.sort_by_key(|(_, r)| r.starts_at_end_of.is_some());
+    let mut ends: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    for (key, r) in ordered {
         if !team.contains(&r.by) || !team.contains(&r.owner) {
             continue;
         }
@@ -601,6 +628,10 @@ fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
         let assumed = r.value.as_ref().and_then(|v| v.as_str()) == Some("assumption");
         let mut starts = Vec::new();
         match r.on.as_str() {
+            _ if r.starts_at_end_of.is_some() => {
+                let of = r.starts_at_end_of.as_deref().unwrap_or_default();
+                starts.extend(ends.get(of).cloned().unwrap_or_default());
+            }
             "cast" => {
                 let what = r.what.as_deref().unwrap_or("");
                 for (c, k, t, _) in casts {
@@ -627,7 +658,16 @@ fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
             }
         }
         for start in starts {
-            let (from, to) = (start + delay * 60.0, start + (delay + dur) * 60.0);
+            let (from, mut to) = (start + delay * 60.0, start + (delay + dur) * 60.0);
+            // A state that ends when its owner leaves the field.
+            if r.ends_on_swap
+                && let Some(a) = active
+                    .iter()
+                    .find(|a| a.character == r.by && a.start <= from && from < a.end)
+            {
+                to = to.min(a.end);
+            }
+            ends.entry(key.clone()).or_default().push(to);
             let mut push = |s: f64, e: f64, v: f64| {
                 out.windows.push(Window {
                     owner: r.owner.clone(),

@@ -310,3 +310,47 @@ fn ramp_rule_grows_every_second() {
     );
     assert_eq!(w[14].end - w[0].start, 15.0 * 60.0);
 }
+
+/// Paramita Papilio ends when Hu Tao leaves the field, and her A1 starts at that
+/// moment (not 9 s after the cast); her Charged Attack uses the Paramita frames.
+#[test]
+fn state_ends_on_swap_and_chained_window() {
+    let t = team(&["HuTao", "Bennett"]);
+    let mut n = names();
+    n.insert("hutao".into(), "HuTao".into());
+    let p = parse("HuTao E C > Bennett E", &n).unwrap();
+    let c = compile(
+        &t,
+        &p,
+        Options {
+            duration: Some(1200.0),
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    let pp = c
+        .timeline
+        .windows
+        .iter()
+        .find(|w| w.cond == "GuideToAfterlifeVoyage")
+        .unwrap();
+    let swap = c.placed.iter().find(|p| p.token == "swap").unwrap().start;
+    assert!(pp.end < pp.start + 9.0 * 60.0, "clipped by the swap");
+    let a1 = c
+        .timeline
+        .windows
+        .iter()
+        .find(|w| w.cond == "FlutterBy")
+        .unwrap();
+    assert_eq!(a1.start, pp.end);
+    assert_eq!(a1.end - a1.start, 8.0 * 60.0);
+    assert!(pp.end <= swap + 1.0);
+    // Paramita charged attack: one instance at ppChargeHitmark after the C start.
+    let cstart = c.placed.iter().find(|p| p.token == "C").unwrap().start;
+    assert!(
+        c.timeline
+            .hits
+            .iter()
+            .any(|h| h.character == "HuTao" && h.hit == "charged" && h.frame == cstart + 3.0)
+    );
+}

@@ -132,9 +132,13 @@ for (const [key, f] of Object.entries(frames.characters)) {
       c.unmapped = c.unmapped.filter((u) => u.token !== tok);
     }
     for (const [sname, st] of Object.entries(man.states ?? {})) {
-      const ch = f.chains[st.chain.chain];
-      const mapped = ch && mapChain(ch, st.chain.kitHits.map(kitHit));
-      if (!mapped) throw new Error(`${key} state ${sname}: chain ${st.chain.chain} does not match`);
+      // A state may keep the normal chain (no `chain`).
+      let mapped = [];
+      if (st.chain) {
+        const ch = f.chains[st.chain.chain];
+        mapped = ch && mapChain(ch, st.chain.kitHits.map(kitHit));
+        if (!mapped) throw new Error(`${key} state ${sname}: chain ${st.chain.chain} does not match`);
+      }
       c.states ??= {};
       c.states[sname] = {
         name: st.name,

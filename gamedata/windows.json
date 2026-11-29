@@ -257,6 +257,86 @@
    "derived": "manual",
    "durationS": 15,
    "durationSource": "Genshin Optimizer dm.burst.duration = skillParams.burst[2]"
+  },
+  "HuTao:GuideToAfterlifeVoyage": {
+   "owner": "HuTao",
+   "cond": "GuideToAfterlifeVoyage",
+   "by": "HuTao",
+   "talent": "skill",
+   "on": "cast",
+   "what": "skill",
+   "durationDm": "skill.duration",
+   "endsOnSwap": true,
+   "evidenceEn": "Paramita Papilio ends when its duration is over, or Hu Tao has left the battlefield or fallen.",
+   "derived": "manual",
+   "durationS": 9,
+   "durationSource": "Genshin Optimizer dm.skill.duration = skillParams.skill[4]"
+  },
+  "HuTao:FlutterBy": {
+   "owner": "HuTao",
+   "cond": "FlutterBy",
+   "by": "HuTao",
+   "talent": "passive1",
+   "on": "endOf",
+   "startsAtEndOf": "HuTao:GuideToAfterlifeVoyage",
+   "durationDm": "passive1.duration",
+   "evidenceEn": "When a Paramita Papilio state activated by Guide to Afterlife ends, all allies in the party (excluding Hu Tao herself) will have their CRIT Rate increased by 12% for 8s.",
+   "derived": "manual",
+   "durationS": 8,
+   "durationSource": "Genshin Optimizer dm.passive1.duration = skillParams.passive1[1]"
+  },
+  "Ganyu:A4": {
+   "owner": "Ganyu",
+   "cond": "A4",
+   "by": "Ganyu",
+   "talent": "passive2",
+   "on": "cast",
+   "what": "burst",
+   "durationDm": "burst.duration",
+   "activeOnly": true,
+   "evidenceEn": "Celestial Shower grants a 20% Cryo DMG Bonus to active party members in the AoE.",
+   "derived": "manual",
+   "durationS": 15,
+   "durationSource": "Genshin Optimizer dm.burst.duration = skillParams.burst[1]"
+  },
+  "KamisatoAyaka:afterSkillA1": {
+   "owner": "KamisatoAyaka",
+   "cond": "afterSkillA1",
+   "by": "KamisatoAyaka",
+   "talent": "passive1",
+   "on": "cast",
+   "what": "skill",
+   "durationDm": "passive1.duration",
+   "evidenceEn": "After using Kamisato Art: Hyouka, Kamisato Ayaka's Normal and Charged Attacks deal 30% increased DMG for 6s.",
+   "derived": "manual",
+   "durationS": 6,
+   "durationSource": "Genshin Optimizer dm.passive1.duration = skillParams.passive1[1]"
+  },
+  "KamisatoAyaka:afterApplySprint": {
+   "owner": "KamisatoAyaka",
+   "cond": "afterApplySprint",
+   "by": "KamisatoAyaka",
+   "talent": "passive2",
+   "on": "cast",
+   "what": "dash",
+   "durationDm": "passive2.duration",
+   "evidenceEn": "When the Cryo application at the end of Kamisato Art: Senho hits an opponent, Kamisato Ayaka gains the following effects:",
+   "derived": "manual",
+   "durationS": 10,
+   "durationSource": "Genshin Optimizer dm.passive2.duration = skillParams.passive2[2]"
+  },
+  "Navia:a1AfterSkill": {
+   "owner": "Navia",
+   "cond": "a1AfterSkill",
+   "by": "Navia",
+   "talent": "passive1",
+   "on": "cast",
+   "what": "skill",
+   "durationDm": "passive1.duration",
+   "evidenceEn": "For 4s after using Ceremonial Crystalshot, the DMG dealt by Navia's Normal Attacks, Charged Attacks, and Plunging Attacks will be converted into Geo DMG which cannot be overridden by other Elemental infusions, and the DMG dealt by Navia's Normal Attacks, Charged Attacks, and Plunging Attacks will be increased by 40%.",
+   "derived": "manual",
+   "durationS": 4,
+   "durationSource": "Genshin Optimizer dm.passive1.duration = skillParams.passive1[1]"
   }
  },
  "triggerBuffs": {
@@ -500,24 +580,12 @@
    "reason": "no recognised phrasing"
   },
   {
-   "key": "Ganyu:A4",
-   "reason": "no recognised phrasing"
-  },
-  {
    "key": "Ganyu:C1",
    "reason": "no recognised phrasing"
   },
   {
    "key": "Ganyu:A1",
    "reason": "no recognised phrasing"
-  },
-  {
-   "key": "HuTao:GuideToAfterlifeVoyage",
-   "reason": "talent not identified from the name"
-  },
-  {
-   "key": "HuTao:FlutterBy",
-   "reason": "talent not identified from the name"
   },
   {
    "key": "HuTao:SanguineRouge",
@@ -695,10 +763,6 @@
   {
    "key": "Mona:ProphecyOfSubmersion",
    "reason": "talent not identified from the name"
-  },
-  {
-   "key": "Navia:a1AfterSkill",
-   "reason": "no recognised phrasing"
   },
   {
    "key": "Nefer:c4ShadowDance",

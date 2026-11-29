@@ -99,6 +99,12 @@ _Dernière mise à jour : 2026-11-28_
 - Ajouté : règle de progression générique (cumuls qui montent pendant la fenêtre) ; Yelan A4 (1 cumul par seconde, 14 max, actif seulement), Q de Yelan.
 - Reste à faire dans ce lot : Kazuha (dépend de la réaction Dispersion), Mona (Présage), Xilonen, Citlali, Chevreuse, plumes de givre de Shenhe, déchaînement de Raiden (coups absents du kit), effets « instantané » (snapshot) des invocations.
 
+## Fait (suite 13, 2026-11-29) — lot 2 de règles
+- Nouveaux types de règles, génériques : fin d'état au changement de personnage (`endsOnSwap`), fenêtre qui démarre à la fin d'une autre (`startsAtEndOf`), déclencheurs ruée et attaque chargée.
+- Règles citées : Hu Tao (Paramita Papilio, A1 en chaîne), Ganyu A4 (actif seulement), Ayaka A1 et A4 (ruée), Navia A1. 25 règles au total.
+- Actions : Hu Tao E (état Paramita Papilio avec son attaque chargée), Q.
+- Non traités dans ce lot (systèmes non modélisés) : Explosion nocturne (Mavuika), cumuls par réactions (Neuvillette, Clorinde), miroirs d'Alhaitham, PV sous un seuil (Hu Tao A4), flèches de Ganyu (A1).
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
