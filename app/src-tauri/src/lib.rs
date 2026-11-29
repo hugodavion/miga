@@ -1,3 +1,4 @@
+mod dps;
 mod kb;
 
 use miga_account::extras::Extras;
@@ -165,6 +166,50 @@ fn forget_account(app: tauri::AppHandle) -> Result<(), String> {
         std::fs::remove_file(p).map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+/// Personal look: an image the player picks for the logo or the cursor. Kept only in
+/// the local app data folder, never shipped with the app.
+fn custom_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, String> {
+    if kind != "logo" && kind != "cursor" {
+        return Err("unknown kind".into());
+    }
+    Ok(account_path(app)?.with_file_name(format!("custom_{kind}.txt")))
+}
+
+#[tauri::command]
+fn save_custom(
+    app: tauri::AppHandle,
+    kind: String,
+    data_url: Option<String>,
+) -> Result<(), String> {
+    let p = custom_path(&app, &kind)?;
+    match data_url {
+        Some(d) => {
+            if !d.starts_with("data:image/") || d.len() > 3_000_000 {
+                return Err("image expected (under 2 MB)".into());
+            }
+            std::fs::write(p, d).map_err(|e| e.to_string())
+        }
+        None => {
+            if p.exists() {
+                std::fs::remove_file(p).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        }
+    }
+}
+
+#[tauri::command]
+fn load_custom(app: tauri::AppHandle) -> Result<BTreeMap<String, String>, String> {
+    let mut out = BTreeMap::new();
+    for kind in ["logo", "cursor"] {
+        let p = custom_path(&app, kind)?;
+        if let Ok(d) = std::fs::read_to_string(p) {
+            out.insert(kind.to_string(), d);
+        }
+    }
+    Ok(out)
 }
 
 #[derive(Serialize)]
@@ -405,13 +450,19 @@ fn compare(
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             import_good,
             compare,
             team_eval,
+            dps::team_rotation,
+            dps::save_rotation,
+            dps::compare_dps,
             save_account,
             load_account,
             forget_account,
+            save_custom,
+            load_custom,
             kb::list_characters,
             kb::character_detail,
             kb::list_weapons,

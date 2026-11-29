@@ -1,0 +1,270 @@
+{
+  "note": "Official in-game names (FR/EN) for terms used by the UI. A term without a verified French source stays in English. Every entry names its source.",
+  "terms": {
+    "vaporize": {
+      "fr": "Évaporation",
+      "en": "Vaporize",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "melt": {
+      "fr": "Fonte",
+      "en": "Melt",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "aggravate": {
+      "fr": "Suractivation",
+      "en": "Aggravate",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "spread": {
+      "fr": "Propagation",
+      "en": "Spread",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "quicken": {
+      "fr": "Stimulation",
+      "en": "Quicken",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "overloaded": {
+      "fr": "Surcharge",
+      "en": "Overloaded",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "superconduct": {
+      "fr": "Supraconduction",
+      "en": "Superconduct",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "electrocharged": {
+      "fr": "Électrocution",
+      "en": "Electro-Charged",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "swirl": {
+      "fr": "Dispersion",
+      "en": "Swirl",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "crystallize": {
+      "fr": "Cristallisation",
+      "en": "Crystallize",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "hyperbloom": {
+      "fr": "Exubérance",
+      "en": "Hyperbloom",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "burgeon": {
+      "fr": "Bourgeonnement",
+      "en": "Burgeon",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "stellarconduct": {
+      "fr": "Astroconduction",
+      "en": "Stellar-Conduct",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "stellarswirl": {
+      "fr": "Astrodispersion",
+      "en": "Stellar Swirl",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
+    },
+    "bloom": {
+      "fr": "Fleurissement",
+      "en": "Bloom",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Collei, Aino)"
+    },
+    "burning": {
+      "fr": "Brûlure",
+      "en": "Burning",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Collei, Durin)"
+    },
+    "lunarcharged": {
+      "fr": "Sélénocution",
+      "en": "Lunar-Charged",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Columbina, Aino)"
+    },
+    "lunarbloom": {
+      "fr": "Sélénofleurissement",
+      "en": "Lunar-Bloom",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Columbina, Collei)"
+    },
+    "lunarcrystallize": {
+      "fr": "Sélénocristallisation",
+      "en": "Lunar-Crystallize",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Columbina)"
+    },
+    "shattered": {
+      "fr": "Shattered",
+      "en": "Shattered",
+      "source": "no verified French source: English kept"
+    },
+    "spiralAbyss": {
+      "fr": "Profondeurs spiralées",
+      "en": "Spiral Abyss",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Chiori, Dahlia)"
+    },
+    "imaginariumTheater": {
+      "fr": "Imaginarium Theater",
+      "en": "Imaginarium Theater",
+      "source": "no verified French source: English kept"
+    },
+    "welkin": {
+      "fr": "Blessing of the Welkin Moon",
+      "en": "Blessing of the Welkin Moon",
+      "source": "no verified French source: English kept"
+    },
+    "originalResin": {
+      "fr": "Résine originelle",
+      "en": "Original Resin",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit) (material OriginalResin)"
+    },
+    "realmCurrency": {
+      "fr": "Pièces du royaume",
+      "en": "Realm Currency",
+      "source": "game text (Genshin Optimizer dm-localization, pinned commit) (material RealmCurrency)"
+    },
+    "expedition": {
+      "fr": "Expéditions",
+      "en": "Expeditions",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
+    },
+    "normalAttack": {
+      "fr": "Attaque normale",
+      "en": "Normal Attack",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
+    },
+    "chargedAttack": {
+      "fr": "Attaque chargée",
+      "en": "Charged Attack",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
+    },
+    "plungingAttack": {
+      "fr": "Attaque plongeante",
+      "en": "Plunging Attack",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
+    },
+    "elementalSkill": {
+      "fr": "Compétence élémentaire",
+      "en": "Elemental Skill",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
+    },
+    "elementalBurst": {
+      "fr": "Déchaînement élémentaire",
+      "en": "Elemental Burst",
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
+    }
+  },
+  "stats": {
+    "fr": {
+      "hp": "PV",
+      "hp_": "PV",
+      "atk": "ATQ",
+      "atk_": "ATQ",
+      "def": "DÉF",
+      "def_": "DÉF",
+      "eleMas": "Maîtrise élémentaire",
+      "enerRech_": "Recharge d'énergie",
+      "critRate_": "Taux CRIT",
+      "critDMG_": "DGT CRIT",
+      "heal_": "Bonus de soins",
+      "physical_dmg_": "Bonus de DGT physiques",
+      "anemo_dmg_": "Bonus de DGT Anémo",
+      "geo_dmg_": "Bonus de DGT Géo",
+      "electro_dmg_": "Bonus de DGT Électro",
+      "hydro_dmg_": "Bonus de DGT Hydro",
+      "pyro_dmg_": "Bonus de DGT Pyro",
+      "cryo_dmg_": "Bonus de DGT Cryo",
+      "dendro_dmg_": "Bonus de DGT Dendro"
+    },
+    "en": {
+      "hp": "HP",
+      "hp_": "HP",
+      "atk": "ATK",
+      "atk_": "ATK",
+      "def": "DEF",
+      "def_": "DEF",
+      "eleMas": "Elemental Mastery",
+      "enerRech_": "Energy Recharge",
+      "critRate_": "CRIT Rate",
+      "critDMG_": "CRIT DMG",
+      "heal_": "Healing Bonus",
+      "physical_dmg_": "Physical DMG Bonus",
+      "anemo_dmg_": "Anemo DMG Bonus",
+      "geo_dmg_": "Geo DMG Bonus",
+      "electro_dmg_": "Electro DMG Bonus",
+      "hydro_dmg_": "Hydro DMG Bonus",
+      "pyro_dmg_": "Pyro DMG Bonus",
+      "cryo_dmg_": "Cryo DMG Bonus",
+      "dendro_dmg_": "Dendro DMG Bonus"
+    },
+    "source": "game text (Genshin Optimizer dm-localization, pinned commit) (statKey)"
+  },
+  "hitLabels": {
+    "fr": {
+      "normal": {
+        "hit1": "DGT 1er coup",
+        "hit2": "DGT 2e coup",
+        "hit3": "DGT 3e coup",
+        "hit4": "DGT 4e coup",
+        "hit5": "DGT 5e coup",
+        "hit6": "DGT 6e coup"
+      },
+      "charged": {
+        "dmg": "DGT attaque chargée",
+        "spinning": "DGT enchaînement attaque chargée",
+        "final": "DGT coup final attaque chargée",
+        "stamina": "Coût d'endurance attaque chargée",
+        "aimed": "DGT tir visé",
+        "fullyAimed": "DGT tir visé (pleine charge)"
+      },
+      "plunging": {
+        "dmg": "DGT durant la chute",
+        "low": "DGT chute basse",
+        "high": "DGT chute élevée"
+      },
+      "press": {
+        "dmg": "DGT appui simple",
+        "cd": "TdR appui simple"
+      },
+      "hold": {
+        "dmg": "DGT appui long",
+        "cd": "TdR appui long"
+      }
+    },
+    "en": {
+      "normal": {
+        "hit1": "1-Hit DMG",
+        "hit2": "2-Hit DMG",
+        "hit3": "3-Hit DMG",
+        "hit4": "4-Hit DMG",
+        "hit5": "5-Hit DMG",
+        "hit6": "6-Hit DMG"
+      },
+      "charged": {
+        "dmg": "Charged Attack DMG",
+        "spinning": "Charged Attack Cyclic DMG",
+        "final": "Charged Attack Final DMG",
+        "stamina": "Charged Attack Stamina Cost",
+        "aimed": "Aimed Shot",
+        "fullyAimed": "Fully-Charged Aimed Shot"
+      },
+      "plunging": {
+        "dmg": "Plunge DMG",
+        "low": "Low Plunge DMG",
+        "high": "High Plunge DMG"
+      },
+      "press": {
+        "dmg": "Press DMG",
+        "cd": "Press CD"
+      },
+      "hold": {
+        "dmg": "Hold DMG",
+        "cd": "Hold CD"
+      }
+    },
+    "source": "game text (Genshin Optimizer dm-localization, pinned commit) (sheet)"
+  }
+}

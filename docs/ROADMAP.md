@@ -8,6 +8,9 @@ Import GOOD/Leyline et compte mémorisé · données de jeu FR/EN (personnages, 
 ## Prévu, dans l'ordre
 
 ### 1. Rotations et DPS réel
+- ✅ Moteur de rotation, DPS d'équipe et personnel, tableau % DPS d'équipe / % DPS personnel, saisie de rotation par le joueur.
+- À faire : **bibliothèque de rotations sourcées** (transcrites de guides et vidéos publiés, avec lien et date) et vidéos précises par équipe.
+- À faire : **suggestion automatique des meilleures équipes** du compte : possible honnêtement seulement pour les équipes qui ont une rotation sourcée (sinon, classement par dégâts par coup, signalé comme tel).
 - Format de rotation par équipe : suite d'actions, nombre de coups, durée, source (guide, date).
 - Premières rotations sourcées pour les équipes du compte de test, puis bibliothèque partagée.
 - DPS d'équipe et DPS personnel ; tableau « % Team DPS / % Personal DPS » (format du cahier des charges, avec la colonne des hypothèses).

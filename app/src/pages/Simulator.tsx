@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Assumptions, type CompareRow, type ImportView, type ReactionMode } from "../api";
+import { api, type Assumptions, type CompareRow, type DpsRow, type ImportView, type ReactionMode, type Rotation } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { hitLabel } from "../DamageList";
 import { Stars } from "../ui";
@@ -12,8 +12,8 @@ interface Props {
   view: ImportView | null;
   character: string | null;
   setCharacter: (k: string) => void;
-  teamContext: { team: string[]; reactions: Record<string, ReactionMode> } | null;
-  setTeamContext: (c: { team: string[]; reactions: Record<string, ReactionMode> } | null) => void;
+  teamContext: { team: string[]; reactions: Record<string, ReactionMode>; rotation?: Rotation | null } | null;
+  setTeamContext: (c: { team: string[]; reactions: Record<string, ReactionMode>; rotation?: Rotation | null } | null) => void;
   nav: Nav;
 }
 
@@ -28,13 +28,17 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
   const [minRarity, setMinRarity] = useState(4);
   const [rows, setRows] = useState<CompareRow[]>([]);
   const [busy, setBusy] = useState(false);
+  const [dpsRows, setDpsRows] = useState<DpsRow[] | null>(null);
 
   const chars = useMemo(
     () => (view?.audit.characters ?? []).filter((c) => c.known && view?.damage[c.key]?.length),
     [view],
   );
   const key = character && chars.some((c) => c.key === character) ? character : chars[0]?.key ?? null;
-  const hits = (key && view?.damage[key]?.filter((h) => !h.conditional && !h.unverifiedMechanic)) || [];
+  const hits = useMemo(
+    () => (key && view?.damage[key]?.filter((h) => !h.conditional && !h.unverifiedMechanic)) || [],
+    [key, view],
+  );
 
   const metricHits = useMemo(() => {
     if (metric === "best") return [];
@@ -47,8 +51,14 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
     if (!key) return;
     setBusy(true);
     const ctx = teamContext && teamContext.team.includes(key) ? teamContext : null;
+    if (ctx?.rotation) {
+      setDpsRows(null);
+      api.compareDps(key, kind, ctx.team, ctx.reactions, assume, ctx.rotation, lang).then(setDpsRows).finally(() => setBusy(false));
+      return;
+    }
+    setDpsRows(null);
     api.compare(key, kind, metricHits, assume, lang, ctx?.team ?? null, ctx?.reactions ?? {}).then(setRows).finally(() => setBusy(false));
-  }, [key, kind, metricHits, assume, lang, teamContext]);
+  }, [key, kind, JSON.stringify(metricHits), assume, lang, teamContext]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!view) return <div className="empty-state"><p>{t.sim_noAccount}</p></div>;
 
@@ -80,7 +90,7 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
           <select className="select" value={metric} onChange={(e) => setMetric(e.target.value)}>
             <option value="best">{t.sim_metric_best}</option>
             {hits.some((h) => h.move === "normal") && <option value="normal">{t.sim_metric_normal}</option>}
-            {hits.map((h) => <option key={h.id} value={h.id}>{tr(t, `move_${h.move}`)} : {hitLabel(h.id, h.move, t) || tr(t, `move_${h.move}`)}</option>)}
+            {hits.map((h) => <option key={h.id} value={h.id}>{tr(t, `move_${h.move}`)} : {hitLabel(h.id, h.move, t, hits.filter((x) => x.move === h.move).indexOf(h))}</option>)}
           </select>
         </label>
         <label className="field">
@@ -117,7 +127,28 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
       </section>
 
       <Suggest title={t.sg_title} items={suggestions} />
-      <section className="chart">
+      {dpsRows && (
+        <section className="chart">
+          <div className="chart-head"><h2>{t.sim_metric_rotation}</h2></div>
+          <p className="muted small">{fill(t.sim_rotationExplain, { name: view.names[key ?? ""] ?? key ?? "" })}</p>
+          <table className="dps-table">
+            <thead>
+              <tr><th>{kind === "weapons" ? t.colWeapon : t.lib_sets}</th><th className="num">{t.sim_teamDps}</th><th className="num">{t.sim_personalDps}</th><th>{t.sim_notes}</th></tr>
+            </thead>
+            <tbody>
+              {dpsRows.filter((r) => (kind === "sets" || r.rarity >= minRarity) && (!onlyOwned || r.owned || r.current)).map((r) => (
+                <tr key={r.key} className={r.current ? "current" : ""}>
+                  <td>{r.name}{r.refinement ? ` R${r.refinement}` : ""} {kind === "weapons" && <Stars n={r.rarity} />} {r.current ? <span className="tag">{t.sim_current}</span> : r.owned && <span className="tag owned">{t.sim_owned}</span>}</td>
+                  <td className="num big-cell">{pct(r.relTeam, lang)}</td>
+                  <td className="num">{pct(r.relPersonal, lang)}</td>
+                  <td className="muted small">{[r.conditional && assume.conditionsOn ? t.sim_assumesCond : "", r.unmodelled.length ? t.sim_unmodelled : ""].filter(Boolean).join(" · ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {!dpsRows && <section className="chart">
         <div className="chart-head">
           <h2>{ref ? fill(t.sim_reference, { name: `${ref.name}${ref.refinement ? ` R${ref.refinement}` : ""}` }) : t.sim_noRef}</h2>
           {busy && <span className="muted small">…</span>}
@@ -146,7 +177,7 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
             </div>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

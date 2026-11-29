@@ -1,0 +1,121 @@
+//! Layer 6: rotations → damage per second (team and personal).
+//!
+//! A rotation is a list of (character, hit, count) over a duration. Only two kinds
+//! exist: sourced (a named community source with a link and a date, from
+//! `gamedata/rotations.json`) and the player's own. The engine never generates a
+//! rotation: without one of these, a team has per-hit damage but no DPS.
+
+use crate::team::TeamResult;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Step {
+    pub character: String,
+    pub hit: String,
+    pub count: f64,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum RotationKind {
+    /// From a named community source (guide, video, config).
+    Sourced,
+    /// Entered by the player.
+    Custom,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SourceRef {
+    pub title: String,
+    pub url: Option<String>,
+    pub date: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Rotation {
+    pub kind: RotationKind,
+    /// Seconds.
+    pub duration: f64,
+    pub steps: Vec<Step>,
+    #[serde(default)]
+    pub source: Option<SourceRef>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RotationResult {
+    pub total: f64,
+    pub dps: f64,
+    /// Damage per character over the rotation.
+    pub per_character: BTreeMap<String, f64>,
+    /// Steps whose hit does not exist for that character (ignored).
+    pub missing: Vec<Step>,
+}
+
+/// Sourced community rotations shipped with the app (`gamedata/rotations.json`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SourcedRotation {
+    /// Team members (any order).
+    pub team: Vec<String>,
+    pub rotation: Rotation,
+}
+
+pub fn sourced_rotations() -> &'static [SourcedRotation] {
+    #[derive(Deserialize)]
+    struct F {
+        rotations: Vec<SourcedRotation>,
+    }
+    static R: std::sync::OnceLock<F> = std::sync::OnceLock::new();
+    &R.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../gamedata/rotations.json"))
+            .expect("rotations.json is valid")
+    })
+    .rotations
+}
+
+/// The sourced rotation for exactly this team, if one exists.
+pub fn sourced_for(team: &[String]) -> Option<&'static Rotation> {
+    let mut want = team.to_vec();
+    want.sort();
+    sourced_rotations()
+        .iter()
+        .find(|s| {
+            let mut t = s.team.clone();
+            t.sort();
+            t == want
+        })
+        .map(|s| &s.rotation)
+}
+
+/// Damage of a rotation for a team result (average damage per hit).
+pub fn evaluate(team: &TeamResult, r: &Rotation) -> RotationResult {
+    let mut per: BTreeMap<String, f64> =
+        team.members.iter().map(|m| (m.key.clone(), 0.0)).collect();
+    let mut missing = Vec::new();
+    for s in &r.steps {
+        let hit = team
+            .members
+            .iter()
+            .find(|m| m.key == s.character)
+            .and_then(|m| m.hits.iter().find(|h| h.id == s.hit));
+        match hit {
+            Some(h) => *per.entry(s.character.clone()).or_default() += h.average * s.count,
+            None => missing.push(s.clone()),
+        }
+    }
+    let total: f64 = per.values().sum();
+    RotationResult {
+        total,
+        dps: if r.duration > 0.0 {
+            total / r.duration
+        } else {
+            0.0
+        },
+        per_character: per,
+        missing,
+    }
+}

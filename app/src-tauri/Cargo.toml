@@ -20,3 +20,4 @@ miga-account = { path = "../../crates/miga-account" }
 miga-audit = { path = "../../crates/miga-audit" }
 miga-gamedata = { path = "../../crates/miga-gamedata" }
 miga-engine = { path = "../../crates/miga-engine" }
+tauri-plugin-opener = "2"

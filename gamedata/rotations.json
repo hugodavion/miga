@@ -1,0 +1,4 @@
+{
+  "note": "Community rotations. Each entry MUST have rotation.kind = \"sourced\" and rotation.source with title, url and date; checked by tests. Empty until rotations are transcribed from published sources.",
+  "rotations": []
+}

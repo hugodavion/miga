@@ -605,3 +605,44 @@ pub fn resonance_name(key: &str, french: bool) -> Option<String> {
         .get(key)
         .map(|n| if french { n.fr.clone() } else { n.en.clone() })
 }
+
+/// Full team re-evaluation with one member's weapon or set swapped.
+pub fn evaluate_with_swap(
+    gd: &GameData,
+    members: &[Member],
+    subject: usize,
+    swap: Swap,
+    enemy: Enemy,
+    a: Assumptions,
+) -> TeamResult {
+    let swapped_arts: Vec<Artifact>;
+    let mut ms: Vec<Member> = members
+        .iter()
+        .map(|m| Member {
+            ch: m.ch,
+            weapon: m.weapon,
+            artifacts: m.artifacts.clone(),
+            reaction: m.reaction,
+        })
+        .collect();
+    match swap {
+        Swap::Weapon(w) => ms[subject].weapon = Some(w),
+        Swap::Set(key) => {
+            swapped_arts = members[subject]
+                .artifacts
+                .iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    let mut y = (*x).clone();
+                    if i < 4 {
+                        y.set_key = key.to_string();
+                    }
+                    y
+                })
+                .collect();
+            ms[subject].artifacts = swapped_arts.iter().collect();
+            return evaluate(gd, &ms, enemy, a);
+        }
+    }
+    evaluate(gd, &ms, enemy, a)
+}

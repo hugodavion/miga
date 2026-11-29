@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type { Lang } from "./i18n";
 
 export type Element = "anemo" | "geo" | "electro" | "dendro" | "hydro" | "pyro" | "cryo";
@@ -104,7 +105,26 @@ export interface TeamView {
   assumptions: Assumptions; enemy: Enemy; solo: Record<string, Stats>; names: Record<string, string>;
 }
 
+export interface Step { character: string; hit: string; count: number }
+export interface Rotation {
+  kind: "sourced" | "custom"; duration: number; steps: Step[];
+  source?: { title: string; url: string | null; date: string | null } | null;
+}
+export interface RotationView { rotation: Rotation | null; result: { total: number; dps: number; perCharacter: Record<string, number>; missing: Step[] } | null }
+export interface DpsRow {
+  key: string; name: string; rarity: number; refinement: number | null; owned: boolean; current: boolean;
+  teamDps: number; personalDps: number; relTeam: number; relPersonal: number; unmodelled: string[]; conditional: boolean;
+}
+
 export const api = {
+  openUrl: (url: string) => openUrl(url),
+  teamRotation: (team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation | null) =>
+    invoke<RotationView>("team_rotation", { team, reactions, assumptions, rotation }),
+  saveRotation: (team: string[], rotation: Rotation | null) => invoke<void>("save_rotation", { team, rotation }),
+  compareDps: (character: string, kind: "weapons" | "sets", team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation, lang: Lang) =>
+    invoke<DpsRow[]>("compare_dps", { character, kind, team, reactions, assumptions, rotation, lang }),
+  saveCustom: (kind: "logo" | "cursor", dataUrl: string | null) => invoke<void>("save_custom", { kind, dataUrl }),
+  loadCustom: () => invoke<Record<string, string>>("load_custom"),
   teamEval: (team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, lang: Lang) =>
     invoke<TeamView>("team_eval", { team, reactions, assumptions, lang }),
   compare: (character: string, kind: "weapons" | "sets", hits: string[], assumptions: Assumptions, lang: Lang,

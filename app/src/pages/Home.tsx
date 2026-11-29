@@ -6,7 +6,9 @@ import { Logo } from "../Logo";
 import { Suggest, type Suggestion } from "../Suggest";
 
 
-// Resin rules used for the live estimate. [VÉRIFIÉ: écran de résine en jeu]
+// Resin rules used for the live estimate: cap 200 since version 4.7 (HoYoverse
+// announcement of 2024-05-22, reported by escapistmagazine.com and destructoid.com),
+// 1 point every 8 minutes (unchanged). See docs/SOURCES.md.
 const RESIN_CAP = 200;
 const RESIN_REGEN_SECONDS = 8 * 60;
 

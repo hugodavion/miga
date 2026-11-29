@@ -5,6 +5,7 @@ import { hitLabel } from "../DamageList";
 import { Dot } from "../ui";
 import type { Nav } from "../App";
 import { Suggest, type Suggestion } from "../Suggest";
+import { RotationPanel } from "../RotationPanel";
 
 interface Props {
   t: Strings;
@@ -78,6 +79,10 @@ export function Teams({ t, lang, view, preset, nav }: Props) {
             </span>
           </div>
 
+          <RotationPanel t={t} team={team} reactions={reactions} assume={assume} name={name}
+            hitsOf={Object.fromEntries(res.members.map((m) => [m.key, m.hits.filter((h) => !h.unverifiedMechanic)]))}
+            onDpsTable={(k, rotation) => nav.compare(k, { team, reactions, rotation })} />
+
           <div className="team-grid">
             {res.members.map((m) => {
               const ele = elementOf.get(m.key) ?? null;
@@ -131,7 +136,7 @@ export function Teams({ t, lang, view, preset, nav }: Props) {
                     <tbody>
                       {top.map((h) => (
                         <tr key={h.id}>
-                          <td>{tr(t, `move_${h.move}`)} · {hitLabel(h.id, h.move, t)}</td>
+                          <td>{tr(t, `move_${h.move}`)} {hitLabel(h.id, h.move, t, m.hits.filter((x) => x.move === h.move).indexOf(h))}</td>
                           <td className="num">{Math.round(h.average).toLocaleString()}</td>
                         </tr>
                       ))}
@@ -173,11 +178,9 @@ function teamSuggestions(
   } else if (pyro && els.includes("cryo") && !reactions[pyro]) {
     out.push({ label: fill(t.sg_melt, { name: name(pyro) }), hot: true, onClick: () => setReactions({ ...reactions, [pyro]: "melt" }) });
   }
-  // Carry = the member whose strongest skill/burst hit is the highest.
-  const best = (m: TeamView["members"][number]) =>
-    Math.max(0, ...m.hits.filter((h) => !h.conditional && (h.move === "skill" || h.move === "burst")).map((h) => h.average));
-  const carry = [...res.members].sort((a, b) => best(b) - best(a))[0];
-  if (carry) out.push({ label: fill(t.sg_optimize, { name: name(carry.key) }), onClick: () => nav.compare(carry.key, { team, reactions }) });
+  // Main DPS = first member of the team (in-game slot 1), as in the rotation panel.
+  const carry = team[0];
+  if (carry) out.push({ label: fill(t.sg_optimize, { name: name(carry) }), onClick: () => nav.compare(carry, { team, reactions }) });
   res.members.slice(0, 2).forEach((m) => out.push({ label: fill(t.sg_sheet, { name: name(m.key) }), onClick: () => nav.openCharacter(m.key) }));
   return out;
 }

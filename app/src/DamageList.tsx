@@ -1,27 +1,24 @@
 import { useState } from "react";
 import type { Enemy, HitDamage } from "./api";
-import { fill, tr, type Strings } from "./i18n";
+import { fill, hitLabels, tr, type Strings } from "./i18n";
 import { Dot } from "./ui";
 
 const MOVES = ["normal", "charged", "plunging", "skill", "burst"] as const;
 
-// Common words of upstream hit ids, translated for the French UI.
-const FR_WORDS: Record<string, string> = {
-  skill: "compétence", burst: "déchaînement", charged: "chargée", plunging: "plongeante", plunge: "plongeante",
-  low: "basse", high: "haute", press: "appui", hold: "maintenu", tap: "appui", explosion: "explosion",
-  final: "final", spirit: "esprit", sword: "épée", aimed: "visée", full: "pleine", charge: "charge",
-  shield: "bouclier", heal: "soin", dot: "continu", summon: "invocation", stack: "cumul", cyclic: "cyclique",
-  sprint: "sprint", radiance: "rayonnement", normal: "attaque", hit: "coup", wave: "vague", blade: "lame",
-};
-
-/** Readable label from an upstream hit id: `normal_2` → "hit 3", `skill_holdDmg` → "hold". */
-export function hitLabel(id: string, move: string, t: Strings): string {
-  let rest = id.replace(new RegExp(`^${move}_?`), "").replace(/Dmg$/, "").replace(/_?dmg$/i, "");
-  const n = /^(\d+)$/.exec(rest);
-  if (n) return fill(t.hit_n, { n: Number(n[1]) + 1 });
-  rest = rest.replace(/_(\d+)/g, (_, d) => ` ${Number(d) + 1}`).replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
-  rest = rest.trim();
-  return t.dmg_title.startsWith("Dégâts") ? rest.split(" ").map((w) => FR_WORDS[w] ?? w).join(" ") : rest;
+/** Official label of a hit when the game has one ("DGT 1er coup", "DGT appui long"…),
+ *  otherwise the official attack type with a number. No free translation. */
+export function hitLabel(id: string, _move: string, t: Strings, ordinal?: number): string {
+  const L = hitLabels[t.dmg_title.startsWith("Dégâts") ? "fr" : "en"] as Record<string, Record<string, string>>;
+  const normal = /^normal_(d+)$/.exec(id);
+  if (normal && L.normal[`hit${Number(normal[1]) + 1}`]) return L.normal[`hit${Number(normal[1]) + 1}`];
+  if (/^charged(_1)?$/.test(id)) return L.charged.dmg;
+  if (/aimed.*full|fullyAimed/i.test(id)) return L.charged.fullyAimed;
+  if (/^charged_aimed$|^aimed$/i.test(id)) return L.charged.aimed;
+  const plunge = /^plunging_(dmg|low|high)$/.exec(id);
+  if (plunge) return L.plunging[plunge[1]];
+  if (/^skill_press/.test(id)) return L.press.dmg;
+  if (/^skill_hold/.test(id)) return L.hold.dmg;
+  return ordinal !== undefined ? `#${ordinal + 1}` : "";
 }
 
 export function DamageList({ t, hits, enemy, unmodelled }: { t: Strings; hits: HitDamage[]; enemy: Enemy; unmodelled: string[] }) {
@@ -51,7 +48,7 @@ export function DamageList({ t, hits, enemy, unmodelled }: { t: Strings; hits: H
                 {list.map((h) => (
                   <tr key={h.id} title={h.multipliers.map(([s, v]) => `${(v * 100).toFixed(1)} % ${s}`).join(" + ")}>
                     <td>
-                      <Dot element={h.element === "physical" ? null : h.element} /> {hitLabel(h.id, m, t) || tr(t, `move_${m}`)}
+                      <Dot element={h.element === "physical" ? null : h.element} /> {hitLabel(h.id, m, t, list.indexOf(h)) || tr(t, `move_${m}`)}
                       {h.partial && <span className="flag" title={t.dmg_partial}>min</span>}
                       {h.unverifiedMechanic && <span className="flag warn" title={t.dmg_unverified}>?</span>}
                     </td>

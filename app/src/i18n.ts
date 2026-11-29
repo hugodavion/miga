@@ -2,6 +2,36 @@
 export type Lang = "fr" | "en";
 
 const fr = {
+  "ro_none": "Aucune rotation sourcée pour cette équipe dans M.I.G.A. pour l’instant. Le DPS n’est calculé qu’à partir d’une rotation réelle : saisis la tienne (ce que tu fais en jeu, mesuré sur un cycle) ou reprends celle d’un guide ou d’une vidéo dont tu as le lien.",
+  "ro_create": "Saisir ma rotation",
+  "ro_howto": "Indique la durée réelle d’un cycle (en secondes) et, pour chaque personnage, quels coups il porte et combien de fois. Rien n’est rempli à ta place.",
+  "ro_delete": "Supprimer ma rotation",
+  "ro_openSource": "ouvrir la source",
+  "ro_title": "Rotation",
+  "ro_custom": "Ta rotation (enregistrée sur ce PC).",
+  "ro_sourced": "Rotation sourcée : {title}",
+  "ro_duration": "Durée (s)",
+  "ro_teamDps": "DPS d’équipe",
+  "ro_share": "part",
+  "ro_step": "Action",
+  "ro_count": "Nombre",
+  "ro_add": "Ajouter une action",
+  "ro_save": "Enregistrer ma rotation",
+  "ro_missing": "{n} action(s) ignorée(s) : coup inexistant",
+  "ro_videos": "Vidéos de cette équipe",
+  "ro_videosNote": "Ouvre une recherche YouTube dans ton navigateur : ce ne sont pas des vidéos vérifiées par M.I.G.A.",
+  "ro_dpsTable": "Tableau DPS des armes de {name}",
+  "sim_metric_rotation": "DPS de la rotation de l’équipe",
+  "sim_teamDps": "% DPS d’équipe",
+  "sim_personalDps": "% DPS personnel",
+  "sim_notes": "Notes",
+  "sim_rotationExplain": "Même équipe, même rotation : seule l’arme (ou le set) de {name} change. Référence 100 % = équipement actuel.",
+  "st_title": "Personnaliser",
+  "st_logo": "Logo",
+  "st_cursor": "Curseur",
+  "st_pick": "Choisir une image",
+  "st_reset": "Revenir à l’original",
+  "st_note": "Ton image reste sur ce PC (dossier de l’application) et n’est jamais distribuée avec le logiciel. Utilise uniquement des images que tu as le droit d’utiliser.",
   "sg_title": "Et ensuite ?",
   "sg_abyss": "Préparer l’Abîme : {n} étoiles à prendre",
   "sg_optimize": "Optimiser {name}",
@@ -39,7 +69,7 @@ const fr = {
   "tm_vsSolo": "vs seul",
   "tm_compare": "Comparer ses armes dans cette équipe",
   "tm_unmodelled": "Effets non modélisés dans cette équipe : {n}",
-  "tm_explain": "Chaque membre reçoit les buffs de ses coéquipiers (aptitudes, constellations, armes, sets), les résonances et les réductions de RÉS. Réaction : appliquée à chaque coup de l’élément concerné (simplification ; les rotations réelles alternent). Pas encore de DPS par seconde : il faut des rotations sourcées.",
+  "tm_explain": "Chaque membre reçoit les buffs de ses coéquipiers (aptitudes, constellations, armes, sets), les résonances et les réductions de RÉS. Réaction : appliquée à chaque coup de l’élément concerné (simplification ; les rotations réelles alternent).",
   "sim_context": "Contexte",
   "sim_alone": "Seul (ses propres passifs)",
   "sim_inTeam": "Dans l’équipe : {names}",
@@ -119,7 +149,7 @@ const fr = {
   "everyone": "Tous",
   "build": "Build",
   "profile": "Fiche",
-  "cv": "Valeur CRIT",
+  "cv": "Crit Value",
   "artifactsLevel": "Artefacts au max",
   "forget": "Oublier ce compte",
   "reimport": "Importer un autre fichier",
@@ -148,9 +178,9 @@ const fr = {
   "rx_crit_onlyWithSpecificBuffs": "CRIT seulement avec des effets spécifiques",
   "rx_crit_usesCharacterCrit": "Utilise le CRIT du personnage",
   "rx_sources": "Sources : formules et tables de Genshin Optimizer (MIT), recoupées avec les valeurs publiées. DGT transformatifs : ignorent la DÉF.",
-  "fam_amplifying": "Amplifiante",
-  "fam_additive": "Additive",
-  "fam_transformative": "Transformative",
+  "fam_amplifying": "Multiplient le coup",
+  "fam_additive": "Ajoutent des DGT au coup",
+  "fam_transformative": "DGT séparés",
   "fam_shield": "Bouclier",
   "fam_lunar": "Lunaire",
   "fam_stellar": "Stellaire",
@@ -277,6 +307,36 @@ const fr = {
 };
 
 const en: typeof fr = {
+  "ro_none": "No sourced rotation for this team in M.I.G.A. yet. DPS is only computed from a real rotation: enter your own (what you do in game, measured over one cycle) or one from a guide or video you have the link to.",
+  "ro_create": "Enter my rotation",
+  "ro_howto": "Give the real duration of one cycle (seconds) and, for each character, which hits they land and how many times. Nothing is filled in for you.",
+  "ro_delete": "Delete my rotation",
+  "ro_openSource": "open the source",
+  "ro_title": "Rotation",
+  "ro_custom": "Your rotation (saved on this PC).",
+  "ro_sourced": "Sourced rotation: {title}",
+  "ro_duration": "Duration (s)",
+  "ro_teamDps": "Team DPS",
+  "ro_share": "share",
+  "ro_step": "Action",
+  "ro_count": "Count",
+  "ro_add": "Add an action",
+  "ro_save": "Save my rotation",
+  "ro_missing": "{n} action(s) ignored: hit does not exist",
+  "ro_videos": "Videos of this team",
+  "ro_videosNote": "Opens a YouTube search in your browser: these videos are not checked by M.I.G.A.",
+  "ro_dpsTable": "{name}'s weapon DPS table",
+  "sim_metric_rotation": "Team rotation DPS",
+  "sim_teamDps": "% Team DPS",
+  "sim_personalDps": "% Personal DPS",
+  "sim_notes": "Notes",
+  "sim_rotationExplain": "Same team, same rotation: only {name}'s weapon (or set) changes. 100% reference = current equipment.",
+  "st_title": "Customise",
+  "st_logo": "Logo",
+  "st_cursor": "Cursor",
+  "st_pick": "Pick an image",
+  "st_reset": "Back to the original",
+  "st_note": "Your image stays on this PC (app folder) and is never shipped with the software. Only use images you are allowed to use.",
   "sg_title": "What next?",
   "sg_abyss": "Prepare the Abyss: {n} stars to take",
   "sg_optimize": "Optimise {name}",
@@ -314,7 +374,7 @@ const en: typeof fr = {
   "tm_vsSolo": "vs alone",
   "tm_compare": "Compare weapons in this team",
   "tm_unmodelled": "Effects not modelled in this team: {n}",
-  "tm_explain": "Each member gets teammates’ buffs (talents, constellations, weapons, sets), resonances and RES reductions. Reaction: applied to every hit of the matching element (simplification; real rotations alternate). No damage-per-second yet: that needs sourced rotations.",
+  "tm_explain": "Each member gets teammates’ buffs (talents, constellations, weapons, sets), resonances and RES reductions. Reaction: applied to every hit of the matching element (simplification; real rotations alternate).",
   "sim_context": "Context",
   "sim_alone": "Alone (own passives)",
   "sim_inTeam": "In team: {names}",
@@ -551,6 +611,27 @@ const en: typeof fr = {
 };
 
 export type Strings = typeof fr;
+
+// Official game names (gamedata/manual/terms.json) override the UI strings, so no
+// Genshin term is ever a free translation. Terms without a verified French source
+// stay in English there.
+import termsFile from "../../gamedata/manual/terms.json";
+function applyTerms(s: Record<string, string>, lang: "fr" | "en") {
+  const T = termsFile.terms as Record<string, { fr: string; en: string }>;
+  for (const k of ["vaporize", "melt", "aggravate", "spread", "overloaded", "superconduct", "electrocharged", "swirl", "crystallize", "hyperbloom", "burgeon", "bloom", "burning", "shattered", "lunarcharged", "lunarbloom", "lunarcrystallize", "stellarconduct", "stellarswirl"]) {
+    if (T[k]) s[`rx_${k}`] = T[k][lang];
+  }
+  const stats = termsFile.stats[lang] as Record<string, string>;
+  for (const [k, v] of Object.entries(stats)) s[`stat_${k}`] = ["hp_", "atk_", "def_"].includes(k) ? `${v} %` : v;
+  s.move_normal = T.normalAttack[lang]; s.move_charged = T.chargedAttack[lang]; s.move_plunging = T.plungingAttack[lang];
+  s.move_skill = T.elementalSkill[lang]; s.move_burst = T.elementalBurst[lang];
+  s.talent_auto = T.normalAttack[lang]; s.talent_skill = T.elementalSkill[lang]; s.talent_burst = T.elementalBurst[lang];
+  s.resin = T.originalResin[lang]; s.abyss = T.spiralAbyss[lang]; s.theater = T.imaginariumTheater[lang];
+  s.welkin = T.welkin[lang]; s.realm = T.realmCurrency[lang]; s.expeditions = T.expedition[lang];
+}
+applyTerms(fr as unknown as Record<string, string>, "fr");
+applyTerms(en as unknown as Record<string, string>, "en");
+export const hitLabels = termsFile.hitLabels as unknown as Record<"fr" | "en", Record<string, Record<string, string> | string>>;
 export const strings: Record<Lang, Strings> = { fr, en };
 
 /** Looks up a dynamic key (e.g. `stat_atk_`), falling back to the raw key. */

@@ -65,6 +65,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             const q = view?.quality[c.key];
             return (
               <button key={c.key} className={`char-card el-${c.element ?? "none"} r${c.rarity} ${selected === c.key ? "sel" : ""}`} onClick={() => setSelected(c.key)}>
+                <span className="watermark" aria-hidden>{c.name.charAt(0)}</span>
                 <div className="char-top">
                   <span className="char-name">{c.name}</span>
                   {o && <span className="cons">C{o.constellation}</span>}

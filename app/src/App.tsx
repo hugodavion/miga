@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, type ImportView, type ReactionMode } from "./api";
+import { api, type ImportView, type ReactionMode, type Rotation } from "./api";
 import { strings, type Lang } from "./i18n";
 import { IconChevron, IconHome, IconLibrary, IconRoster, IconSimulator, IconTeams, IconWishes } from "./Icons";
 import { Logo } from "./Logo";
+import { Customize, useCustomLook } from "./Customize";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { Roster } from "./pages/Roster";
@@ -23,6 +24,8 @@ const SOON: Page[] = ["wishes"];
 export interface TeamCtx {
   team: string[];
   reactions: Record<string, ReactionMode>;
+  /** When set, comparisons use this rotation's DPS (team and personal). */
+  rotation?: Rotation | null;
 }
 
 /** Navigation shared by every page, so each action can propose the next step. */
@@ -45,6 +48,7 @@ export function App() {
   const [simTeam, setSimTeam] = useState<TeamCtx | null>(null);
   const [teamPreset, setTeamPreset] = useState<string[] | null>(null);
   const t = strings[lang];
+  const [custom, setCustom] = useCustomLook();
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => { api.loadAccount().then((j) => j && setJson(j)).catch(() => {}); }, []);
@@ -91,14 +95,17 @@ export function App() {
 
   return (
     <div className="stage">
-      <div className="sky" aria-hidden />
+      <div className="sky" aria-hidden>
+        {Array.from({ length: 14 }, (_, i) => <span key={i} className="spark" style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 1.7) % 9}s`, animationDuration: `${8 + (i % 5) * 2}s` }} />)}
+      </div>
       <header className="topbar">
         <div className="brand" onClick={() => go("home")} role="button">
-          <Logo className="brand-logo" />
+          {custom.logo ? <img src={custom.logo} alt="" className="brand-logo custom" /> : <Logo className="brand-logo" />}
           <span className="brand-name">M<b>.</b>I<b>.</b>G<b>.</b>A<b>.</b></span>
         </div>
         <h1 className="page-title" key={page}>{label(page)}</h1>
         <div className="topbar-right">
+          <Customize t={t} custom={custom} setCustom={setCustom} />
           <div className="segmented small-seg">
             <button className={lang === "fr" ? "on" : ""} onClick={() => setLang("fr")}>FR</button>
             <button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>EN</button>
