@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { api, type Assumptions, type HitDamage, type ReactionMode, type Rotation, type RotationView } from "./api";
 import { hitLabel } from "./DamageList";
 import { fill, tr, type Strings } from "./i18n";
@@ -15,6 +15,7 @@ interface Props {
 
 /** Team DPS from a sourced rotation or the player's own. The app never invents one. */
 export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsTable }: Props) {
+  const lang = t.dmg_title.startsWith("Dégâts") ? "fr" : "en";
   const [view, setView] = useState<RotationView | null>(null);
   const [draft, setDraft] = useState<Rotation | null>(null);
   const [main, setMain] = useState<string>(team[0] ?? "");
@@ -75,7 +76,7 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
       {draft.notCounted && draft.notCounted.length > 0 && (
         <div className="partial">
           <strong>{t.ro_partial}</strong>
-          <ul>{draft.notCounted.map((x, i) => <li key={i}>{x}</li>)}</ul>
+          <ul>{draft.notCounted.map((x, i) => <li key={i}>{x[lang]}</li>)}</ul>
         </div>
       )}
 
@@ -104,7 +105,7 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
         <table className="kv compact">
           <tbody>
             {draft.steps.map((s, i) => (
-              <tr key={i}>
+              <Fragment key={i}><tr>
                 <td>
                   <select className="select tiny" value={s.character} onChange={(e) => {
                     const steps = [...draft.steps];
@@ -126,7 +127,7 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
                   </select>
                 </td>
                 <td>
-                  <input className="count" type="number" min={0} step={1} value={s.count} onChange={(e) => {
+                  <input className="count" type="number" min={0} step={0.001} value={s.count} onChange={(e) => {
                     const steps = [...draft.steps];
                     steps[i] = { ...s, count: Math.max(0, Number(e.target.value)) };
                     update({ ...draft, steps });
@@ -134,6 +135,8 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
                 </td>
                 <td><button className="close mini" onClick={() => update({ ...draft, steps: draft.steps.filter((_, j) => j !== i) })}>×</button></td>
               </tr>
+              {s.note && <tr className="step-note"><td colSpan={4}>{s.note[lang]}</td></tr>}
+              </Fragment>
             ))}
           </tbody>
         </table>

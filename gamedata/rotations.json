@@ -2,12 +2,17 @@
   "note": "Community rotations transcribed from published guides. Each entry keeps the published notation as written, the link and the page version. Steps count the player's inputs only; damage the notation does not quantify (off-field summons, special attacks not modelled) is listed in notCounted, which makes the DPS partial. Checked by tests.",
   "rotations": [
     {
-      "team": ["Skirk", "Furina", "Escoffier", "Vodyanitsa"],
+      "team": [
+        "Skirk",
+        "Furina",
+        "Escoffier",
+        "Vodyanitsa"
+      ],
       "rotation": {
         "kind": "sourced",
         "duration": 21,
         "source": {
-          "title": "KQM, Skirk Quick Guide : « Skirk — Furina — Escoffier — Vodyanitsa », rotation d'exemple (ping < 250 ms) et combo de base ; durée : rotations de 21 s recommandées pour les équipes avec un porteur de Histoire des chasseurs de dragon (Vodyanitsa)",
+          "title": "KQM, Skirk Quick Guide — « Skirk — Furina — Escoffier — Vodyanitsa », Sample Rotation (< 250 ms) et combo de base ; durée de 21 s recommandée pour les équipes avec un porteur de Histoire des chasseurs de dragon (Vodyanitsa) ; intervalles des membres du salon de Furina : KQM, guide de Furina, tableau « Attack Frequency » (page « Updated for Version 5.3 », https://keqingmains.com/furina)",
           "url": "https://keqingmains.com/q/skirk-quickguide/",
           "date": "page « Updated for Version 7.1 »",
           "notation": [
@@ -16,24 +21,111 @@
           ]
         },
         "steps": [
-          { "character": "Escoffier", "hit": "skill", "count": 1 },
-          { "character": "Escoffier", "hit": "normal_0", "count": 1 },
-          { "character": "Furina", "hit": "skill_bubbleDmg", "count": 1 },
-          { "character": "Furina", "hit": "burst_skillDmg", "count": 1 },
-          { "character": "Escoffier", "hit": "burst", "count": 1 },
-          { "character": "Vodyanitsa", "hit": "skill", "count": 1 },
-          { "character": "Skirk", "hit": "skill_0", "count": 4 },
-          { "character": "Skirk", "hit": "skill_1", "count": 4 },
-          { "character": "Skirk", "hit": "skill_2", "count": 4 },
-          { "character": "Skirk", "hit": "skill_3", "count": 4 },
-          { "character": "Skirk", "hit": "skill_4", "count": 4 },
-          { "character": "Skirk", "hit": "skill_chargedDmg", "count": 1 }
+          {
+            "character": "Escoffier",
+            "hit": "skill",
+            "count": 1
+          },
+          {
+            "character": "Escoffier",
+            "hit": "normal_0",
+            "count": 1
+          },
+          {
+            "character": "Furina",
+            "hit": "skill_bubbleDmg",
+            "count": 1
+          },
+          {
+            "character": "Furina",
+            "hit": "burst_skillDmg",
+            "count": 1
+          },
+          {
+            "character": "Escoffier",
+            "hit": "burst",
+            "count": 1
+          },
+          {
+            "character": "Vodyanitsa",
+            "hit": "skill",
+            "count": 1
+          },
+          {
+            "character": "Skirk",
+            "hit": "skill_0",
+            "count": 4
+          },
+          {
+            "character": "Skirk",
+            "hit": "skill_1",
+            "count": 4
+          },
+          {
+            "character": "Skirk",
+            "hit": "skill_2",
+            "count": 4
+          },
+          {
+            "character": "Skirk",
+            "hit": "skill_3",
+            "count": 4
+          },
+          {
+            "character": "Skirk",
+            "hit": "skill_4",
+            "count": 4
+          },
+          {
+            "character": "Skirk",
+            "hit": "skill_chargedDmg",
+            "count": 1
+          },
+          {
+            "character": "Furina",
+            "hit": "skill_chevalDmg",
+            "count": 14,
+            "note": {
+              "fr": "moyenne par rotation = 21 s ÷ intervalle mesuré (~1,5 s, KQM) ; membres du salon actifs en continu car leur durée (30 s, table du jeu) dépasse la rotation et Furina relance sa compétence à chaque rotation",
+              "en": "average per rotation = 21 s ÷ measured interval (~1.5 s, KQM); Salon Members always up since their duration (30 s, game table) exceeds the rotation and Furina recasts her Skill every rotation"
+            }
+          },
+          {
+            "character": "Furina",
+            "hit": "skill_usherDmg",
+            "count": 6.563,
+            "note": {
+              "fr": "moyenne par rotation = 21 s ÷ intervalle mesuré (~3,2 s, KQM) ; membres du salon actifs en continu car leur durée (30 s, table du jeu) dépasse la rotation et Furina relance sa compétence à chaque rotation",
+              "en": "average per rotation = 21 s ÷ measured interval (~3.2 s, KQM); Salon Members always up since their duration (30 s, game table) exceeds the rotation and Furina recasts her Skill every rotation"
+            }
+          },
+          {
+            "character": "Furina",
+            "hit": "skill_crabDmg",
+            "count": 4.118,
+            "note": {
+              "fr": "moyenne par rotation = 21 s ÷ intervalle mesuré (~5,1 s, KQM) ; membres du salon actifs en continu car leur durée (30 s, table du jeu) dépasse la rotation et Furina relance sa compétence à chaque rotation",
+              "en": "average per rotation = 21 s ÷ measured interval (~5.1 s, KQM); Salon Members always up since their duration (30 s, game table) exceeds the rotation and Furina recasts her Skill every rotation"
+            }
+          }
         ],
         "notCounted": [
-          "Skirk : Q pendant l'état de compétence (formule spéciale pas encore modélisée)",
-          "Furina : coups des membres du salon pendant 21 s (nombre de coups non donné par la source)",
-          "Escoffier : coups hors terrain de sa compétence (nombre non donné par la source)",
-          "Vodyanitsa : dégâts hors terrain après sa compétence (nombre non donné par la source)"
+          {
+            "fr": "Skirk : bonus de l'effet Dépérissement (Ravage : Extinction), limité à 10 déclenchements ; la source ne dit pas si un coup double compte pour 1 ou 2",
+            "en": "Skirk: All Shall Wither (Havoc: Extinction) bonus, limited to 10 triggers; the source does not say whether a double hit counts as 1 or 2"
+          },
+          {
+            "fr": "Furina : bonus de 110 à 140 % des membres du salon quand ils prélèvent des PV (non modélisé) ; intervalles mesurés en 5.3, approximatifs (~)",
+            "en": "Furina: Salon Members' 110–140% bonus when they consume HP (not modelled); intervals measured in 5.3, approximate (~)"
+          },
+          {
+            "fr": "Escoffier : parfaits glacés tirés hors terrain (intervalle non publié)",
+            "en": "Escoffier: Frosty Parfaits fired off-field (interval not published)"
+          },
+          {
+            "fr": "Vodyanitsa : attaques du cor du printemps (toutes les 3 s pendant 16 s, mais l'instant de la 1re attaque n'est pas publié : 5 ou 6 attaques)",
+            "en": "Vodyanitsa: Horn of Spring's Call attacks (every 3 s for 16 s, but the timing of the first attack is not published: 5 or 6 attacks)"
+          }
         ]
       }
     }

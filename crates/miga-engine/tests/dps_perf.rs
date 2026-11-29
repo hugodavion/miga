@@ -35,6 +35,7 @@ fn weapon_table_speed_if_private_present() {
             character: "Skirk".into(),
             hit,
             count: 1.0,
+            note: None,
         }],
         source: None,
         not_counted: vec![],

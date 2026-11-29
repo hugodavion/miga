@@ -1,0 +1,11 @@
+{
+  "note": "Character buffs that the game limits to a number of triggers, which the per-hit engine cannot apply exactly. They are NOT applied (results become lower bounds) and are reported as not modelled. Each entry quotes the game text that sets the limit (checked by tests).",
+  "buffs": [
+    {
+      "character": "Skirk",
+      "stat": "normal_dmg_",
+      "reason": "Dépérissement (Ravage : Extinction) / All Shall Wither (Havoc: Extinction) : bonus limité à 10 déclenchements",
+      "evidenceEn": "This effect will be canceled when it has triggered 10 times."
+    }
+  ]
+}

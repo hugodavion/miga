@@ -105,11 +105,12 @@ export interface TeamView {
   assumptions: Assumptions; enemy: Enemy; solo: Record<string, Stats>; names: Record<string, string>;
 }
 
-export interface Step { character: string; hit: string; count: number }
+export interface Localized { fr: string; en: string }
+export interface Step { character: string; hit: string; count: number; note?: Localized | null }
 export interface Rotation {
   kind: "sourced" | "custom"; duration: number; steps: Step[];
   source?: { title: string; url: string | null; date: string | null; notation?: string[] } | null;
-  notCounted?: string[];
+  notCounted?: Localized[];
 }
 export interface RotationView { rotation: Rotation | null; result: { total: number; dps: number; perCharacter: Record<string, number>; missing: Step[] } | null }
 export interface DpsRow {

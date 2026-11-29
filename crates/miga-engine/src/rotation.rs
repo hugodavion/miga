@@ -14,7 +14,19 @@ use std::collections::BTreeMap;
 pub struct Step {
     pub character: String,
     pub hit: String,
+    /// Times the attack is used over the rotation; may be an average (e.g. an
+    /// off-field summon attacking every 3.2 s over 21 s: 21 / 3.2).
     pub count: f64,
+    /// Where the count comes from, when it is not a player input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<Localized>,
+}
+
+/// A short explanation in both UI languages (official game names only).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Localized {
+    pub fr: String,
+    pub en: String,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -50,7 +62,7 @@ pub struct Rotation {
     /// example off-field summons whose number of hits the source does not give).
     /// A non-empty list makes the DPS a partial figure.
     #[serde(default)]
-    pub not_counted: Vec<String>,
+    pub not_counted: Vec<Localized>,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -116,6 +116,30 @@ struct CharBuffFile {
     characters: BTreeMap<String, CharBuffSource>,
 }
 
+#[derive(Deserialize)]
+struct LimitedBuff {
+    character: String,
+    stat: String,
+    reason: String,
+}
+
+/// Buffs limited to a number of triggers by the game: not applied (see the file).
+fn limited_buff(character: &str, stat: &str) -> Option<&'static str> {
+    #[derive(Deserialize)]
+    struct F {
+        buffs: Vec<LimitedBuff>,
+    }
+    static L: OnceLock<F> = OnceLock::new();
+    L.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../gamedata/manual/limited_buffs.json"))
+            .expect("limited_buffs.json is valid")
+    })
+    .buffs
+    .iter()
+    .find(|b| b.character == character && b.stat == stat)
+    .map(|b| b.reason.as_str())
+}
+
 pub fn char_buffs(key: &str) -> Option<&'static CharBuffSource> {
     static F: OnceLock<CharBuffFile> = OnceLock::new();
     F.get_or_init(|| {
@@ -366,6 +390,10 @@ pub fn evaluate(gd: &GameData, members: &[Member], enemy: Enemy, a: Assumptions)
                 .map(|w| format!("{}: {w}", m.ch.key)),
         );
         for b in &src.buffs {
+            if let Some(reason) = limited_buff(&m.ch.key, &b.stat) {
+                unmodelled.push(format!("{}: {reason}", m.ch.key));
+                continue;
+            }
             let targets: Vec<usize> = match b.scope.as_str() {
                 "self" => vec![si],
                 "team" => (0..members.len()).collect(),

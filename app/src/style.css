@@ -427,3 +427,4 @@ table.kv td:first-child { color: var(--muted); }
 .partial { margin: 10px 0; padding: 10px 14px; border-radius: 4px 14px 4px 14px; background: rgba(242,179,61,0.08); border: 1.5px solid var(--gold); font-size: 0.84rem; }
 .partial strong { color: var(--gold-2); font-family: var(--ui); letter-spacing: 0.03em; }
 .partial ul { margin: 6px 0 0; padding-left: 18px; }
+.step-note td { font-size: 0.74rem; color: var(--muted); padding-top: 0; border-bottom: 1.5px solid var(--line); }

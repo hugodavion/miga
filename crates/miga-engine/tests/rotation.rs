@@ -37,11 +37,13 @@ fn rotation_damage_is_the_weighted_sum_of_hits() {
                 character: "Bennett".into(),
                 hit: "skill_press".into(),
                 count: 2.0,
+                note: None,
             },
             Step {
                 character: "Bennett".into(),
                 hit: "does_not_exist".into(),
                 count: 1.0,
+                note: None,
             },
         ],
         source: None,
@@ -86,5 +88,27 @@ fn shipped_rotations_are_sourced() {
                 st.hit
             );
         }
+    }
+}
+
+/// Every trigger-limited buff quotes the game text that sets its limit.
+#[test]
+fn limited_buffs_are_sourced() {
+    let v: serde_json::Value =
+        serde_json::from_str(include_str!("../../../gamedata/manual/limited_buffs.json")).unwrap();
+    let texts = miga_gamedata::embedded_texts(miga_gamedata::Lang::En);
+    for b in v["buffs"].as_array().unwrap() {
+        let c = &texts.characters[b["character"].as_str().unwrap()];
+        let all: String = c
+            .talents
+            .values()
+            .flat_map(|t| t.lines.clone())
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            all.contains(b["evidenceEn"].as_str().unwrap()),
+            "{}",
+            b["character"]
+        );
     }
 }
