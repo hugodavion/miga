@@ -1,133 +1,197 @@
 {
-  "note": "Community rotations transcribed from published guides. Each entry keeps the published notation as written, the link and the page version. Steps count the player's inputs only; damage the notation does not quantify (off-field summons, special attacks not modelled) is listed in notCounted, which makes the DPS partial. Checked by tests.",
-  "rotations": [
-    {
-      "team": [
-        "Skirk",
-        "Furina",
-        "Escoffier",
-        "Vodyanitsa"
-      ],
-      "rotation": {
-        "kind": "sourced",
-        "duration": 21,
-        "source": {
-          "title": "KQM, Skirk Quick Guide — « Skirk — Furina — Escoffier — Vodyanitsa », Sample Rotation (< 250 ms) et combo de base ; durée de 21 s recommandée pour les équipes avec un porteur de Histoire des chasseurs de dragon (Vodyanitsa) ; intervalles des membres du salon de Furina : KQM, guide de Furina, tableau « Attack Frequency » (page « Updated for Version 5.3 », https://keqingmains.com/furina)",
-          "url": "https://keqingmains.com/q/skirk-quickguide/",
-          "date": "page « Updated for Version 7.1 »",
-          "notation": [
-            "Escoffier E N1 > Furina ED Q > Escoffier Q > Vodyanitsa E > Skirk tE [combo]",
-            "[combo] = tE N5Q N5D N5(C/CD) N5"
-          ]
-        },
-        "steps": [
-          {
-            "character": "Escoffier",
-            "hit": "skill",
-            "count": 1
-          },
-          {
-            "character": "Escoffier",
-            "hit": "normal_0",
-            "count": 1
-          },
-          {
-            "character": "Furina",
-            "hit": "skill_bubbleDmg",
-            "count": 1
-          },
-          {
-            "character": "Furina",
-            "hit": "burst_skillDmg",
-            "count": 1
-          },
-          {
-            "character": "Escoffier",
-            "hit": "burst",
-            "count": 1
-          },
-          {
-            "character": "Vodyanitsa",
-            "hit": "skill",
-            "count": 1
-          },
-          {
-            "character": "Skirk",
-            "hit": "skill_0",
-            "count": 4
-          },
-          {
-            "character": "Skirk",
-            "hit": "skill_1",
-            "count": 4
-          },
-          {
-            "character": "Skirk",
-            "hit": "skill_2",
-            "count": 4
-          },
-          {
-            "character": "Skirk",
-            "hit": "skill_3",
-            "count": 4
-          },
-          {
-            "character": "Skirk",
-            "hit": "skill_4",
-            "count": 4
-          },
-          {
-            "character": "Skirk",
-            "hit": "skill_chargedDmg",
-            "count": 1
-          },
-          {
-            "character": "Furina",
-            "hit": "skill_chevalDmg",
-            "count": 14,
-            "note": {
-              "fr": "moyenne par rotation = 21 s ÷ intervalle mesuré (~1,5 s, KQM) ; membres du salon actifs en continu car leur durée (30 s, table du jeu) dépasse la rotation et Furina relance sa compétence à chaque rotation",
-              "en": "average per rotation = 21 s ÷ measured interval (~1.5 s, KQM); Salon Members always up since their duration (30 s, game table) exceeds the rotation and Furina recasts her Skill every rotation"
-            }
-          },
-          {
-            "character": "Furina",
-            "hit": "skill_usherDmg",
-            "count": 6.563,
-            "note": {
-              "fr": "moyenne par rotation = 21 s ÷ intervalle mesuré (~3,2 s, KQM) ; membres du salon actifs en continu car leur durée (30 s, table du jeu) dépasse la rotation et Furina relance sa compétence à chaque rotation",
-              "en": "average per rotation = 21 s ÷ measured interval (~3.2 s, KQM); Salon Members always up since their duration (30 s, game table) exceeds the rotation and Furina recasts her Skill every rotation"
-            }
-          },
-          {
-            "character": "Furina",
-            "hit": "skill_crabDmg",
-            "count": 4.118,
-            "note": {
-              "fr": "moyenne par rotation = 21 s ÷ intervalle mesuré (~5,1 s, KQM) ; membres du salon actifs en continu car leur durée (30 s, table du jeu) dépasse la rotation et Furina relance sa compétence à chaque rotation",
-              "en": "average per rotation = 21 s ÷ measured interval (~5.1 s, KQM); Salon Members always up since their duration (30 s, game table) exceeds the rotation and Furina recasts her Skill every rotation"
-            }
-          }
-        ],
-        "notCounted": [
-          {
-            "fr": "Skirk : bonus de l'effet Dépérissement (Ravage : Extinction), limité à 10 déclenchements ; la source ne dit pas si un coup double compte pour 1 ou 2",
-            "en": "Skirk: All Shall Wither (Havoc: Extinction) bonus, limited to 10 triggers; the source does not say whether a double hit counts as 1 or 2"
-          },
-          {
-            "fr": "Furina : bonus de 110 à 140 % des membres du salon quand ils prélèvent des PV (non modélisé) ; intervalles mesurés en 5.3, approximatifs (~)",
-            "en": "Furina: Salon Members' 110–140% bonus when they consume HP (not modelled); intervals measured in 5.3, approximate (~)"
-          },
-          {
-            "fr": "Escoffier : parfaits glacés tirés hors terrain (intervalle non publié)",
-            "en": "Escoffier: Frosty Parfaits fired off-field (interval not published)"
-          },
-          {
-            "fr": "Vodyanitsa : attaques du cor du printemps (toutes les 3 s pendant 16 s, mais l'instant de la 1re attaque n'est pas publié : 5 ou 6 attaques)",
-            "en": "Vodyanitsa: Horn of Spring's Call attacks (every 3 s for 16 s, but the timing of the first attack is not published: 5 or 6 attacks)"
-          }
-        ]
+ "note": "Community rotations transcribed from published guides. Each entry keeps the published notation as written, the link and the page version. Steps count the player's inputs only; damage the notation does not quantify (off-field summons, special attacks not modelled) is listed in notCounted, which makes the DPS partial. Checked by tests.",
+ "rotations": [
+  {
+   "team": [
+    "Skirk",
+    "Furina",
+    "Escoffier",
+    "Vodyanitsa"
+   ],
+   "rotation": {
+    "kind": "sourced",
+    "duration": 21,
+    "source": {
+     "title": "KQM, Skirk Quick Guide — « Skirk — Furina — Escoffier — Vodyanitsa », Sample Rotation (< 250 ms) et combo de base ; durée de 21 s recommandée pour les équipes avec un porteur de Histoire des chasseurs de dragon (Vodyanitsa) ; nombres de coups hors terrain : gamedata/manual/mechanics.json (gcsim et textes du jeu)",
+     "url": "https://keqingmains.com/q/skirk-quickguide/",
+     "date": "page « Updated for Version 7.1 »",
+     "notation": [
+      "Escoffier E N1 > Furina ED Q > Escoffier Q > Vodyanitsa E > Skirk tE [combo]",
+      "[combo] = tE N5Q N5D N5(C/CD) N5"
+     ]
+    },
+    "steps": [
+     {
+      "character": "Escoffier",
+      "hit": "skill",
+      "count": 1
+     },
+     {
+      "character": "Escoffier",
+      "hit": "normal_0",
+      "count": 1
+     },
+     {
+      "character": "Furina",
+      "hit": "skill_bubbleDmg",
+      "count": 1
+     },
+     {
+      "character": "Furina",
+      "hit": "burst_skillDmg",
+      "count": 1
+     },
+     {
+      "character": "Escoffier",
+      "hit": "burst",
+      "count": 1
+     },
+     {
+      "character": "Vodyanitsa",
+      "hit": "skill",
+      "count": 1
+     },
+     {
+      "character": "Escoffier",
+      "hit": "parfaitDmg",
+      "count": 19,
+      "from": "Escoffier.frostyParfait",
+      "note": {
+       "fr": "parfaits glacés tirés avant la relance de la compétence (rotation de 21 s = 1260 images) : 1er à 148 images puis toutes les 58,5 images (gcsim). Le 20e tomberait pile à 1260 images, à la frontière : non compté (valeur basse)",
+       "en": "Frosty Parfaits fired before the Skill is recast (21 s rotation = 1260 frames): first at frame 148, then every 58.5 frames (gcsim). The 20th would land exactly on frame 1260, the boundary: not counted (lower value)"
       }
-    }
-  ]
+     },
+     {
+      "character": "Escoffier",
+      "hit": "bladeDmg",
+      "count": 1,
+      "from": "Escoffier.surgingBlade",
+      "note": {
+       "fr": "une lame fluide à l'activation du mode « Stockage à froid » (intervalle de lame fluide : 10 s, table du jeu) ; 1 activation par rotation",
+       "en": "one Surging Blade when Cold Storage Mode is activated (Surging Blade CD Interval: 10 s, game table); 1 activation per rotation"
+      }
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_0",
+      "count": 2
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_0",
+      "count": 2,
+      "limited": true,
+      "note": {
+       "fr": "coups qui reçoivent Dépérissement (Ravage : Extinction) : les 10 premiers coups d'attaque normale après la Q, soit tout le 2e N5 (7 coups) et N1, N2 et le 1er coup de N3 du 3e. Un coup double compte 2 fois car ses deux coups sont espacés de 12 et 16 images, plus que les 0,1 s entre deux déclenchements (texte du jeu ; écarts : gcsim). Hypothèse : 3 failles du néant absorbées (bonus maximal)",
+       "en": "hits that receive All Shall Wither (Havoc: Extinction): the first 10 Normal Attack hits after Q, i.e. the whole 2nd N5 (7 hits) and N1, N2 and the first hit of N3 of the 3rd. A double hit counts twice since its two hits are 12 and 16 frames apart, more than the 0.1 s between triggers (game text; gaps: gcsim). Assumption: 3 Void Rifts absorbed (maximum bonus)"
+      }
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_1",
+      "count": 2
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_1",
+      "count": 2,
+      "limited": true,
+      "note": {
+       "fr": "coups qui reçoivent Dépérissement (Ravage : Extinction) : les 10 premiers coups d'attaque normale après la Q, soit tout le 2e N5 (7 coups) et N1, N2 et le 1er coup de N3 du 3e. Un coup double compte 2 fois car ses deux coups sont espacés de 12 et 16 images, plus que les 0,1 s entre deux déclenchements (texte du jeu ; écarts : gcsim). Hypothèse : 3 failles du néant absorbées (bonus maximal)",
+       "en": "hits that receive All Shall Wither (Havoc: Extinction): the first 10 Normal Attack hits after Q, i.e. the whole 2nd N5 (7 hits) and N1, N2 and the first hit of N3 of the 3rd. A double hit counts twice since its two hits are 12 and 16 frames apart, more than the 0.1 s between triggers (game text; gaps: gcsim). Assumption: 3 Void Rifts absorbed (maximum bonus)"
+      }
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_2",
+      "count": 2.5
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_2",
+      "count": 1.5,
+      "limited": true,
+      "note": {
+       "fr": "coups qui reçoivent Dépérissement (Ravage : Extinction) : les 10 premiers coups d'attaque normale après la Q, soit tout le 2e N5 (7 coups) et N1, N2 et le 1er coup de N3 du 3e. Un coup double compte 2 fois car ses deux coups sont espacés de 12 et 16 images, plus que les 0,1 s entre deux déclenchements (texte du jeu ; écarts : gcsim). Hypothèse : 3 failles du néant absorbées (bonus maximal)",
+       "en": "hits that receive All Shall Wither (Havoc: Extinction): the first 10 Normal Attack hits after Q, i.e. the whole 2nd N5 (7 hits) and N1, N2 and the first hit of N3 of the 3rd. A double hit counts twice since its two hits are 12 and 16 frames apart, more than the 0.1 s between triggers (game text; gaps: gcsim). Assumption: 3 Void Rifts absorbed (maximum bonus)"
+      }
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_3",
+      "count": 3
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_3",
+      "count": 1,
+      "limited": true,
+      "note": {
+       "fr": "coups qui reçoivent Dépérissement (Ravage : Extinction) : les 10 premiers coups d'attaque normale après la Q, soit tout le 2e N5 (7 coups) et N1, N2 et le 1er coup de N3 du 3e. Un coup double compte 2 fois car ses deux coups sont espacés de 12 et 16 images, plus que les 0,1 s entre deux déclenchements (texte du jeu ; écarts : gcsim). Hypothèse : 3 failles du néant absorbées (bonus maximal)",
+       "en": "hits that receive All Shall Wither (Havoc: Extinction): the first 10 Normal Attack hits after Q, i.e. the whole 2nd N5 (7 hits) and N1, N2 and the first hit of N3 of the 3rd. A double hit counts twice since its two hits are 12 and 16 frames apart, more than the 0.1 s between triggers (game text; gaps: gcsim). Assumption: 3 Void Rifts absorbed (maximum bonus)"
+      }
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_4",
+      "count": 3
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_4",
+      "count": 1,
+      "limited": true,
+      "note": {
+       "fr": "coups qui reçoivent Dépérissement (Ravage : Extinction) : les 10 premiers coups d'attaque normale après la Q, soit tout le 2e N5 (7 coups) et N1, N2 et le 1er coup de N3 du 3e. Un coup double compte 2 fois car ses deux coups sont espacés de 12 et 16 images, plus que les 0,1 s entre deux déclenchements (texte du jeu ; écarts : gcsim). Hypothèse : 3 failles du néant absorbées (bonus maximal)",
+       "en": "hits that receive All Shall Wither (Havoc: Extinction): the first 10 Normal Attack hits after Q, i.e. the whole 2nd N5 (7 hits) and N1, N2 and the first hit of N3 of the 3rd. A double hit counts twice since its two hits are 12 and 16 frames apart, more than the 0.1 s between triggers (game text; gaps: gcsim). Assumption: 3 Void Rifts absorbed (maximum bonus)"
+      }
+     },
+     {
+      "character": "Skirk",
+      "hit": "skill_chargedDmg",
+      "count": 1
+     },
+     {
+      "character": "Furina",
+      "hit": "skill_chevalDmg",
+      "count": 13,
+      "factor": 1.4,
+      "from": "Furina.salon",
+      "note": {
+       "fr": "surintendante Chevalmarin : attaques avant la relance de la compétence (1260 images), 1re à 72,3333 images puis toutes les 97,5858 images (gcsim). × 1,4 : règle du jeu (140 % des DGT quand au moins 4 personnages ont plus de 50 % de PV). Hypothèse : les 4 membres restent au-dessus de 50 % de PV (soins d'Escoffier)",
+       "en": "Surintendante Chevalmarin: attacks before the Skill is recast (1260 frames), first at frame 72.3333, then every 97.5858 frames (gcsim). × 1.4: game rule (140% DMG when 4 or more characters are above 50% HP). Assumption: all 4 members stay above 50% HP (Escoffier's healing)"
+      }
+     },
+     {
+      "character": "Furina",
+      "hit": "skill_usherDmg",
+      "count": 6,
+      "factor": 1.4,
+      "from": "Furina.salon",
+      "note": {
+       "fr": "gentilhomme Usher : attaques avant la relance de la compétence (1260 images), 1re à 74,5 images puis toutes les 202,138 images (gcsim). × 1,4 : règle du jeu (140 % des DGT quand au moins 4 personnages ont plus de 50 % de PV). Hypothèse : les 4 membres restent au-dessus de 50 % de PV (soins d'Escoffier)",
+       "en": "Gentilhomme Usher: attacks before the Skill is recast (1260 frames), first at frame 74.5, then every 202.138 frames (gcsim). × 1.4: game rule (140% DMG when 4 or more characters are above 50% HP). Assumption: all 4 members stay above 50% HP (Escoffier's healing)"
+      }
+     },
+     {
+      "character": "Furina",
+      "hit": "skill_crabDmg",
+      "count": 4,
+      "factor": 1.4,
+      "from": "Furina.salon",
+      "note": {
+       "fr": "demoiselle Crabaletta : attaques avant la relance de la compétence (1260 images), 1re à 71,5926 images puis toutes les 313,859 images (gcsim). × 1,4 : règle du jeu (140 % des DGT quand au moins 4 personnages ont plus de 50 % de PV). Hypothèse : les 4 membres restent au-dessus de 50 % de PV (soins d'Escoffier)",
+       "en": "Mademoiselle Crabaletta: attacks before the Skill is recast (1260 frames), first at frame 71.5926, then every 313.859 frames (gcsim). × 1.4: game rule (140% DMG when 4 or more characters are above 50% HP). Assumption: all 4 members stay above 50% HP (Escoffier's healing)"
+      }
+     }
+    ],
+    "notCounted": [
+     {
+      "fr": "Vodyanitsa : attaques du cor du printemps (toutes les 3 s pendant 16 s, mais l'instant de la 1re attaque n'est pas publié : 5 ou 6 attaques)",
+      "en": "Vodyanitsa: Horn of Spring's Call attacks (every 3 s for 16 s, but the timing of the first attack is not published: 5 or 6 attacks)"
+     }
+    ]
+   }
+  }
+ ]
 }

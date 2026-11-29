@@ -41,6 +41,11 @@ Règle : **rien n'est affiché sans source.** Chaque donnée vient du jeu (via d
 |---|---|
 | Skirk / Furina / Escoffier / Vodyanitsa, 21 s | keqingmains.com/q/skirk-quickguide/ (page « Updated for Version 7.1 ») ; DPS partiel, liste de ce qui n'est pas compté affichée |
 | Nombre de frappes (×2, ×3) | Annotations des tables de Genshin Optimizer |
+| Coups hors terrain (parfaits glacés d'Escoffier, membres du salon de Furina) | `gamedata/manual/mechanics.json` : 1er coup et intervalle en images relevés dans gcsim (commit 41bfe49, faits chiffrés seulement, aucun code copié) ; recomptés par un test |
+| Lame fluide d'Escoffier (1 par rotation) | Texte du jeu + table « Intervalle de lame fluide » (10 s) |
+| Furina : × 1,1 à × 1,4 selon les PV consommés | Texte du jeu (cité et testé) ; hypothèse affichée : les 4 membres restent au-dessus de 50 % de PV |
+| Skirk : Dépérissement sur 10 coups | Texte du jeu (10 déclenchements) + « toutes les 0,1 s » (texte du jeu) ; écart des coups doubles 12 et 16 images (gcsim) ; hypothèse affichée : 3 failles du néant absorbées |
+| Vodyanitsa : cor du printemps | Intervalle (3 s) et durée (16 s) publiés, instant du 1er coup non publié → non compté, DPS « partiel » |
 
 **Le logiciel ne génère aucune rotation.** Une rotation est soit sourcée (titre, lien, date obligatoires, vérifiés par un test : `gamedata/rotations.json`), soit saisie par le joueur. Sans rotation, il n'y a pas de DPS : seulement les dégâts par coup.
 

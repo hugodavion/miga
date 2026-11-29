@@ -136,7 +136,14 @@
          "inner": {
           "k": "num",
           "v": 4
-         }
+         },
+         "opt": "4",
+         "opts": [
+          "1",
+          "2",
+          "3",
+          "4"
+         ]
         },
         {
          "k": "scalar",
@@ -168,7 +175,11 @@
           "talent": "passive2",
           "index": 0,
           "sub": 0
-         }
+         },
+         "opt": "burstUsed",
+         "opts": [
+          "burstUsed"
+         ]
         }
        },
        {
@@ -186,7 +197,14 @@
            "inner": {
             "k": "num",
             "v": 125
-           }
+           },
+           "opt": "4",
+           "opts": [
+            "1",
+            "2",
+            "3",
+            "4"
+           ]
           }
          }
         }
@@ -220,7 +238,11 @@
            "inner": {
             "k": "num",
             "v": 1
-           }
+           },
+           "opt": "skillInField",
+           "opts": [
+            "skillInField"
+           ]
           },
           {
            "k": "cond",
@@ -228,7 +250,11 @@
            "inner": {
             "k": "num",
             "v": 0.17
-           }
+           },
+           "opt": "c6Crystallize",
+           "opts": [
+            "c6Crystallize"
+           ]
           }
          ]
         }
@@ -250,7 +276,11 @@
         "talent": "passive1",
         "index": 1,
         "sub": 0
-       }
+       },
+       "opt": "belowHp",
+       "opts": [
+        "belowHp"
+       ]
       }
      }
     },
@@ -516,7 +546,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "coil1",
+          "opts": [
+           "coil1",
+           "coil2",
+           "coil3",
+           "rush"
+          ]
          },
          {
           "k": "talent",
@@ -537,7 +574,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "coil2",
+          "opts": [
+           "coil1",
+           "coil2",
+           "coil3",
+           "rush"
+          ]
          },
          {
           "k": "talent",
@@ -558,7 +602,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "coil3",
+          "opts": [
+           "coil1",
+           "coil2",
+           "coil3",
+           "rush"
+          ]
          },
          {
           "k": "talent",
@@ -579,7 +630,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "rush",
+          "opts": [
+           "coil1",
+           "coil2",
+           "coil3",
+           "rush"
+          ]
          },
          {
           "k": "talent",
@@ -754,7 +812,12 @@
          "inner": {
           "k": "num",
           "v": 2
-         }
+         },
+         "opt": "2",
+         "opts": [
+          "1",
+          "2"
+         ]
         },
         {
          "k": "talent",
@@ -784,7 +847,12 @@
          "k": "scalar",
          "talent": "constellation6",
          "index": 0
-        }
+        },
+        "opt": "2",
+        "opts": [
+         "1",
+         "2"
+        ]
        }
       }
      }
@@ -1201,7 +1269,12 @@
        "inner": {
         "k": "num",
         "v": 0
-       }
+       },
+       "opt": "above",
+       "opts": [
+        "below",
+        "above"
+       ]
       }
      }
     },
@@ -1219,7 +1292,12 @@
         "talent": "passive1",
         "index": 2,
         "sub": 0
-       }
+       },
+       "opt": "above",
+       "opts": [
+        "below",
+        "above"
+       ]
       }
      }
     },
@@ -1444,7 +1522,11 @@
         "k": "scalar",
         "talent": "constellation2",
         "index": 1
-       }
+       },
+       "opt": "underHP",
+       "opts": [
+        "underHP"
+       ]
       }
      }
     },
@@ -1463,7 +1545,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "activeInArea",
+          "opts": [
+           "activeInArea"
+          ]
          },
          {
           "k": "gate",
@@ -1519,7 +1605,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "activeInArea",
+          "opts": [
+           "activeInArea"
+          ]
          },
          {
           "k": "gate",
@@ -1624,7 +1714,13 @@
         "k": "scalar",
         "talent": "constellation2",
         "index": 2
-       }
+       },
+       "opt": "3",
+       "opts": [
+        "1",
+        "2",
+        "3"
+       ]
       }
      }
     },
@@ -1916,7 +2012,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "activeInArea",
+          "opts": [
+           "activeInArea"
+          ]
          },
          {
           "k": "gate",
@@ -1953,7 +2053,11 @@
        "inner": {
         "k": "num",
         "v": -0.1
-       }
+       },
+       "opt": "hit",
+       "opts": [
+        "hit"
+       ]
       }
      }
     }
@@ -2456,7 +2560,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "lunarcharged",
+         "opts": [
+          "lunarcharged"
+         ]
         },
         {
          "k": "num",
@@ -2481,7 +2589,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "lunarbloom",
+         "opts": [
+          "lunarbloom"
+         ]
         },
         {
          "k": "num",
@@ -2506,7 +2618,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "lunarcrystallize",
+         "opts": [
+          "lunarcrystallize"
+         ]
         },
         {
          "k": "num",
@@ -3169,7 +3285,12 @@
         "inner": {
          "k": "num",
          "v": 0
-        }
+        },
+        "opt": "higher",
+        "opts": [
+         "lower",
+         "higher"
+        ]
        }
       }
      }
@@ -3190,7 +3311,12 @@
          "k": "scalar",
          "talent": "constellation6",
          "index": 1
-        }
+        },
+        "opt": "higher",
+        "opts": [
+         "lower",
+         "higher"
+        ]
        }
       }
      }
@@ -3241,7 +3367,11 @@
           "k": "scalar",
           "talent": "constellation4",
           "index": 0
-         }
+         },
+         "opt": "belowHp",
+         "opts": [
+          "belowHp"
+         ]
         }
        },
        {
@@ -3271,7 +3401,11 @@
           "k": "scalar",
           "talent": "constellation4",
           "index": 1
-         }
+         },
+         "opt": "belowEner",
+         "opts": [
+          "belowEner"
+         ]
         }
        },
        {
@@ -3318,7 +3452,12 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "dark",
+         "opts": [
+          "white",
+          "dark"
+         ]
         },
         {
          "k": "cond",
@@ -3360,7 +3499,12 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "white",
+          "opts": [
+           "white",
+           "dark"
+          ]
          },
          {
           "k": "cond",
@@ -3403,7 +3547,12 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "white",
+          "opts": [
+           "white",
+           "dark"
+          ]
          },
          {
           "k": "cond",
@@ -3446,7 +3595,12 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "white",
+          "opts": [
+           "white",
+           "dark"
+          ]
          },
          {
           "k": "cond",
@@ -3489,7 +3643,12 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "white",
+          "opts": [
+           "white",
+           "dark"
+          ]
          },
          {
           "k": "cond",
@@ -3532,7 +3691,12 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "white",
+          "opts": [
+           "white",
+           "dark"
+          ]
          },
          {
           "k": "cond",
@@ -3575,7 +3739,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "hydro",
+          "opts": [
+           "hydro"
+          ]
          },
          {
           "k": "scalar",
@@ -3605,7 +3773,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "cryo",
+          "opts": [
+           "cryo"
+          ]
          },
          {
           "k": "scalar",
@@ -3635,7 +3807,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "dendro",
+          "opts": [
+           "dendro"
+          ]
          },
          {
           "k": "scalar",
@@ -3665,7 +3841,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "electro",
+          "opts": [
+           "electro"
+          ]
          },
          {
           "k": "scalar",
@@ -3695,7 +3875,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "anemo",
+          "opts": [
+           "anemo"
+          ]
          },
          {
           "k": "scalar",
@@ -3725,7 +3909,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "geo",
+          "opts": [
+           "geo"
+          ]
          },
          {
           "k": "scalar",
@@ -4668,7 +4856,12 @@
        "inner": {
         "k": "num",
         "v": 0
-       }
+       },
+       "opt": "above",
+       "opts": [
+        "below",
+        "above"
+       ]
       }
      }
     },
@@ -4703,7 +4896,12 @@
         "talent": "passive2",
         "index": 2,
         "sub": 0
-       }
+       },
+       "opt": "above",
+       "opts": [
+        "below",
+        "above"
+       ]
       }
      }
     },
@@ -4861,7 +5059,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "afterBurst",
+        "opts": [
+         "afterBurst"
+        ]
        },
        {
         "k": "asc",
@@ -5811,7 +6013,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "pyro",
+        "opts": [
+         "pyro"
+        ]
        },
        {
         "k": "asc",
@@ -5847,7 +6053,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "hydro",
+        "opts": [
+         "hydro"
+        ]
        },
        {
         "k": "asc",
@@ -5883,7 +6093,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "electro",
+        "opts": [
+         "electro"
+        ]
        },
        {
         "k": "asc",
@@ -5919,7 +6133,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "cryo",
+        "opts": [
+         "cryo"
+        ]
        },
        {
         "k": "asc",
@@ -5955,7 +6173,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "c2",
+        "opts": [
+         "c2"
+        ]
        },
        {
         "k": "cons",
@@ -5984,7 +6206,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "c2p",
+         "opts": [
+          "c2p"
+         ]
         },
         {
          "k": "cons",
@@ -6011,7 +6237,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "c6",
+        "opts": [
+         "c6"
+        ]
        },
        {
         "k": "cons",
@@ -6046,7 +6276,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "c6",
+        "opts": [
+         "c6"
+        ]
        },
        {
         "k": "cons",
@@ -6081,7 +6315,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "c6",
+        "opts": [
+         "c6"
+        ]
        },
        {
         "k": "cons",
@@ -6161,7 +6399,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "afterSkill",
+         "opts": [
+          "afterSkill"
+         ]
         },
         {
          "k": "scalar",
@@ -6188,7 +6430,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "afterSkill",
+         "opts": [
+          "afterSkill"
+         ]
         },
         {
          "k": "scalar",
@@ -6215,7 +6461,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "c6",
+         "opts": [
+          "c6"
+         ]
         },
         {
          "k": "scalar",
@@ -6241,7 +6491,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "afterApplySprint",
+         "opts": [
+          "afterApplySprint"
+         ]
         },
         {
          "k": "scalar",
@@ -6477,7 +6731,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "afterBurst",
+         "opts": [
+          "afterBurst"
+         ]
         },
         {
          "k": "scalar",
@@ -6504,7 +6762,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "afterBurst",
+         "opts": [
+          "afterBurst"
+         ]
         },
         {
          "k": "scalar",
@@ -6531,7 +6793,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "afterReact",
+         "opts": [
+          "afterReact"
+         ]
         },
         {
          "k": "scalar",
@@ -6897,7 +7163,11 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "TenguJuuraiAmbush",
+         "opts": [
+          "TenguJuuraiAmbush"
+         ]
         },
         {
          "k": "stat",
@@ -6927,7 +7197,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "TenguJuuraiAmbush",
+        "opts": [
+         "TenguJuuraiAmbush"
+        ]
        },
        {
         "k": "cond",
@@ -6935,7 +7209,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "c6",
+        "opts": [
+         "c6"
+        ]
        },
        {
         "k": "cons",
@@ -7880,7 +8158,12 @@
        "inner": {
         "k": "num",
         "v": 0
-       }
+       },
+       "opt": "overloaded",
+       "opts": [
+        "steady",
+        "overloaded"
+       ]
       }
      }
     },
@@ -7938,7 +8221,12 @@
           "k": "scalar",
           "talent": "constellation2",
           "index": 2
-         }
+         },
+         "opt": "overloaded",
+         "opts": [
+          "steady",
+          "overloaded"
+         ]
         }
        }
       ]
@@ -8295,7 +8583,13 @@
           "talent": "passive2",
           "index": 3,
           "sub": 0
-         }
+         },
+         "opt": "3",
+         "opts": [
+          "1",
+          "2",
+          "3"
+         ]
         },
         {
          "k": "stat",
@@ -9475,7 +9769,12 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "sc",
+          "opts": [
+           "sc",
+           "ss"
+          ]
          },
          {
           "k": "cond",
@@ -9483,7 +9782,12 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "ss",
+          "opts": [
+           "sc",
+           "ss"
+          ]
          }
         ]
        }
@@ -9516,7 +9820,12 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "sc",
+        "opts": [
+         "sc",
+         "ss"
+        ]
        }
       ]
      }
@@ -9547,7 +9856,12 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "ss",
+        "opts": [
+         "sc",
+         "ss"
+        ]
        }
       ]
      }
@@ -9929,7 +10243,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "skillEye",
+        "opts": [
+         "skillEye"
+        ]
        },
        {
         "k": "scalar",
@@ -10002,7 +10320,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "c4",
+        "opts": [
+         "c4"
+        ]
        },
        {
         "k": "cons",
@@ -10703,7 +11025,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "quill",
+        "opts": [
+         "quill"
+        ]
        },
        {
         "k": "stat",
@@ -10745,7 +11071,11 @@
           "talent": "passive1",
           "index": 0,
           "sub": 0
-         }
+         },
+         "opt": "field",
+         "opts": [
+          "field"
+         ]
         }
        }
       ]
@@ -10765,7 +11095,11 @@
         "talent": "passive2",
         "index": 0,
         "sub": 0
-       }
+       },
+       "opt": "press",
+       "opts": [
+        "press"
+       ]
       }
      }
     },
@@ -10783,7 +11117,11 @@
         "talent": "passive2",
         "index": 0,
         "sub": 0
-       }
+       },
+       "opt": "press",
+       "opts": [
+        "press"
+       ]
       }
      }
     },
@@ -10801,7 +11139,11 @@
         "talent": "passive2",
         "index": 2,
         "sub": 0
-       }
+       },
+       "opt": "hold",
+       "opts": [
+        "hold"
+       ]
       }
      }
     },
@@ -10819,7 +11161,11 @@
         "talent": "passive2",
         "index": 2,
         "sub": 0
-       }
+       },
+       "opt": "hold",
+       "opts": [
+        "hold"
+       ]
       }
      }
     },
@@ -10837,7 +11183,11 @@
         "talent": "passive2",
         "index": 2,
         "sub": 0
-       }
+       },
+       "opt": "hold",
+       "opts": [
+        "hold"
+       ]
       }
      }
     },
@@ -10866,7 +11216,11 @@
           "talent": "passive1",
           "index": 0,
           "sub": 0
-         }
+         },
+         "opt": "field",
+         "opts": [
+          "field"
+         ]
         }
        }
       ]
@@ -11050,7 +11404,12 @@
         "inner": {
          "k": "num",
          "v": 2
-        }
+        },
+        "opt": "2",
+        "opts": [
+         "1",
+         "2"
+        ]
        }
       ]
      }
@@ -11071,7 +11430,12 @@
         "inner": {
          "k": "num",
          "v": 2
-        }
+        },
+        "opt": "2",
+        "opts": [
+         "1",
+         "2"
+        ]
        }
       ]
      }
@@ -11139,7 +11503,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "0",
+          "opts": [
+           "0",
+           "1",
+           "2",
+           "3"
+          ]
          },
          {
           "k": "talent",
@@ -11160,7 +11531,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "1",
+          "opts": [
+           "0",
+           "1",
+           "2",
+           "3"
+          ]
          },
          {
           "k": "talent",
@@ -11181,7 +11559,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "2",
+          "opts": [
+           "0",
+           "1",
+           "2",
+           "3"
+          ]
          },
          {
           "k": "talent",
@@ -11202,7 +11587,14 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "3",
+          "opts": [
+           "0",
+           "1",
+           "2",
+           "3"
+          ]
          },
          {
           "k": "talent",
@@ -12015,7 +12407,13 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "hydro",
+         "opts": [
+          "hydro",
+          "pyro",
+          "electro"
+         ]
         },
         {
          "k": "cond",
@@ -12049,7 +12447,13 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "pyro",
+         "opts": [
+          "hydro",
+          "pyro",
+          "electro"
+         ]
         },
         {
          "k": "cond",
@@ -12083,7 +12487,13 @@
          "inner": {
           "k": "num",
           "v": 1
-         }
+         },
+         "opt": "electro",
+         "opts": [
+          "hydro",
+          "pyro",
+          "electro"
+         ]
         },
         {
          "k": "cond",
@@ -12732,7 +13142,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "sc",
+          "opts": [
+           "sc"
+          ]
          },
          {
           "k": "talent",
@@ -13171,7 +13585,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "takeDmg",
+          "opts": [
+           "takeDmg"
+          ]
          }
         },
         {
@@ -13422,7 +13840,14 @@
        "inner": {
         "k": "num",
         "v": 0
-       }
+       },
+       "opt": "above3",
+       "opts": [
+        "below",
+        "above1",
+        "above2",
+        "above3"
+       ]
       }
      }
     }
@@ -13494,7 +13919,11 @@
          "talent": "passive1",
          "index": 0,
          "sub": 0
-        }
+        },
+        "opt": "pyro",
+        "opts": [
+         "pyro"
+        ]
        }
       }
      }
@@ -13516,7 +13945,11 @@
          "talent": "passive1",
          "index": 2,
          "sub": 0
-        }
+        },
+        "opt": "cryo",
+        "opts": [
+         "cryo"
+        ]
        }
       }
      }
@@ -13878,7 +14311,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "inBurst",
+        "opts": [
+         "inBurst"
+        ]
        },
        {
         "k": "talent",
@@ -13903,7 +14340,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "inBurst",
+        "opts": [
+         "inBurst"
+        ]
        },
        {
         "k": "talent",
@@ -13928,7 +14369,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "inBurst",
+        "opts": [
+         "inBurst"
+        ]
        },
        {
         "k": "talent",
@@ -13953,7 +14398,11 @@
         "inner": {
          "k": "num",
          "v": 1
-        }
+        },
+        "opt": "inBurst",
+        "opts": [
+         "inBurst"
+        ]
        },
        {
         "k": "asc",
@@ -13973,7 +14422,15 @@
            "inner": {
             "k": "num",
             "v": 5
-           }
+           },
+           "opt": "4",
+           "opts": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4"
+           ]
           }
          ]
         }
@@ -14035,7 +14492,11 @@
         "k": "scalar",
         "talent": "constellation4",
         "index": 1
-       }
+       },
+       "opt": "c4BelowHP",
+       "opts": [
+        "c4BelowHP"
+       ]
       }
      }
     }
@@ -14532,7 +14993,11 @@
           "k": "scalar",
           "talent": "constellation4",
           "index": 0
-         }
+         },
+         "opt": "hit",
+         "opts": [
+          "hit"
+         ]
         }
        },
        {
@@ -14592,7 +15057,13 @@
          "k": "scalar",
          "talent": "constellation2",
          "index": 6
-        }
+        },
+        "opt": "4",
+        "opts": [
+         "2",
+         "3",
+         "4"
+        ]
        }
       }
      }
@@ -14616,7 +15087,13 @@
           "k": "scalar",
           "talent": "constellation2",
           "index": 6
-         }
+         },
+         "opt": "4",
+         "opts": [
+          "2",
+          "3",
+          "4"
+         ]
         }
        }
       }
@@ -14970,7 +15447,11 @@
         "k": "scalar",
         "talent": "constellation1",
         "index": 1
-       }
+       },
+       "opt": "c1",
+       "opts": [
+        "c1"
+       ]
       }
      }
     },
@@ -14989,7 +15470,11 @@
           "inner": {
            "k": "num",
            "v": 1
-          }
+          },
+          "opt": "skill",
+          "opts": [
+           "skill"
+          ]
          },
          {
           "k": "asc",
@@ -15023,7 +15508,11 @@
           "k": "scalar",
           "talent": "constellation2",
           "index": 0
-         }
+         },
+         "opt": "c2",
+         "opts": [
+          "c2"
+         ]
         }
        }
       ]

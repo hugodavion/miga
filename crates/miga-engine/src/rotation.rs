@@ -17,6 +17,16 @@ pub struct Step {
     /// Times the attack is used over the rotation; may be an average (e.g. an
     /// off-field summon attacking every 3.2 s over 21 s: 21 / 3.2).
     pub count: f64,
+    /// These hits receive the character's trigger-limited buff (e.g. the first 10
+    /// Normal Attack hits after Skirk's Havoc: Extinction). The rotation's source
+    /// note must say how the hits were counted.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub limited: bool,
+    /// Multiplier on the whole hit set by the game (e.g. Furina's Salon Members deal
+    /// 110–140 % of their DMG when consuming party HP). The note gives the rule and
+    /// the assumption; exact as long as the hit has no flat additive DMG bonus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub factor: Option<f64>,
     /// Where the count comes from, when it is not a player input.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<Localized>,
@@ -121,10 +131,18 @@ pub fn evaluate(team: &TeamResult, r: &Rotation) -> RotationResult {
             .members
             .iter()
             .find(|m| m.key == s.character)
-            .and_then(|m| m.hits.iter().find(|h| h.id == s.hit));
+            .and_then(|m| {
+                let list = if s.limited && !m.limited_hits.is_empty() {
+                    &m.limited_hits
+                } else {
+                    &m.hits
+                };
+                list.iter().find(|h| h.id == s.hit)
+            });
         match hit {
             Some(h) => {
-                *per.entry(s.character.clone()).or_default() += h.average * h.multi as f64 * s.count
+                *per.entry(s.character.clone()).or_default() +=
+                    h.average * h.multi as f64 * s.count * s.factor.unwrap_or(1.0)
             }
             None => missing.push(s.clone()),
         }

@@ -10,7 +10,8 @@ Import GOOD/Leyline et compte mémorisé · données de jeu FR/EN (personnages, 
 ### 1. Rotations et DPS réel
 - ✅ Moteur de rotation, DPS d'équipe et personnel, tableau % DPS d'équipe / % DPS personnel, saisie de rotation par le joueur.
 - ✅ Bibliothèque de rotations sourcées démarrée (1 équipe : Skirk / Furina / Escoffier / Vodyanitsa, KQM, DPS partiel).
-- À faire : compter les coups hors terrain (durées et intervalles des invocations tirés des textes du jeu), la Q de Skirk en état de compétence, puis ajouter d'autres rotations publiées avec durée ; vidéos précises par équipe.
+- ✅ Coups hors terrain comptés depuis des mécaniques sourcées (`gamedata/manual/mechanics.json`) ; Dépérissement de Skirk appliqué à ses 10 coups.
+- À faire : 1er coup du cor de Vodyanitsa (non publié) ; étendre les mécaniques aux autres personnages, ajouter d'autres rotations publiées avec durée ; vidéos précises par équipe.
 - À faire : **suggestion automatique des meilleures équipes** du compte : possible honnêtement seulement pour les équipes qui ont une rotation sourcée (sinon, classement par dégâts par coup, signalé comme tel).
 - Format de rotation par équipe : suite d'actions, nombre de coups, durée, source (guide, date).
 - Premières rotations sourcées pour les équipes du compte de test, puis bibliothèque partagée.

@@ -132,6 +132,8 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
                     steps[i] = { ...s, count: Math.max(0, Number(e.target.value)) };
                     update({ ...draft, steps });
                   }} />
+                  {s.factor ? <span className="step-tag" title={t.ro_factor}>×{s.factor.toLocaleString(lang)}</span> : null}
+                  {s.limited ? <span className="step-tag" title={t.ro_limited}>{t.ro_limited}</span> : null}
                 </td>
                 <td><button className="close mini" onClick={() => update({ ...draft, steps: draft.steps.filter((_, j) => j !== i) })}>×</button></td>
               </tr>

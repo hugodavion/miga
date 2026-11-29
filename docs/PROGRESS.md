@@ -72,6 +72,12 @@ _Dernière mise à jour : 2026-11-28_
 - Valeurs vérifiées : Bennett 56 % de l’ATQ de base (niv. 1), Kazuha 0,04 %/maîtrise, Ancien rituel royal 4p, résonance Pyro, Furina Fanfare au maximum, Escoffier −55 % RÉS avec 4 Hydro/Cryo, Mona A4 = 20 % de la recharge.
 - 46 tests verts (moteur) ; vérifié à l’écran.
 
+## Fait (suite 8, 2026-11-29) — mécaniques sourcées
+- `gamedata/manual/mechanics.json` : parfaits glacés et lame fluide d'Escoffier, membres du salon de Furina (intervalles + × 1,4), Dépérissement de Skirk (10 coups, 0,1 s). Chaque valeur porte sa source (gcsim commit 41bfe49 ou texte du jeu).
+- Rotation Skirk / Furina / Escoffier / Vodyanitsa complétée : seul le cor du printemps de Vodyanitsa reste non compté.
+- Moteur : `limited_hits` par membre, étapes `limited` et `factor` ; conditions à états exclusifs corrigées dans l'extracteur.
+- 4 nouveaux tests (recomptage des coups, 10 déclenchements exactement, citations du jeu, un seul état de failles du néant).
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

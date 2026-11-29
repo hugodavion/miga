@@ -32,6 +32,8 @@ fn weapon_table_speed_if_private_present() {
         kind: RotationKind::Custom,
         duration: 10.0,
         steps: vec![Step {
+            limited: false,
+            factor: None,
             character: "Skirk".into(),
             hit,
             count: 1.0,

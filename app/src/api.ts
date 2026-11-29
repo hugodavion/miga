@@ -106,7 +106,7 @@ export interface TeamView {
 }
 
 export interface Localized { fr: string; en: string }
-export interface Step { character: string; hit: string; count: number; note?: Localized | null }
+export interface Step { character: string; hit: string; count: number; limited?: boolean; factor?: number | null; note?: Localized | null }
 export interface Rotation {
   kind: "sourced" | "custom"; duration: number; steps: Step[];
   source?: { title: string; url: string | null; date: string | null; notation?: string[] } | null;

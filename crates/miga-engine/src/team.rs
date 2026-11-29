@@ -58,6 +58,13 @@ pub enum CValue {
     Cond {
         name: String,
         inner: Box<CValue>,
+        /// For a list conditional (mutually exclusive states): the state this value
+        /// belongs to, and all states in source order. Only one state can hold at a
+        /// time: with conditions on, the last one (the strongest: e.g. 3 Void Rifts).
+        #[serde(default)]
+        opt: Option<String>,
+        #[serde(default)]
+        opts: Vec<String>,
     },
     Gate {
         name: String,
@@ -199,6 +206,11 @@ pub struct MemberResult {
     pub key: String,
     pub stats: FinalStats,
     pub hits: Vec<HitDamage>,
+    /// The same hits with this member's trigger-limited buffs applied (see
+    /// `gamedata/manual/limited_buffs.json`). Only rotation steps that say which
+    /// hits receive such a buff use these; empty when the member has none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub limited_hits: Vec<HitDamage>,
     pub received: Vec<Received>,
     pub reaction: Option<ReactionMode>,
 }
@@ -291,8 +303,11 @@ fn eval_raw(v: &CValue, c: &EvalCtx) -> Option<f64> {
                 0.0
             }
         }
-        Cond { inner, .. } => {
-            if c.a.conditions_on {
+        Cond {
+            inner, opt, opts, ..
+        } => {
+            let state_holds = opt.is_none() || opts.last() == opt.as_ref();
+            if c.a.conditions_on && state_holds {
                 eval_raw(inner, c)?
             } else {
                 0.0
@@ -354,6 +369,8 @@ pub fn evaluate(gd: &GameData, members: &[Member], enemy: Enemy, a: Assumptions)
         .collect();
     let mut extra: Vec<Vec<Contribution>> = vec![Vec::new(); members.len()];
     let mut received: Vec<Vec<Received>> = vec![Vec::new(); members.len()];
+    // Trigger-limited self buffs, kept apart: applied only to the hits a rotation marks.
+    let mut limited: Vec<Vec<Contribution>> = vec![Vec::new(); members.len()];
     let mut unmodelled: Vec<String> = own.iter().flat_map(|c| c.unmodelled.clone()).collect();
     let mut res_change: BTreeMap<String, f64> = BTreeMap::new();
     let mut enemy_def_red = 0.0;
@@ -392,6 +409,23 @@ pub fn evaluate(gd: &GameData, members: &[Member], enemy: Enemy, a: Assumptions)
         for b in &src.buffs {
             if let Some(reason) = limited_buff(&m.ch.key, &b.stat) {
                 unmodelled.push(format!("{}: {reason}", m.ch.key));
+                if b.scope == "self" {
+                    let ctx = EvalCtx {
+                        gd,
+                        source: m.ch,
+                        source_stats: &own[si].stats,
+                        target_element: Some(elements[si].as_str()),
+                        team_elements: &elements,
+                        a,
+                    };
+                    if let Some(v) = eval(&b.value, &ctx).filter(|v| *v != 0.0) {
+                        limited[si].push(Contribution {
+                            source: Source::Character,
+                            stat: b.stat.clone(),
+                            value: v,
+                        });
+                    }
+                }
                 continue;
             }
             let targets: Vec<usize> = match b.scope.as_str() {
@@ -536,10 +570,18 @@ pub fn evaluate(gd: &GameData, members: &[Member], enemy: Enemy, a: Assumptions)
                 reaction: m.reaction,
             };
             let hits = character_hits_in(gd, m.ch, &s, &ctx);
+            let limited_hits = if limited[i].is_empty() {
+                Vec::new()
+            } else {
+                let mut l = s.clone();
+                l.contributions.extend(limited[i].iter().cloned());
+                character_hits_in(gd, m.ch, &resum(l), &ctx)
+            };
             MemberResult {
                 key: m.ch.key.clone(),
                 stats: s,
                 hits,
+                limited_hits,
                 received: received[i].clone(),
                 reaction: m.reaction,
             }

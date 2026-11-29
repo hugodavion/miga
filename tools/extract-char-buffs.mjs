@@ -42,6 +42,8 @@ function analyse(file) {
   const boolConds = new Set();
   const numConds = {};
   const listConds = new Set();
+  // Options of each list conditional, in source order (mutually exclusive states).
+  const listOpts = {};
   const text = (n) => n.getText(sf).replace(/\s+/g, " ").slice(0, 160);
 
   const scan = (n) => {
@@ -52,7 +54,11 @@ function analyse(file) {
         const names = n.name.elements.map((e) => e.name.getText(sf));
         const fn = init.expression.text;
         if (fn === "allBoolConditionals") names.forEach((x) => boolConds.add(x));
-        if (fn === "allListConditionals") names.forEach((x) => listConds.add(x));
+        if (fn === "allListConditionals") {
+          const arr = init.arguments[1];
+          const opts = arr && ts.isArrayLiteralExpression(arr) ? arr.elements.filter(ts.isStringLiteral).map((x) => x.text) : [];
+          names.forEach((x) => { listConds.add(x); listOpts[x] = opts; });
+        }
         if (fn === "allNumConditionals") {
           const max = init.arguments[3] && ts.isNumericLiteral(init.arguments[3]) ? Number(init.arguments[3].text) : null;
           names.forEach((x) => (numConds[x] = max));
@@ -110,8 +116,16 @@ function analyse(file) {
         const opts = a[0].properties.filter(ts.isPropertyAssignment).map((p) => value(p.initializer, env));
         if (!opts.length) return { k: "unknown", text: text(e) };
         const nums = opts.filter((o) => o.k === "num");
-        const chosen = nums.length === opts.length ? nums.reduce((x, y) => (y.v > x.v ? y : x)) : opts[opts.length - 1];
-        return { k: "cond", name: callee.expression.text, inner: chosen };
+        const ci = nums.length === opts.length ? opts.indexOf(nums.reduce((x, y) => (y.v > x.v ? y : x))) : opts.length - 1;
+        const cname = callee.expression.text;
+        const out = { k: "cond", name: cname, inner: opts[ci] };
+        // List conditionals are exclusive states: remember which one this value belongs to,
+        // so that only one state of the list is applied (not the sum of all of them).
+        if (listConds.has(cname) && listOpts[cname]?.length) {
+          out.opt = a[0].properties.filter(ts.isPropertyAssignment)[ci].name.getText(sf).replace(/^['"]|['"]$/g, "");
+          out.opts = listOpts[cname];
+        }
+        return out;
       }
       if (name === "ifOn" && ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && listConds.has(callee.expression.text) && a.length >= 1) {
         return { k: "cond", name: callee.expression.text, inner: value(a[0], env) };
