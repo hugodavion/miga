@@ -49,6 +49,9 @@ pub struct Window {
     /// maximum while its build-up is not modelled); outside it, off.
     #[serde(default)]
     pub assumed: bool,
+    /// Only the character on the field benefits (e.g. standing in a field).
+    #[serde(default)]
+    pub active_only: bool,
 }
 
 fn one() -> f64 {
@@ -78,6 +81,20 @@ pub struct Timeline {
     pub windows: Vec<Window>,
     #[serde(default)]
     pub trigger_buffs: Vec<TriggerBuff>,
+    /// Conditions ruled by this timeline even without any window (then off).
+    #[serde(default)]
+    pub declared: Vec<(String, String)>,
+    /// Who is on the field, frame spans [start, end).
+    #[serde(default)]
+    pub active: Vec<ActiveSpan>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveSpan {
+    pub character: String,
+    pub start: f64,
+    pub end: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -134,7 +151,13 @@ pub fn evaluate(
         .windows
         .iter()
         .map(|w| (w.owner.clone(), w.cond.clone()))
+        .chain(tl.declared.iter().cloned())
         .collect();
+    let is_active = |c: &str, f: f64| {
+        tl.active
+            .iter()
+            .any(|a| a.character == c && a.start <= f && f < a.end)
+    };
     let mut cache: BTreeMap<String, TeamResult> = BTreeMap::new();
     let mut assumed: BTreeSet<(String, String)> = BTreeSet::new();
     let mut rows = Vec::with_capacity(order.len());
@@ -153,6 +176,7 @@ pub fn evaluate(
             .windows
             .iter()
             .filter(|w| w.start <= h.frame && h.frame < w.end)
+            .filter(|w| !w.active_only || is_active(&h.character, h.frame))
         {
             let key = (w.owner.clone(), w.cond.clone());
             if w.assumed {

@@ -98,6 +98,20 @@
      33
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     10
+    ],
+    "cons": [
+     10
+    ],
+    "skill": [
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -263,6 +277,21 @@
     "chargeHitmarks": [
      20,
      20
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     75,
+     null
+    ],
+    "plunge": [
+     37,
+     39,
+     null
+    ],
+    "skill": [
+     25,
+     1
     ]
    },
    "timings": {},
@@ -456,6 +485,19 @@
      51
     ]
    },
+   "inlineHitmarks": {
+    "plunge": [
+     null,
+     46,
+     48,
+     null
+    ],
+    "skill": [
+     19,
+     28,
+     null
+    ]
+   },
    "timings": {
     "mirrorInterval": 233
    },
@@ -594,6 +636,11 @@
      86
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     100
+    ]
+   },
    "timings": {
     "rushingIceDuration": 600,
     "delay": 0
@@ -722,6 +769,22 @@
     "skillHoldHitmark": 113
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0,
+     0
+    ],
+    "charge": [
+     24
+    ],
+    "skill": [
+     18,
+     113
+    ]
+   },
    "timings": {
     "fieldFirstTick": 79,
     "fieldInterval": 118,
@@ -864,6 +927,7 @@
      86
     ]
    },
+   "inlineHitmarks": {},
    "timings": {
     "c1Delay": 9
    },
@@ -1044,6 +1108,30 @@
     "finalHitmark": 38
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "charge": [
+     0
+    ],
+    "cons": [
+     50
+    ],
+    "plunge": [
+     47,
+     48,
+     null
+    ],
+    "skill": [
+     17,
+     38,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -1224,6 +1312,19 @@
      39
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "plunge": [
+     46,
+     48,
+     null
+    ],
+    "skill": [
+     33
+    ]
+   },
    "timings": {},
    "customDash": true,
    "unparsed": [
@@ -1391,6 +1492,26 @@
     "collisionHitmark": 39
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     5
+    ],
+    "burst": [
+     38
+    ],
+    "charge": [
+     24
+    ],
+    "plunge": [
+     45,
+     47,
+     360
+    ],
+    "skill": [
+     0
+    ]
+   },
    "timings": {
     "delay": 360
    },
@@ -1515,6 +1636,11 @@
     "skillFirstHitmark": 13
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "cons": [
+     13
+    ]
+   },
    "timings": {
     "burstTickRelease": 21,
     "burstTickTravel": 8,
@@ -1779,6 +1905,17 @@
      78
     ]
    },
+   "inlineHitmarks": {
+    "plunge": [
+     44,
+     45,
+     null
+    ],
+    "skill": [
+     null,
+     0
+    ]
+   },
    "timings": {
     "skillDuration": 901
    },
@@ -1894,6 +2031,17 @@
     "skillHitmark": 23
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     28
+    ],
+    "cons": [
+     1
+    ],
+    "skill": [
+     23
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -2089,6 +2237,22 @@
      ]
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     37
+    ],
+    "plunge": [
+     36,
+     38,
+     null
+    ],
+    "skill": [
+     16,
+     0,
+     166,
+     94
+    ]
+   },
    "timings": {
     "burstBuffDuration": 126,
     "cdDelay": 43
@@ -2241,6 +2405,23 @@
      91
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     33,
+     1
+    ],
+    "charge": [
+     25
+    ],
+    "cons": [
+     1
+    ],
+    "plunge": [
+     42,
+     45,
+     null
+    ]
+   },
    "timings": {
     "duration": 720
    },
@@ -2388,6 +2569,30 @@
     "skillHoldHitmark": 111
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     53,
+     0
+    ],
+    "charge": [
+     0,
+     0
+    ],
+    "cons": [
+     0
+    ],
+    "plunge": [
+     44,
+     46,
+     null
+    ],
+    "skill": [
+     31,
+     null,
+     0,
+     0
+    ]
+   },
    "timings": {
     "burstConsumeDelay": 7,
     "skillPressDelay": 29,
@@ -2591,6 +2796,34 @@
      19
     ]
    },
+   "inlineHitmarks": {
+    "aimed": [
+     null,
+     0
+    ],
+    "asc": [
+     60
+    ],
+    "attack": [
+     null,
+     0
+    ],
+    "burst": [
+     96,
+     null
+    ],
+    "cons": [
+     1,
+     1
+    ],
+    "plunge": [
+     50,
+     null
+    ],
+    "skill": [
+     3
+    ]
+   },
    "timings": {
     "skillAimChargeDelay": 10,
     "skillAimFallDelay": 29
@@ -2735,6 +2968,20 @@
     "skillHoldArkheHitmark": 55
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     59,
+     null
+    ],
+    "charge": [
+     27
+    ],
+    "skill": [
+     25,
+     null,
+     null
+    ]
+   },
    "timings": {
     "snapshotDelay": 43,
     "skillHealInterval": 120
@@ -2876,6 +3123,24 @@
     "skillHitmarks": [
      21,
      37
+    ]
+   },
+   "inlineHitmarks": {
+    "asc": [
+     1
+    ],
+    "attack": [
+     0
+    ],
+    "kinu": [
+     0
+    ],
+    "plunge": [
+     41
+    ],
+    "skill": [
+     0,
+     0
     ]
    },
    "timings": {
@@ -3031,6 +3296,23 @@
      67
     ]
    },
+   "inlineHitmarks": {
+    "asc": [
+     0
+    ],
+    "burst": [
+     null,
+     77
+    ],
+    "plunge": [
+     47,
+     47,
+     null
+    ],
+    "skill": [
+     36
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -3144,6 +3426,19 @@
     "obsidianTzitzimitlHitmark": 20
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     118,
+     0
+    ],
+    "charge": [
+     10
+    ],
+    "skill": [
+     20,
+     0
+    ]
+   },
    "timings": {
     "itzpapaInterval": 59
    },
@@ -3352,6 +3647,25 @@
      1
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     null,
+     0,
+     42
+    ],
+    "charge": [
+     38
+    ],
+    "cons": [
+     null,
+     0
+    ],
+    "skill": [
+     11,
+     11,
+     11
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -3476,6 +3790,18 @@
     "skillHitmarks": [
      34,
      138
+    ]
+   },
+   "inlineHitmarks": {
+    "asc": [
+     0
+    ],
+    "burst": [
+     25,
+     0
+    ],
+    "cons": [
+     22
     ]
    },
    "timings": {
@@ -3604,6 +3930,16 @@
     "skillHitmark": 21
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     110
+    ],
+    "skill": [
+     20,
+     0,
+     0
+    ]
+   },
    "timings": {
     "burstDur": 1200
    },
@@ -3881,6 +4217,33 @@
      ]
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     null,
+     0
+    ],
+    "charge": [
+     24,
+     27
+    ],
+    "cons": [
+     0
+    ],
+    "plunge": [
+     44,
+     47,
+     46,
+     48,
+     null,
+     null
+    ],
+    "skill": [
+     21,
+     28,
+     28,
+     28
+    ]
+   },
    "timings": {
     "skillCDDelay": 17,
     "skillBCDDelay": 26
@@ -4015,6 +4378,11 @@
     "skillHitmarks": [
      27,
      28
+    ]
+   },
+   "inlineHitmarks": {
+    "attack": [
+     0
     ]
    },
    "timings": {},
@@ -4206,6 +4574,22 @@
      27
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     0,
+     0
+    ],
+    "plunge": [
+     38,
+     41,
+     null
+    ],
+    "skill": [
+     20,
+     2,
+     40
+    ]
+   },
    "timings": {
     "a1ReductionDuration": 360,
     "a4DoTHealInterval": 120,
@@ -4365,6 +4749,18 @@
      24,
      28,
      46
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     1,
+     null,
+     null
+    ],
+    "plunge": [
+     36,
+     40,
+     null
     ]
    },
    "timings": {},
@@ -4527,6 +4923,12 @@
      86
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     58,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -4640,6 +5042,22 @@
      46,
      59,
      59
+    ]
+   },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "cons": [
+     10
+    ],
+    "plunge": [
+     38,
+     40,
+     null
     ]
    },
    "timings": {
@@ -4786,6 +5204,24 @@
      32,
      37,
      42
+    ]
+   },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     null,
+     0,
+     null,
+     9
+    ],
+    "charge": [
+     17
+    ],
+    "skill": [
+     0,
+     0
     ]
    },
    "timings": {
@@ -4937,6 +5373,26 @@
     "lumidouceArkheHitmark": 62
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "asc": [
+     18
+    ],
+    "burst": [
+     12
+    ],
+    "charge": [
+     26
+    ],
+    "plunge": [
+     47,
+     49,
+     null
+    ],
+    "skill": [
+     37,
+     62
+    ]
+   },
    "timings": {
     "burstTickInterval": 18,
     "burstMarkDuration": 42,
@@ -5066,6 +5522,27 @@
     "skillAlignedHitmark": 83
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "charge": [
+     20
+    ],
+    "plunge": [
+     41,
+     43,
+     null
+    ],
+    "skill": [
+     23,
+     null,
+     null
+    ]
+   },
    "timings": {
     "a1FirstTick": 157,
     "a1Interval": 58.5,
@@ -5241,6 +5718,26 @@
      92
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     100,
+     35
+    ],
+    "plunge": [
+     37,
+     41,
+     null
+    ],
+    "skill": [
+     20,
+     49,
+     null,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -5370,6 +5867,15 @@
     "aimedHitmarks": [
      15,
      86
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     54
+    ],
+    "skill": [
+     14,
+     0
     ]
    },
    "timings": {},
@@ -5521,6 +6027,18 @@
     "aimedHitmarks": [
      15,
      86
+    ]
+   },
+   "inlineHitmarks": {
+    "asc": [
+     4
+    ],
+    "burst": [
+     18,
+     8
+    ],
+    "skill": [
+     38
     ]
    },
    "timings": {
@@ -5684,6 +6202,30 @@
     "spearStormHitmark": 23
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     0
+    ],
+    "burst": [
+     0,
+     null,
+     71,
+     44,
+     62
+    ],
+    "charge": [
+     28,
+     28
+    ],
+    "cons": [
+     20
+    ],
+    "skill": [
+     19,
+     23
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -5849,6 +6391,22 @@
     "skillPressureHitmarks": [
      42,
      37
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     44
+    ],
+    "plunge": [
+     43,
+     45,
+     null
+    ],
+    "skill": [
+     29,
+     62,
+     null,
+     null
     ]
    },
    "timings": {},
@@ -6055,6 +6613,27 @@
     "ousiaBubbleHitmark": 18
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     0
+    ],
+    "burst": [
+     98
+    ],
+    "charge": [
+     0
+    ],
+    "plunge": [
+     46,
+     47,
+     6
+    ],
+    "skill": [
+     18,
+     0
+    ]
+   },
    "timings": {
     "burstDur": 1092,
     "fanfareDrainToGainDelay": 6,
@@ -6212,6 +6791,17 @@
     "specialPlungeHitmark": 32
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     60
+    ],
+    "plunge": [
+     43,
+     46,
+     null,
+     32
+    ]
+   },
    "timings": {
     "burstDuration": 720
    },
@@ -6380,6 +6970,20 @@
      103
     ]
    },
+   "inlineHitmarks": {
+    "aimed": [
+     10,
+     null,
+     null
+    ],
+    "burst": [
+     8
+    ],
+    "skill": [
+     13,
+     373
+    ]
+   },
    "timings": {
     "c4Dur": 180
    },
@@ -6505,6 +7109,15 @@
     "aimedHitmarks": [
      15,
      86
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     0,
+     1
+    ],
+    "skill": [
+     0
     ]
    },
    "timings": {
@@ -6668,6 +7281,21 @@
     "skillHitmark": 20
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     34,
+     34,
+     40
+    ],
+    "charge": [
+     24
+    ],
+    "plunge": [
+     44,
+     47,
+     null
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -6984,6 +7612,30 @@
      ]
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     0
+    ],
+    "burst": [
+     66
+    ],
+    "charge": [
+     19,
+     3
+    ],
+    "plunge": [
+     44,
+     45,
+     45,
+     46,
+     null
+    ],
+    "skill": [
+     14,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -7102,6 +7754,18 @@
     "skillHitmark": 9
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     38
+    ],
+    "charge": [
+     21,
+     25
+    ],
+    "skill": [
+     9
+    ]
+   },
    "timings": {},
    "customDash": true,
    "unparsed": []
@@ -7270,6 +7934,30 @@
     "skillCancelPlungeHitmark": 39
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     0
+    ],
+    "burst": [
+     41,
+     38
+    ],
+    "charge": [
+     null,
+     0
+    ],
+    "cons": [
+     0
+    ],
+    "plunge": [
+     38,
+     null
+    ],
+    "skill": [
+     39
+    ]
+   },
    "timings": {
     "attackSkillInterval": 54,
     "chargeSkillInterval": 42
@@ -7407,6 +8095,24 @@
     "skillHoldHitmark": 36
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "charge": [
+     23
+    ],
+    "cons": [
+     50
+    ],
+    "skill": [
+     0,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -7528,6 +8234,28 @@
     "skillHitmark": 26
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "asc": [
+     0
+    ],
+    "attack": [
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "charge": [
+     23
+    ],
+    "cons": [
+     0,
+     10
+    ],
+    "skill": [
+     26,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -7631,6 +8359,13 @@
      51,
      24,
      71
+    ]
+   },
+   "inlineHitmarks": {
+    "plunge": [
+     37,
+     40,
+     null
     ]
    },
    "timings": {
@@ -7766,6 +8501,17 @@
     "aimedHitmarks": [
      15,
      85
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     43,
+     null
+    ],
+    "skill": [
+     2,
+     4,
+     null
     ]
    },
    "timings": {
@@ -7907,6 +8653,11 @@
     "skillHitmark": 21
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "charge": [
+     36
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -8070,6 +8821,19 @@
      16
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     0
+    ],
+    "plunge": [
+     45,
+     47,
+     null
+    ],
+    "skill": [
+     28
+    ]
+   },
    "timings": {
     "burstDuration": 480
    },
@@ -8205,6 +8969,19 @@
     "skillHitmark": 35
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     36
+    ],
+    "plunge": [
+     41,
+     41,
+     null
+    ],
+    "skill": [
+     35
+    ]
+   },
    "timings": {
     "burstDuration": 720
    },
@@ -8404,6 +9181,28 @@
      20
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     82,
+     0,
+     0
+    ],
+    "plunge": [
+     46,
+     null,
+     36,
+     null,
+     47,
+     null
+    ],
+    "skill": [
+     10,
+     33
+    ]
+   },
    "timings": {
     "burstFirstTick": 140
    },
@@ -8592,6 +9391,27 @@
      24
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     56,
+     null,
+     197
+    ],
+    "plunge": [
+     46,
+     48,
+     null
+    ],
+    "skill": [
+     25,
+     3,
+     16,
+     16
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": [
@@ -8751,6 +9571,18 @@
      71,
      95,
      119
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     161,
+     0
+    ],
+    "cons": [
+     12
+    ],
+    "skill": [
+     0
     ]
    },
    "timings": {
@@ -8916,6 +9748,24 @@
      37
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0,
+     0,
+     null
+    ],
+    "cons": [
+     0
+    ],
+    "skill": [
+     14,
+     48,
+     null
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -9071,6 +9921,24 @@
      140
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     10
+    ],
+    "burst": [
+     0,
+     12,
+     12,
+     24,
+     24,
+     0
+    ],
+    "plunge": [
+     47,
+     48,
+     null
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -9183,6 +10051,11 @@
     "skillHitmark": 24
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     49
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -9292,6 +10165,15 @@
     "chargeHitmarks": [
      14,
      25
+    ]
+   },
+   "inlineHitmarks": {
+    "cons": [
+     5
+    ],
+    "skill": [
+     11,
+     2
     ]
    },
    "timings": {
@@ -9480,6 +10362,13 @@
      90
     ]
    },
+   "inlineHitmarks": {
+    "plunge": [
+     44,
+     46,
+     null
+    ]
+   },
    "timings": {
     "leapBackDuration": 66
    },
@@ -9606,6 +10495,17 @@
     "skillHoldHitmark": 45
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "charge": [
+     73
+    ],
+    "skill": [
+     16,
+     45,
+     null,
+     0
+    ]
+   },
    "timings": {
     "paleHymnDur": 900,
     "deerDur": 600,
@@ -9713,6 +10613,11 @@
     "chargeHitmarks": [
      16,
      27
+    ]
+   },
+   "inlineHitmarks": {
+    "skill": [
+     32
     ]
    },
    "timings": {
@@ -9875,6 +10780,22 @@
     "skillHoldHitmark": 117
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     56,
+     0,
+     0
+    ],
+    "plunge": [
+     45,
+     47,
+     null
+    ],
+    "skill": [
+     22,
+     117
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -10046,6 +10967,21 @@
      13
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "plunge": [
+     45,
+     47,
+     null
+    ],
+    "skill": [
+     0,
+     0,
+     null
+    ]
+   },
    "timings": {
     "burstDuration": 754,
     "burstEnergyDelay": 6,
@@ -10158,6 +11094,27 @@
     "aimedHitmarks": [
      15,
      72
+    ]
+   },
+   "inlineHitmarks": {
+    "aimed": [
+     null,
+     10,
+     42
+    ],
+    "burst": [
+     0,
+     6
+    ],
+    "cons": [
+     10
+    ],
+    "grinmalkinhat": [
+     null,
+     13
+    ],
+    "skill": [
+     0
     ]
    },
    "timings": {
@@ -10520,6 +11477,41 @@
      37
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     null,
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "charge": [
+     79,
+     0,
+     0,
+     0,
+     0
+    ],
+    "cons": [
+     3,
+     0
+    ],
+    "dash": [
+     0
+    ],
+    "plunge": [
+     37,
+     41,
+     null,
+     null
+    ],
+    "skill": [
+     16,
+     16,
+     16,
+     0
+    ]
+   },
    "timings": {
     "a4Dur": 1200,
     "burstDuration": 420,
@@ -10670,6 +11662,19 @@
     "skillHoldHitmark": 12
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "charge": [
+     26
+    ],
+    "skill": [
+     null,
+     null,
+     46
+    ]
+   },
    "timings": {
     "skillBuffDuration": 720
    },
@@ -10780,6 +11785,22 @@
     "skillHitmark": 2
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     93
+    ],
+    "cons": [
+     0,
+     0
+    ],
+    "skill": [
+     2,
+     null
+    ],
+    "snack": [
+     0
+    ]
+   },
    "timings": {
     "a4Duration": 240,
     "dreamDrifterDurationExtension": 150,
@@ -10961,6 +11982,16 @@
      101
     ]
    },
+   "inlineHitmarks": {
+    "asc": [
+     0
+    ],
+    "burst": [
+     107,
+     null,
+     1
+    ]
+   },
    "timings": {},
    "customDash": true,
    "unparsed": []
@@ -11130,6 +12161,19 @@
      42
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     null,
+     0,
+     10
+    ],
+    "burst": [
+     0
+    ],
+    "skill": [
+     0
+    ]
+   },
    "timings": {
     "a1Delay": 20,
     "skillDelay": 2,
@@ -11268,6 +12312,16 @@
     "skillPressHitmark": 13
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "cons": [
+     1
+    ],
+    "skill": [
+     null,
+     null,
+     3
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -11371,6 +12425,24 @@
     "collisionHitmark": 31
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     104,
+     9
+    ],
+    "cons": [
+     30
+    ],
+    "plunge": [
+     37,
+     40,
+     null
+    ],
+    "skill": [
+     9,
+     0
+    ]
+   },
    "timings": {
     "burstDuration": 720,
     "burstDelay": 154,
@@ -11493,6 +12565,20 @@
     "shortChargeHitmark": 27
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     0
+    ],
+    "charge": [
+     null,
+     0,
+     0
+    ],
+    "cons": [
+     29,
+     29
+    ]
+   },
    "timings": {
     "initialLegalEvalDur": 209,
     "ticks": -1
@@ -11608,6 +12694,21 @@
     "skillHitmark": 9
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     108,
+     0
+    ],
+    "charge": [
+     0
+    ],
+    "cons": [
+     0
+    ],
+    "skill": [
+     9
+    ]
+   },
    "timings": {
     "delay": 0,
     "skillDur": 1200
@@ -11750,6 +12851,22 @@
      27
     ]
    },
+   "inlineHitmarks": {
+    "bountifulcore": [
+     0,
+     0
+    ],
+    "burst": [
+     91,
+     0
+    ],
+    "skill": [
+     16,
+     null,
+     null,
+     1
+    ]
+   },
    "timings": {
     "delayDance": 30,
     "delaySteps": 40,
@@ -11840,6 +12957,11 @@
      110,
      116,
      124
+    ]
+   },
+   "inlineHitmarks": {
+    "skill": [
+     0
     ]
    },
    "timings": {},
@@ -12000,6 +13122,27 @@
     "chargeHitmarks": [
      23,
      26
+    ]
+   },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0,
+     0
+    ],
+    "charge": [
+     0
+    ],
+    "plunge": [
+     39,
+     42,
+     null
+    ],
+    "skill": [
+     0,
+     0
     ]
    },
    "timings": {},
@@ -12166,6 +13309,29 @@
      28
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0,
+     0
+    ],
+    "charge": [
+     30
+    ],
+    "cons": [
+     0,
+     5
+    ],
+    "skill": [
+     23,
+     null,
+     0,
+     0,
+     0
+    ]
+   },
    "timings": {
     "a1TickRate": 59.25,
     "burstFirstTickDelay": 252,
@@ -12294,6 +13460,15 @@
      84
     ]
    },
+   "inlineHitmarks": {
+    "asc": [
+     12
+    ],
+    "burst": [
+     36,
+     0
+    ]
+   },
    "timings": {
     "burstTickHitmark": 60
    },
@@ -12416,6 +13591,22 @@
     "chargeHitmark": 46
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "asc": [
+     45
+    ],
+    "burst": [
+     34,
+     0
+    ],
+    "cons": [
+     63
+    ],
+    "skill": [
+     26,
+     30
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -12584,6 +13775,26 @@
     "chargeHitmarks": [
      15,
      29
+    ]
+   },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     40,
+     82,
+     82
+    ],
+    "plunge": [
+     46,
+     46,
+     null
+    ],
+    "skill": [
+     0,
+     0,
+     1
     ]
    },
    "timings": {
@@ -12870,6 +14081,31 @@
      32
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "charge": [
+     22,
+     0
+    ],
+    "plunge": [
+     47,
+     49,
+     49,
+     51,
+     null,
+     null
+    ],
+    "skill": [
+     51,
+     5
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": [
@@ -13031,6 +14267,23 @@
      55
     ]
    },
+   "inlineHitmarks": {
+    "asc": [
+     37
+    ],
+    "burst": [
+     32,
+     1
+    ],
+    "cons": [
+     1
+    ],
+    "plunge": [
+     44,
+     46,
+     null
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -13181,6 +14434,28 @@
     "skillHitmark": 24
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     15,
+     0,
+     null
+    ],
+    "charge": [
+     22
+    ],
+    "plunge": [
+     42,
+     43,
+     null
+    ],
+    "skill": [
+     24,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -13282,6 +14557,21 @@
      123,
      135,
      147
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     0,
+     0
+    ],
+    "charge": [
+     0,
+     10,
+     0
+    ],
+    "cons": [
+     15,
+     3
     ]
    },
    "timings": {
@@ -13443,6 +14733,15 @@
      86
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     51,
+     null
+    ],
+    "skill": [
+     103
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -13554,6 +14853,22 @@
     "skillHoldKickHitmark": 667
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     12
+    ],
+    "skill": [
+     7,
+     25,
+     48,
+     null,
+     1,
+     1
+    ]
+   },
    "timings": {
     "tickTaskDelay": 20
    },
@@ -13660,6 +14975,18 @@
      16,
      74,
      368
+    ]
+   },
+   "inlineHitmarks": {
+    "aimed": [
+     10,
+     10
+    ],
+    "attack": [
+     10
+    ],
+    "skill": [
+     13
     ]
    },
    "timings": {
@@ -13825,6 +15152,22 @@
     "skillHoldHitmark": 33
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     78,
+     null
+    ],
+    "charge": [
+     25
+    ],
+    "skill": [
+     0,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -13934,6 +15277,15 @@
      14,
      86,
      103
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     0
+    ],
+    "skill": [
+     0,
+     40
     ]
    },
    "timings": {
@@ -14206,6 +15558,21 @@
      46
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     0
+    ],
+    "burst": [
+     null,
+     158
+    ],
+    "cons": [
+     3,
+     null,
+     null
+    ]
+   },
    "timings": {
     "a1Dur": 1054,
     "a4Dur": 1200,
@@ -14380,6 +15747,20 @@
     "collisionHitmark": 39
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     null,
+     0
+    ],
+    "plunge": [
+     45,
+     46,
+     null
+    ],
+    "skill": [
+     42
+    ]
+   },
    "timings": {
     "duration": 480
    },
@@ -14741,6 +16122,24 @@
      27
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     null,
+     0
+    ],
+    "burst": [
+     69
+    ],
+    "riptide": [
+     1,
+     1,
+     1,
+     0
+    ],
+    "skill": [
+     69
+    ]
+   },
    "timings": {
     "cdDelay": 0
    },
@@ -14852,6 +16251,21 @@
     "skillHitmark": 11
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     40,
+     11
+    ],
+    "charge": [
+     27
+    ],
+    "skill": [
+     11
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -15006,6 +16420,14 @@
      161,
      171,
      175
+    ]
+   },
+   "inlineHitmarks": {
+    "aimed": [
+     null,
+     null,
+     35,
+     35
     ]
    },
    "timings": {},
@@ -15280,6 +16702,25 @@
      37
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     88,
+     0
+    ],
+    "charge": [
+     11,
+     11
+    ],
+    "plunge": [
+     11,
+     11,
+     11,
+     null
+    ],
+    "skill": [
+     11
+    ]
+   },
    "timings": {
     "apexDuration": 140
    },
@@ -15460,6 +16901,19 @@
      60
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     null
+    ],
+    "cons": [
+     10
+    ],
+    "skill": [
+     40,
+     null
+    ]
+   },
    "timings": {
     "c6Dur": 180
    },
@@ -15631,6 +17085,18 @@
      86
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     0,
+     null
+    ],
+    "plunge": [
+     58
+    ],
+    "skill": [
+     74
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -15730,6 +17196,14 @@
     "skillHitmark": 2
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "cons": [
+     8
+    ],
+    "skill": [
+     2
+    ]
+   },
    "timings": {
     "burstHitmarkDelay": 6,
     "burstSnapshotDelay": 55,
@@ -15908,6 +17382,31 @@
      119
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     null,
+     0
+    ],
+    "charge": [
+     19,
+     19
+    ],
+    "cons": [
+     0,
+     0
+    ],
+    "plunge": [
+     44,
+     47,
+     null
+    ],
+    "stellar": [
+     0
+    ]
+   },
    "timings": {
     "skillCDDelay": 1
    },
@@ -16068,6 +17567,29 @@
      18,
      33,
      57
+    ]
+   },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0,
+     0
+    ],
+    "charge": [
+     24
+    ],
+    "cons": [
+     0
+    ],
+    "guoba": [
+     10
+    ],
+    "plunge": [
+     45,
+     46,
+     null
     ]
    },
    "timings": {
@@ -16308,6 +17830,21 @@
      46
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     0,
+     5
+    ],
+    "plunge": [
+     0,
+     44,
+     46,
+     null
+    ],
+    "skill": [
+     3
+    ]
+   },
    "timings": {
     "a1Dur": 1200,
     "burstDuration": 960,
@@ -16541,6 +18078,22 @@
     "skillHitmark": 4
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "charge": [
+     16
+    ],
+    "plunge": [
+     46,
+     47,
+     null
+    ],
+    "skill": [
+     4
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -16758,6 +18311,19 @@
      805
     ]
    },
+   "inlineHitmarks": {
+    "charge": [
+     23
+    ],
+    "plunge": [
+     47,
+     50,
+     null
+    ],
+    "skill": [
+     6
+    ]
+   },
    "timings": {
     "c2Interval": 18,
     "c6Duration": 300,
@@ -16900,6 +18466,20 @@
      31
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     20
+    ],
+    "orbital": [
+     1
+    ],
+    "skill": [
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": [
@@ -17033,6 +18613,23 @@
     "c2PulseHitmarks": [
      65,
      83
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     22,
+     0,
+     null,
+     null
+    ],
+    "plunge": [
+     38,
+     40,
+     null
+    ],
+    "skill": [
+     15,
+     1
     ]
    },
    "timings": {},
@@ -17172,6 +18769,26 @@
     "collisionHitmark": 40
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "asc": [
+     64
+    ],
+    "burst": [
+     100
+    ],
+    "kitsune": [
+     null,
+     1
+    ],
+    "plunge": [
+     46,
+     49,
+     null
+    ],
+    "stellar": [
+     12
+    ]
+   },
    "timings": {
     "kitsuneDur": 900
    },
@@ -17302,6 +18919,22 @@
     "skillHitmark": 32
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "asc": [
+     10
+    ],
+    "burst": [
+     24
+    ],
+    "plunge": [
+     45,
+     47,
+     null
+    ],
+    "skill": [
+     32
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -17418,6 +19051,17 @@
     "chargeHitmark": 24
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     16
+    ],
+    "charge": [
+     24
+    ],
+    "cons": [
+     20
+    ]
+   },
    "timings": {
     "burstDur": 360,
     "travelDelay": 13,
@@ -17571,6 +19215,16 @@
     "aimedHitmarks": [
      15,
      86
+    ]
+   },
+   "inlineHitmarks": {
+    "burst": [
+     76,
+     null,
+     17
+    ],
+    "skill": [
+     1
     ]
    },
    "timings": {},
@@ -17745,6 +19399,12 @@
      139
     ]
    },
+   "inlineHitmarks": {
+    "burst": [
+     75,
+     1
+    ]
+   },
    "timings": {
     "duration": 840
    },
@@ -17898,6 +19558,17 @@
      93
     ]
    },
+   "inlineHitmarks": {
+    "attack": [
+     0
+    ],
+    "burst": [
+     0
+    ],
+    "charge": [
+     25
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": []
@@ -18026,6 +19697,22 @@
     "skillHoldHitmark": 48
    },
    "hitmarkLists": {},
+   "inlineHitmarks": {
+    "burst": [
+     101
+    ],
+    "charge": [
+     4
+    ],
+    "skill": [
+     48
+    ],
+    "stele": [
+     0,
+     0,
+     0
+    ]
+   },
    "timings": {},
    "customDash": false,
    "unparsed": [
@@ -18176,6 +19863,17 @@
     "chargeHitmarks": [
      32,
      32
+    ]
+   },
+   "inlineHitmarks": {
+    "attack": [
+     0,
+     0,
+     0
+    ],
+    "skill": [
+     18,
+     0
     ]
    },
    "timings": {},

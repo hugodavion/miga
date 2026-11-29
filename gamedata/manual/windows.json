@@ -8,16 +8,133 @@
       "by": "Furina",
       "on": "cast",
       "what": "burst",
-      "durationParam": {
-        "talent": "burst",
-        "param": "Duration"
-      },
       "value": "assumption",
       "evidenceEn": "When the duration ends, Furina's Fanfare points will be cleared.",
       "assumption": {
         "fr": "Fanfare : présente seulement pendant le déchaînement de Furina ; sa montée avec les variations de PV n'est pas encore modélisée (maximum supposé)",
         "en": "Fanfare: only during Furina's Burst; its build-up from HP changes is not modelled yet (maximum assumed)"
+      },
+      "durationDm": "burst.duration"
+    },
+    "Bennett:activeInArea": {
+      "owner": "Bennett",
+      "cond": "activeInArea",
+      "by": "Bennett",
+      "talent": "burst",
+      "on": "cast",
+      "what": "burst",
+      "durationDm": "burst.duration",
+      "activeOnly": true,
+      "evidenceEn": "If the health of a character within the AoE is higher than 70%, they gain an ATK Bonus that is based on Bennett's Base ATK."
+    },
+    "RaidenShogun:skillEye": {
+      "owner": "RaidenShogun",
+      "cond": "skillEye",
+      "by": "RaidenShogun",
+      "talent": "skill",
+      "on": "cast",
+      "what": "skill",
+      "durationDm": "skill.duration",
+      "evidenceEn": "Characters who gain the Eye of Stormy Judgment will have their Elemental Burst DMG increased"
+    },
+    "RaidenShogun:skillEyeTeam": {
+      "owner": "RaidenShogun",
+      "cond": "skillEyeTeam",
+      "by": "RaidenShogun",
+      "talent": "skill",
+      "on": "cast",
+      "what": "skill",
+      "durationDm": "skill.duration",
+      "evidenceEn": "Characters who gain the Eye of Stormy Judgment will have their Elemental Burst DMG increased"
+    },
+    "RaidenShogun:InBurst": {
+      "owner": "RaidenShogun",
+      "cond": "InBurst",
+      "by": "RaidenShogun",
+      "talent": "constellation2",
+      "on": "cast",
+      "what": "burst",
+      "durationDm": "burst.duration",
+      "evidenceEn": "While using Musou no Hitotachi and in the Musou Isshin state applied by Secret Art: Musou Shinsetsu, the Raiden Shogun's attacks ignore 60% of opponents' DEF."
+    },
+    "RaidenShogun:c4": {
+      "owner": "RaidenShogun",
+      "cond": "c4",
+      "by": "RaidenShogun",
+      "talent": "constellation4",
+      "on": "cast",
+      "what": "burst",
+      "delayDm": "burst.duration",
+      "durationS": 10,
+      "evidenceEn": "When the Musou Isshin state applied by Secret Art: Musou Shinsetsu expires, all nearby party members (excluding the Raiden Shogun) gain 30% bonus ATK for 10s."
+    },
+    "Shenhe:asc1": {
+      "owner": "Shenhe",
+      "cond": "asc1",
+      "by": "Shenhe",
+      "talent": "passive1",
+      "on": "cast",
+      "what": "burst",
+      "durationDm": "burst.duration",
+      "activeOnly": true,
+      "evidenceEn": "An active character within the field created by Divine Maiden's Deliverance gains 15% Cryo DMG Bonus."
+    },
+    "Shenhe:asc4": {
+      "owner": "Shenhe",
+      "cond": "asc4",
+      "by": "Shenhe",
+      "talent": "passive2",
+      "on": "cast",
+      "what": "skill",
+      "durationS": 10,
+      "evidenceEn": "Press: Elemental Skill and Elemental Burst DMG increased by 15% for 10s.",
+      "assumption": {
+        "fr": "Shenhe : la compétence est supposée en appui simple (E) ; l'appui long n'est pas encore une action de la notation",
+        "en": "Shenhe: the Skill is assumed pressed (E); Hold is not a notation action yet"
       }
+    },
+    "Shenhe:asc4Hold": {
+      "owner": "Shenhe",
+      "cond": "asc4Hold",
+      "by": "Shenhe",
+      "talent": "passive2",
+      "on": "cast",
+      "what": "skillHold",
+      "durationS": 15,
+      "evidenceEn": "Hold: Normal, Charged, and Plunging Attack DMG increased by 15% for 15s."
+    },
+    "Sucrose:skillHit": {
+      "owner": "Sucrose",
+      "cond": "skillHit",
+      "by": "Sucrose",
+      "talent": "passive2",
+      "on": "hit",
+      "moves": [
+        "skill",
+        "burst"
+      ],
+      "durationS": 8,
+      "evidenceEn": "When Astable Anemohypostasis Creation - 6308 or Forbidden Creation - Isomer 75 / Type II hits an opponent, increases all party members' (excluding Sucrose) Elemental Mastery by an amount equal to 20% of Sucrose's Elemental Mastery for 8s."
+    },
+    "Faruzan:burstBenefit": {
+      "owner": "Faruzan",
+      "cond": "burstBenefit",
+      "by": "Faruzan",
+      "talent": "burst",
+      "on": "cast",
+      "what": "burst",
+      "durationDm": "burst.giftDuration",
+      "evidenceEn": "The Whirlwind Pulse will also apply Prayerful Wind's Benefit to all nearby party members when it is unleashed, granting them an Anemo DMG Bonus."
+    },
+    "Xiangling:afterPyronado": {
+      "owner": "Xiangling",
+      "cond": "afterPyronado",
+      "by": "Xiangling",
+      "talent": "constellation6",
+      "on": "cast",
+      "what": "burst",
+      "durationDm": "burst.duration",
+      "evidenceEn": "For the duration of Pyronado, all party members receive a 15% Pyro DMG Bonus."
     }
   },
   "triggerBuffs": {

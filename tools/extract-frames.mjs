@@ -187,11 +187,41 @@ function analyse(charDir) {
 
   const hitmarkLists = Object.fromEntries(Object.entries(arrays).filter(([k]) => !/^attack(Skill)?Hitmarks$/.test(k) || !chains[k.replace(/Hitmarks$/, "")]));
   delete hitmarkLists.attackHitmarks;
+  // Hit frames written directly in attack calls: QueueAttack(..., N, N) with the
+  // same literal (or constant) twice (snapshot and hit frame), per file, in order.
+  const inlineHitmarks = {};
+  // Top-level arguments of the call starting at `open` (index of "(").
+  const callArgs = (text, open) => {
+    const args = [];
+    let depth = 0, cur = "";
+    for (let i = open; i < text.length; i++) {
+      const ch = text[i];
+      if ("({[".includes(ch)) { if (depth++ > 0) cur += ch; continue; }
+      if (")}]".includes(ch)) { if (--depth === 0) { args.push(cur.trim()); return args; } cur += ch; continue; }
+      if (ch === "," && depth === 1) { args.push(cur.trim()); cur = ""; continue; }
+      cur += ch;
+    }
+    return null;
+  };
+  for (const [file, text] of Object.entries(texts)) {
+    const list = [];
+    for (const m of text.matchAll(/\.QueueAttack(WithSnap)?\(/g)) {
+      const args = callArgs(text, m.index + m[0].length - 1);
+      if (!args) continue;
+      // QueueAttack(ai, pattern, snapshotDelay, damageDelay, ...);
+      // QueueAttackWithSnap(ai, snap, pattern, damageDelay, ...).
+      const d = m[1] ? args[3] : args[3];
+      if (d === undefined) continue;
+      const v = /^\d+$/.test(d) ? Number(d) : consts[d];
+      list.push(typeof v === "number" ? v : null);
+    }
+    if (list.some((x) => x !== null)) inlineHitmarks[file.replace(/\.go$/, "")] = list;
+  }
   // Other timing constants (lengths, delays, durations, intervals), for manual entries.
   const timings = {};
   for (const [k, v] of Object.entries(consts)) if (/(length|delay|duration|dur|interval|tick)/i.test(k)) timings[k] = v;
   const customDash = /func \(c \*char\) Dash\(/.test(all);
-  return { normal: normal.filter(Boolean), chains, abilities, hitmarks, hitmarkLists, timings, customDash, unparsed: [...new Set(unparsed)] };
+  return { normal: normal.filter(Boolean), chains, abilities, hitmarks, hitmarkLists, inlineHitmarks, timings, customDash, unparsed: [...new Set(unparsed)] };
 }
 
 const out = {

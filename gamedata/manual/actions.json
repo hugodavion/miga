@@ -3,30 +3,180 @@
   "characters": {
     "Skirk": {
       "tokens": {
-        "E": { "framesTable": "skillFrames", "hits": [], "enterState": "sevenPhaseFlash", "source": "gcsim skirk/skill.go: Tap E deals no damage and enters Seven-Phase Flash" },
-        "D": { "useDefaultDash": true, "hits": [], "source": "gcsim skirk/dash.go: outside Seven-Phase Flash, the default dash of her body type" }
+        "E": {
+          "framesTable": "skillFrames",
+          "hits": [],
+          "enterState": "sevenPhaseFlash",
+          "source": "gcsim skirk/skill.go: Tap E deals no damage and enters Seven-Phase Flash"
+        },
+        "D": {
+          "useDefaultDash": true,
+          "hits": [],
+          "source": "gcsim skirk/dash.go: outside Seven-Phase Flash, the default dash of her body type"
+        }
       },
       "states": {
         "sevenPhaseFlash": {
-          "name": { "fr": "mode Flash à sept phases", "en": "Seven-Phase Flash" },
-          "chain": { "chain": "attackSkill", "kitHits": ["skill_0", "skill_1", "skill_2", "skill_3", "skill_4"] },
-          "tokens": {
-            "C": { "framesTable": "chargeSkillFrames", "hitmarkList": "chargeSkillHitmarks", "kitHits": ["skill_chargedDmg"], "source": "gcsim skirk/charge.go: 3 instances of Seven-Phase Flash Charged Attack" },
-            "Q": { "framesTable": "burstSkillFrames", "hits": [], "source": "gcsim skirk/burst.go: Havoc: Extinction in Seven-Phase Flash deals no damage (Normal Attack bonus)" },
-            "D": { "cancelsFrom": { "default": "skillDashLength", "jump": "@dash.jump" }, "hits": [], "source": "gcsim skirk/dash.go: dash in Seven-Phase Flash lasts skillDashLength" }
+          "name": {
+            "fr": "mode Flash à sept phases",
+            "en": "Seven-Phase Flash"
           },
-          "leaveOn": ["swap"]
+          "chain": {
+            "chain": "attackSkill",
+            "kitHits": [
+              "skill_0",
+              "skill_1",
+              "skill_2",
+              "skill_3",
+              "skill_4"
+            ]
+          },
+          "tokens": {
+            "C": {
+              "framesTable": "chargeSkillFrames",
+              "hitmarkList": "chargeSkillHitmarks",
+              "kitHits": [
+                "skill_chargedDmg"
+              ],
+              "source": "gcsim skirk/charge.go: 3 instances of Seven-Phase Flash Charged Attack"
+            },
+            "Q": {
+              "framesTable": "burstSkillFrames",
+              "hits": [],
+              "source": "gcsim skirk/burst.go: Havoc: Extinction in Seven-Phase Flash deals no damage (Normal Attack bonus)"
+            },
+            "D": {
+              "cancelsFrom": {
+                "default": "skillDashLength",
+                "jump": "@dash.jump"
+              },
+              "hits": [],
+              "source": "gcsim skirk/dash.go: dash in Seven-Phase Flash lasts skillDashLength"
+            }
+          },
+          "leaveOn": [
+            "swap"
+          ]
         }
       }
     },
     "Furina": {
       "tokens": {
-        "E": { "framesTable": "skillFrames[ousia]", "hitmark": "ousiaBubbleHitmark", "kitHits": ["skill_bubbleDmg"], "source": "gcsim furina/skill.go: Furina starts in Ousia; Ousia Bubble at ousiaBubbleHitmark" }
+        "E": {
+          "framesTable": "skillFrames[ousia]",
+          "hitmark": "ousiaBubbleHitmark",
+          "kitHits": [
+            "skill_bubbleDmg"
+          ],
+          "source": "gcsim furina/skill.go: Furina starts in Ousia; Ousia Bubble at ousiaBubbleHitmark"
+        }
       }
     },
     "Escoffier": {
       "tokens": {
-        "Q": { "framesTable": "burstFrames", "hitmark": "hitmark", "kitHits": ["burst"], "source": "gcsim escoffier/burst.go: the burst hit is queued at `hitmark`" }
+        "Q": {
+          "framesTable": "burstFrames",
+          "hitmark": "hitmark",
+          "kitHits": [
+            "burst"
+          ],
+          "source": "gcsim escoffier/burst.go: the burst hit is queued at `hitmark`"
+        }
+      }
+    },
+    "Bennett": {
+      "tokens": {
+        "E": {
+          "framesTable": "skillFrames[0]",
+          "hitmark": "skillPressHitmark",
+          "kitHits": [
+            "skill_press"
+          ],
+          "source": "gcsim bennett/skill.go: Press = charge level 0, hit at skillPressHitmark"
+        },
+        "Q": {
+          "framesTable": "burstFrames",
+          "inlineHitmark": "burst#0",
+          "kitHits": [
+            "burst"
+          ],
+          "source": "gcsim bennett/burst.go: burst hit queued at frame 37 (first attack call)"
+        }
+      }
+    },
+    "Xiangling": {
+      "tokens": {
+        "E": {
+          "framesTable": "skillFrames",
+          "hits": [],
+          "source": "gcsim xiangling/skill.go: the cast deals no damage; Guoba attacks (gamedata/manual/mechanics.json)"
+        },
+        "Q": {
+          "framesTable": "burstFrames",
+          "hitmarkList": "burstHitmarks",
+          "kitHits": [
+            "burst_dmg1",
+            "burst_dmg2",
+            "burst_dmg3"
+          ],
+          "source": "gcsim xiangling/burst.go: three initial swings at burstHitmarks; the spin is a summon"
+        }
+      }
+    },
+    "Shenhe": {
+      "tokens": {
+        "E": {
+          "framesTable": "skillPressFrames",
+          "hitmark": "skillPressHitmark",
+          "kitHits": [
+            "skill_press"
+          ],
+          "source": "gcsim shenhe/skill.go: Press"
+        },
+        "Q": {
+          "framesTable": "burstFrames",
+          "hitmark": "burstHitmark",
+          "kitHits": [
+            "burst"
+          ],
+          "source": "gcsim shenhe/burst.go: initial hit at burstHitmark; field DoT not counted yet"
+        }
+      }
+    },
+    "RaidenShogun": {
+      "tokens": {
+        "E": {
+          "framesTable": "skillFrames",
+          "hitmark": "skillHitmark",
+          "kitHits": [
+            "skill"
+          ],
+          "source": "gcsim raiden/skill.go: skill hit at skillHitmark"
+        }
+      }
+    },
+    "Sucrose": {
+      "tokens": {
+        "E": {
+          "framesTable": "skillFrames",
+          "inlineHitmark": "skill#0",
+          "kitHits": [
+            "skill"
+          ],
+          "source": "gcsim sucrose/skill.go: skill hit queued at frame 42"
+        }
+      }
+    },
+    "Faruzan": {
+      "tokens": {
+        "E": {
+          "framesTable": "skillFrames",
+          "hitmark": "skillHitmark",
+          "kitHits": [
+            "skill"
+          ],
+          "source": "gcsim faruzan/skill.go: skill hit at skillHitmark; vortex (after aimed shot) not counted"
+        }
       }
     }
   }

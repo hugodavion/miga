@@ -267,6 +267,8 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
     let mut prev: Option<(f64, Token)> = None;
     let mut last_swap: Option<f64> = None;
     let mut t = 0.0;
+    // Who is on the field from which frame: (character, from).
+    let mut on_field: Vec<(String, f64)> = Vec::new();
 
     for st in plan {
         if !team.contains(&st.character) {
@@ -300,6 +302,7 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
                 });
             }
             active = Some(st.character.clone());
+            on_field.push((st.character.clone(), t));
             prev = None;
         }
         let in_state = state.get(&st.character).and_then(|s| ca.states.get(s));
@@ -452,6 +455,20 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
         }
     }
     hits.sort_by(|a, b| a.frame.total_cmp(&b.frame));
+    // On-field spans; in steady state the last character stays until the rotation
+    // loops back to the first.
+    let mut active_spans = Vec::new();
+    for (i, (c, from)) in on_field.iter().enumerate() {
+        let to = on_field
+            .get(i + 1)
+            .map(|x| x.1)
+            .unwrap_or(duration.max(end));
+        active_spans.push(crate::timeline::ActiveSpan {
+            character: c.clone(),
+            start: *from,
+            end: to,
+        });
+    }
     let applied = apply_rules(team, &casts, &hits);
     Ok(Compiled {
         timeline: Timeline {
@@ -459,6 +476,8 @@ pub fn compile(team: &[String], plan: &[PlanStep], opt: Options) -> Result<Compi
             hits,
             windows: applied.windows,
             trigger_buffs: applied.triggers,
+            declared: applied.declared,
+            active: active_spans,
         },
         placed,
         end,
@@ -487,19 +506,18 @@ pub struct WindowRule {
     pub moves: Vec<String>,
     #[serde(default)]
     pub duration_s: Option<f64>,
-    #[serde(default)]
-    pub duration_param: Option<ParamRef>,
     /// "assumption": inside the window the global assumption applies.
     #[serde(default)]
     pub value: Option<serde_json::Value>,
     #[serde(default)]
     pub assumption: Option<crate::rotation::Localized>,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-pub struct ParamRef {
-    pub talent: String,
-    pub param: String,
+    /// Only the character on the field benefits.
+    #[serde(default)]
+    pub active_only: bool,
+    /// The window starts this long after the trigger (seconds, resolved like the
+    /// duration), e.g. "when Musou Isshin expires".
+    #[serde(default)]
+    pub delay_s: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -536,36 +554,14 @@ fn what_matches(what: &str, kind: &str) -> bool {
     what == kind || (what == "skillOrBurst" && (kind == "skill" || kind == "burst"))
 }
 
-/// Duration (seconds) of a rule: typed from its quoted sentence, or read from the
-/// talent table by parameter name (must be the same at every talent level).
+/// Duration (seconds) of a rule, resolved by tools/build-windows.mjs (quoted from
+/// the game text, or read from Genshin Optimizer's named talent table).
 pub fn rule_duration(r: &WindowRule) -> Option<f64> {
-    if let Some(d) = r.duration_s {
-        return Some(d);
-    }
-    let p = r.duration_param.as_ref()?;
-    let texts = miga_gamedata::embedded_texts(miga_gamedata::Lang::En);
-    let idx = texts
-        .characters
-        .get(&r.owner)?
-        .talents
-        .get(&p.talent)?
-        .params
-        .iter()
-        .position(|x| x == &p.param)?;
-    let gd = miga_gamedata::embedded();
-    let row = gd
-        .character(&r.owner)?
-        .skill_params
-        .get(&p.talent)?
-        .get(idx)?
-        .as_array()?;
-    let first = row.first()?.as_f64()?;
-    row.iter()
-        .all(|v| v.as_f64() == Some(first))
-        .then_some(first)
+    r.duration_s
 }
 
 struct Applied {
+    declared: Vec<(String, String)>,
     windows: Vec<Window>,
     triggers: Vec<TriggerBuff>,
     assumptions: Vec<crate::rotation::Localized>,
@@ -575,6 +571,7 @@ struct Applied {
 fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
     let f = window_rules();
     let mut out = Applied {
+        declared: vec![],
         windows: vec![],
         triggers: vec![],
         assumptions: vec![],
@@ -588,6 +585,9 @@ fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
             out.unresolved.push(key.clone());
             continue;
         };
+        let delay = r.delay_s.unwrap_or(0.0);
+        // Ruled here: off wherever no window covers it.
+        out.declared.push((r.owner.clone(), r.cond.clone()));
         let assumed = r.value.as_ref().and_then(|v| v.as_str()) == Some("assumption");
         let mut starts = Vec::new();
         match r.on.as_str() {
@@ -620,10 +620,11 @@ fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
             out.windows.push(Window {
                 owner: r.owner.clone(),
                 cond: r.cond.clone(),
-                start,
-                end: start + dur * 60.0,
+                start: start + delay * 60.0,
+                end: start + (delay + dur) * 60.0,
                 value: 1.0,
                 assumed,
+                active_only: r.active_only,
             });
         }
         if let Some(a) = &r.assumption {

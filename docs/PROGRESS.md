@@ -93,6 +93,11 @@ _Dernière mise à jour : 2026-11-28_
 - `tools/build-windows.mjs` → `gamedata/windows.json` (+ `manual/windows.json`) ; le compilateur produit fenêtres et buffs limités depuis les lancements et les coups.
 - Couverture : 7 conditions sur 498 ; le reste reste sur l'hypothèse globale (listé).
 
+## Fait (suite 12, 2026-11-29) — lot 1 de règles
+- Règles citées : Bennett (champ, actif seulement), Raiden (œil, C2, C4 décalée), Shenhe (A1, A4 appui simple/long), Sucrose (A4), Faruzan (bienfait), Xiangling (C6), Furina (Fanfare). 18 règles au total.
+- Actions E/Q ajoutées : Bennett, Xiangling, Shenhe, Raiden (E), Sucrose (E), Faruzan (E).
+- Reste à faire dans ce lot : Kazuha (dépend de la réaction Dispersion), Yelan (progression par seconde), Mona (Présage), Xilonen, Citlali, Chevreuse, plumes de givre de Shenhe, déchaînement de Raiden (coups absents du kit), effets « instantané » (snapshot) des invocations.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

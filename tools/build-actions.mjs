@@ -110,6 +110,12 @@ for (const [key, f] of Object.entries(frames.characters)) {
     let marks = [];
     if (v.hitmarkList) marks = f.hitmarkLists?.[v.hitmarkList] ?? null;
     else if (v.hitmark) marks = f.hitmarks[v.hitmark] !== undefined ? [f.hitmarks[v.hitmark]] : null;
+    else if (v.inlineHitmark) {
+      // "burst#0": first attack call of burst.go with a literal hit frame.
+      const [file, i] = v.inlineHitmark.split("#");
+      const x = f.inlineHitmarks?.[file]?.[Number(i)];
+      marks = x === undefined ? null : [x];
+    }
     if (marks === null) throw new Error(`${key} ${tok}: missing hitmarks`);
     let hits = [];
     if (marks.length) {
@@ -117,7 +123,7 @@ for (const [key, f] of Object.entries(frames.characters)) {
       if (!m) throw new Error(`${key} ${tok}: instances do not match ${v.kitHits}`);
       hits = m[0].hits;
     }
-    const { framesTable, hitmark, hitmarkList, kitHits, useDefaultDash, cancelsFrom, ...rest } = v;
+    const { framesTable, hitmark, hitmarkList, inlineHitmark, kitHits, useDefaultDash, cancelsFrom, ...rest } = v;
     return { ...rest, cancels, hits };
   };
   if (man) {

@@ -179,10 +179,14 @@ fn window_rules_are_quoted_from_the_game() {
         let q = r["evidenceEn"].as_str().expect(key);
         let text = clean(&all_of(r["owner"].as_str().unwrap()));
         assert!(text.contains(q), "{key}: quote not in game text");
-        if let Some(d) = r["durationS"].as_f64() {
+        let d = r["durationS"].as_f64().expect(key);
+        // A duration is either quoted ("12s" in the sentence) or read from a named
+        // talent table, which the builder records.
+        if r["durationSource"].is_null() {
             assert!(q.contains(&format!("{d}s")), "{key}: {d}s not in quote");
-        } else {
-            assert!(r["durationParam"].is_object(), "{key}: no duration");
+        }
+        if r["delayS"].is_number() {
+            assert!(r["delaySource"].is_string(), "{key}: delay source");
         }
     }
     for (key, t) in v["triggerBuffs"].as_object().unwrap() {
@@ -235,4 +239,43 @@ fn rules_produce_windows_from_the_timeline() {
         .unwrap();
     assert_eq!(fan.end - fan.start, 18.0 * 60.0);
     assert!(c.unresolved_rules.is_empty(), "{:?}", c.unresolved_rules);
+}
+
+/// Bennett's field buffs only the character standing in it (the active one), and a
+/// ruled condition whose trigger never happens is off (Shenhe's Hold bonus).
+#[test]
+fn active_only_and_declared_conditions() {
+    let t = team(&["Bennett", "Xiangling", "Shenhe"]);
+    let mut n = names();
+    n.insert("shenhe".into(), "Shenhe".into());
+    let p = parse("Bennett Q > Xiangling N1 > Shenhe E", &n).unwrap();
+    let c = compile(
+        &t,
+        &p,
+        Options {
+            duration: Some(600.0),
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    let field = c
+        .timeline
+        .windows
+        .iter()
+        .find(|w| w.cond == "activeInArea")
+        .unwrap();
+    assert!(field.active_only);
+    assert!(
+        c.timeline
+            .declared
+            .contains(&("Shenhe".to_string(), "asc4Hold".to_string()))
+    );
+    assert!(!c.timeline.windows.iter().any(|w| w.cond == "asc4Hold"));
+    // Spans: Bennett, then Xiangling, then Shenhe, contiguous.
+    let a = &c.timeline.active;
+    assert_eq!(
+        a.iter().map(|x| x.character.as_str()).collect::<Vec<_>>(),
+        ["Bennett", "Xiangling", "Shenhe"]
+    );
+    assert!(a.windows(2).all(|w| w[0].end == w[1].start));
 }

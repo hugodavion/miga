@@ -11,6 +11,32 @@
 // gamedata/manual/windows.json adds or overrides rules, each with its evidence.
 // Conditions without a rule keep the global assumption and are listed by the engine.
 import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { readDm } from "./lib/dm.mjs";
+
+const require = createRequire(import.meta.url);
+const ts = require("../app/node_modules/typescript");
+// Genshin Optimizer character formula files (read, never executed), for durations
+// named in its talent tables (`dm.burst.duration`): node tools/build-windows.mjs <go char dir>
+const goDir = process.argv[2];
+const gd = JSON.parse(fs.readFileSync("gamedata/gamedata.json", "utf8"));
+const dmCache = {};
+function dmValue(owner, dmPath) {
+  if (!goDir) throw new Error(`${owner}: ${dmPath} needs the Genshin Optimizer character directory`);
+  if (!dmCache[owner]) {
+    const file = path.join(goDir, `${owner}.ts`);
+    const sf = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+    dmCache[owner] = readDm(ts, sf).dm;
+  }
+  let node = dmCache[owner];
+  for (const k of dmPath.split(".")) node = node?.obj?.[k];
+  if (!node || node.talent === undefined || !node.scalar) throw new Error(`${owner}: dm.${dmPath} is not a talent table scalar`);
+  const row = gd.characters[owner].skillParams[node.talent][node.index];
+  const vals = Array.isArray(row) ? row : [row];
+  if (!vals.every((v) => v === vals[0])) throw new Error(`${owner}: dm.${dmPath} varies with the talent level`);
+  return { value: vals[0], source: `Genshin Optimizer dm.${dmPath} = skillParams.${node.talent}[${node.index}]` };
+}
 
 const en = JSON.parse(fs.readFileSync("gamedata/texts/en.json", "utf8"));
 const cb = JSON.parse(fs.readFileSync("gamedata/char_buffs.json", "utf8")).characters;
@@ -71,7 +97,16 @@ for (const [ch, src] of Object.entries(cb)) {
     else unresolved.push({ key, reason: found.length ? `${found.length} candidate sentences` : "no recognised phrasing" });
   }
 }
-for (const [key, r] of Object.entries(manual.rules)) rules[key] = { ...r, derived: "manual" };
+for (const [key, r0] of Object.entries(manual.rules)) {
+  const r = { ...r0, derived: "manual" };
+  for (const [field, out] of [["durationDm", "durationS"], ["delayDm", "delayS"]]) {
+    if (!r[field]) continue;
+    const v = dmValue(r.owner, r[field]);
+    r[out] = v.value;
+    r[out.replace(/S$/, "Source")] = v.source;
+  }
+  rules[key] = r;
+}
 
 const out = {
   note: "When buff conditions hold on a timeline. Built by tools/build-windows.mjs from game text (one unambiguous sentence per rule, quoted) and gamedata/manual/windows.json. Conditions not listed keep the global assumption.",
