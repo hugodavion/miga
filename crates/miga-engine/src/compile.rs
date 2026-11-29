@@ -518,6 +518,9 @@ pub struct WindowRule {
     /// duration), e.g. "when Musou Isshin expires".
     #[serde(default)]
     pub delay_s: Option<f64>,
+    /// Stacks that grow while the window lasts: +1 every `every_s`, up to `max`.
+    #[serde(default)]
+    pub ramp: Option<Ramp>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -548,6 +551,13 @@ pub fn window_rules() -> &'static WindowFile {
         serde_json::from_str(include_str!("../../../gamedata/windows.json"))
             .expect("windows.json is valid")
     })
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Ramp {
+    pub every_s: f64,
+    pub max: f64,
 }
 
 fn what_matches(what: &str, kind: &str) -> bool {
@@ -617,15 +627,38 @@ fn apply_rules(team: &[String], casts: &[Cast], hits: &[TimedHit]) -> Applied {
             }
         }
         for start in starts {
-            out.windows.push(Window {
-                owner: r.owner.clone(),
-                cond: r.cond.clone(),
-                start: start + delay * 60.0,
-                end: start + (delay + dur) * 60.0,
-                value: 1.0,
-                assumed,
-                active_only: r.active_only,
-            });
+            let (from, to) = (start + delay * 60.0, start + (delay + dur) * 60.0);
+            let mut push = |s: f64, e: f64, v: f64| {
+                out.windows.push(Window {
+                    owner: r.owner.clone(),
+                    cond: r.cond.clone(),
+                    start: s,
+                    end: e,
+                    value: v,
+                    assumed,
+                    active_only: r.active_only,
+                })
+            };
+            match &r.ramp {
+                // Stack k holds from k steps after the start; the last one to the end.
+                Some(rp) if rp.every_s > 0.0 => {
+                    let step = rp.every_s * 60.0;
+                    let mut k = 0.0;
+                    while from + k * step < to {
+                        let e = if k >= rp.max {
+                            to
+                        } else {
+                            (from + (k + 1.0) * step).min(to)
+                        };
+                        push(from + k * step, e, k.min(rp.max));
+                        if k >= rp.max {
+                            break;
+                        }
+                        k += 1.0;
+                    }
+                }
+                _ => push(from, to, 1.0),
+            }
         }
         if let Some(a) = &r.assumption {
             out.assumptions.push(a.clone());

@@ -279,3 +279,34 @@ fn active_only_and_declared_conditions() {
     );
     assert!(a.windows(2).all(|w| w[0].end == w[1].start));
 }
+
+/// Yelan's A4 grows by one stack per second during Exquisite Throw (15 s), up to 14.
+#[test]
+fn ramp_rule_grows_every_second() {
+    let t = team(&["Yelan", "Bennett"]);
+    let mut n = names();
+    n.insert("yelan".into(), "Yelan".into());
+    let p = parse("Yelan Q > Bennett E", &n).unwrap();
+    let c = compile(
+        &t,
+        &p,
+        Options {
+            duration: Some(1200.0),
+            ..Options::default()
+        },
+    )
+    .unwrap();
+    let w: Vec<_> = c
+        .timeline
+        .windows
+        .iter()
+        .filter(|w| w.cond == "a4Stacks")
+        .collect();
+    assert_eq!(w.len(), 15);
+    assert!(
+        w.iter()
+            .enumerate()
+            .all(|(k, x)| x.value == k as f64 && x.active_only)
+    );
+    assert_eq!(w[14].end - w[0].start, 15.0 * 60.0);
+}

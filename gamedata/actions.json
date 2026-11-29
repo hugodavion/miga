@@ -14809,6 +14809,21 @@
       "jump": 3
      },
      "hits": []
+    },
+    "Q": {
+     "source": "gcsim yelan/burst.go: initial hit at burstHitmark; Exquisite Throws (triggered by the active character) not counted yet",
+     "cancels": {
+      "default": 93,
+      "skill": 92,
+      "jump": 91,
+      "swap": 90
+     },
+     "hits": [
+      {
+       "frame": 76,
+       "hit": "burst_press"
+      }
+     ]
     }
    },
    "chains": {},
@@ -14820,10 +14835,6 @@
     {
      "token": "C",
      "reason": "no charged frame table or hitmark"
-    },
-    {
-     "token": "Q",
-     "reason": "2 kit hit(s), hitmark constants [burstHitmark], frame table yes"
     }
    ]
   },

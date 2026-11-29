@@ -178,6 +178,18 @@
           "source": "gcsim faruzan/skill.go: skill hit at skillHitmark; vortex (after aimed shot) not counted"
         }
       }
+    },
+    "Yelan": {
+      "tokens": {
+        "Q": {
+          "framesTable": "burstFrames",
+          "hitmark": "burstHitmark",
+          "kitHits": [
+            "burst_press"
+          ],
+          "source": "gcsim yelan/burst.go: initial hit at burstHitmark; Exquisite Throws (triggered by the active character) not counted yet"
+        }
+      }
     }
   }
 }

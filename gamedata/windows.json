@@ -234,6 +234,29 @@
    "derived": "manual",
    "durationS": 10,
    "durationSource": "Genshin Optimizer dm.burst.duration = skillParams.burst[4]"
+  },
+  "Yelan:a4Stacks": {
+   "owner": "Yelan",
+   "cond": "a4Stacks",
+   "by": "Yelan",
+   "talent": "passive2",
+   "on": "cast",
+   "what": "burst",
+   "durationDm": "burst.duration",
+   "activeOnly": true,
+   "ramp": {
+    "everyS": 1,
+    "max": 14,
+    "maxSource": "Genshin Optimizer dm.passive2.maxStacks (constant)"
+   },
+   "evidenceEn": "This increases by a further 3.5% DMG every second.",
+   "assumption": {
+    "fr": "Yelan A4 : pendant la 1re seconde, le bonus de 1 % n'est pas compté (formule de Genshin Optimizer à partir d'un cumul) ; ensuite exact",
+    "en": "Yelan A4: the 1% bonus of the first second is not counted (Genshin Optimizer formula starts at one stack); exact afterwards"
+   },
+   "derived": "manual",
+   "durationS": 15,
+   "durationSource": "Genshin Optimizer dm.burst.duration = skillParams.burst[2]"
   }
  },
  "triggerBuffs": {

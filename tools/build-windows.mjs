@@ -31,6 +31,7 @@ function dmValue(owner, dmPath) {
   }
   let node = dmCache[owner];
   for (const k of dmPath.split(".")) node = node?.obj?.[k];
+  if (node && node.num !== undefined) return { value: node.num, source: `Genshin Optimizer dm.${dmPath} (constant)` };
   if (!node || node.talent === undefined || !node.scalar) throw new Error(`${owner}: dm.${dmPath} is not a talent table scalar`);
   const row = gd.characters[owner].skillParams[node.talent][node.index];
   const vals = Array.isArray(row) ? row : [row];
@@ -104,6 +105,10 @@ for (const [key, r0] of Object.entries(manual.rules)) {
     const v = dmValue(r.owner, r[field]);
     r[out] = v.value;
     r[out.replace(/S$/, "Source")] = v.source;
+  }
+  if (r.ramp?.maxDm) {
+    const v = dmValue(r.owner, r.ramp.maxDm);
+    r.ramp = { everyS: r.ramp.everyS, max: v.value, maxSource: v.source };
   }
   rules[key] = r;
 }
