@@ -118,6 +118,13 @@ _Dernière mise à jour : 2026-11-28_
 - Nouveau plan directeur `docs/PLAN.md` (gcsim comme référence, 7 phases avec critères de sortie). Phase en cours : **1 — gcsim dans l'appli**. Décision : matrice de dégâts maison abandonnée (gcsim mesuré à 0,17 s pour 50 combats de 90 s, 0,75 s pour 1 000).
 - Pont gcsim fait (`crates/miga-gcsim`) ; essai réel : la chaîne compte → configuration → gcsim → résultat fonctionne ; un script brut sans conditions bloque sur l'énergie, d'où la bibliothèque de rotations publiées.
 
+## Phase 1 — gcsim (2026-11-29, en cours)
+- **Critère de sortie atteint** : 5 configurations publiées de la KQM Sim Database (équipes Skirk), relancées telles quelles par M.I.G.A. avec gcsim v2.50.0 épinglé, donnent le DPS publié à 0,06 % près (dans 3 écarts-types).
+- Base de configurations : API publique `https://db.kqm.gg/api/db?q=…` (celle du site de gcsim) ; filtre par personnage, pagination ; chaque entrée : configuration complète, auteur, description, résultat publié.
+- Builds du compte à la place des builds publiés (`with_account_builds`), rotation, énergie et ennemi inchangés ; essais réels sur 5 équipes Skirk du compte de test.
+- Clés gcsim embarquées (`gamedata/gcsim_keys.json`, catalogue de la version v2.50.0) ; exécution gcsim (`run.rs`, version, taille et SHA-256 épinglés).
+- Reste : gestionnaire de téléchargement dans l'appli (accord, vérification), cache des configurations, écran « Simuler avec gcsim ».
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

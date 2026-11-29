@@ -18,6 +18,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+pub mod kqm;
+pub mod run;
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum Problem {
@@ -114,6 +117,120 @@ impl Default for Settings {
     }
 }
 
+/// Keys gcsim knows (`gamedata/gcsim_keys.json`, from its catalog).
+#[derive(Debug, Deserialize)]
+pub struct Keys {
+    pub characters: std::collections::BTreeSet<String>,
+    pub weapons: std::collections::BTreeSet<String>,
+    pub sets: std::collections::BTreeSet<String>,
+    pub source: serde_json::Value,
+}
+
+pub fn keys() -> &'static Keys {
+    static K: std::sync::OnceLock<Keys> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../gamedata/gcsim_keys.json"))
+            .expect("gcsim_keys.json is valid")
+    })
+}
+
+/// gcsim build lines (char, weapon, sets, artifact stats) of one character of the
+/// account, named `name` in the configuration. Problems that prevent simulating
+/// (character not owned or unknown to gcsim, weapon unknown) come back as errors;
+/// an unknown set is reported but its stats still count.
+pub fn char_block(gd: &GameData, acc: &Account, key: &str, name: &str) -> (String, Vec<Problem>) {
+    let k = keys();
+    let mut out = String::new();
+    let mut problems = Vec::new();
+    let Some(ch) = acc.character(key) else {
+        problems.push(Problem::NotOwned {
+            character: key.to_string(),
+        });
+        return (out, problems);
+    };
+    if !k.characters.contains(&char_key(key)) {
+        problems.push(Problem::CharacterUnknown {
+            character: key.to_string(),
+        });
+        return (out, problems);
+    }
+    let _ = writeln!(
+        out,
+        "{name} char lvl={}/{} cons={} talent={},{},{};",
+        ch.level,
+        max_level(ch.level, ch.ascension),
+        ch.constellation,
+        ch.talents.auto,
+        ch.talents.skill,
+        ch.talents.burst
+    );
+    if let Some((_, w)) = acc.weapon_of(key) {
+        let wk = w.key.to_lowercase();
+        if k.weapons.contains(&wk) {
+            let _ = writeln!(
+                out,
+                "{name} add weapon=\"{wk}\" refine={} lvl={}/{};",
+                w.refinement,
+                w.level,
+                max_level(w.level, w.ascension)
+            );
+        } else {
+            problems.push(Problem::WeaponUnknown {
+                character: key.to_string(),
+                weapon: w.key.clone(),
+            });
+        }
+    }
+    let arts: Vec<_> = acc.artifacts_of(key).map(|(_, a)| a).collect();
+    let mut sets: BTreeMap<&str, u32> = BTreeMap::new();
+    for a in &arts {
+        *sets.entry(a.set_key.as_str()).or_default() += 1;
+    }
+    for (set, n) in sets.iter().filter(|(_, n)| **n >= 2) {
+        let sk = set.to_lowercase();
+        if k.sets.contains(&sk) {
+            let _ = writeln!(out, "{name} add set=\"{sk}\" count={};", (*n).min(4));
+        } else {
+            problems.push(Problem::SetUnknown {
+                character: key.to_string(),
+                set: set.to_string(),
+            });
+        }
+    }
+    // Artifact stats (main + substats), summed per stat.
+    let fs = final_stats(gd, ch, None, &arts);
+    let mut sum: BTreeMap<&'static str, f64> = BTreeMap::new();
+    for c in &fs.contributions {
+        if matches!(
+            c.source,
+            Source::ArtifactMain { .. } | Source::ArtifactSub { .. }
+        ) {
+            match stat_name(&c.stat) {
+                Some(n) => *sum.entry(n).or_default() += c.value,
+                None => problems.push(Problem::StatUnknown {
+                    character: key.to_string(),
+                    stat: c.stat.clone(),
+                }),
+            }
+        }
+    }
+    if !sum.is_empty() {
+        let stats: Vec<String> = sum
+            .iter()
+            .map(|(k, v)| format!("{k}={}", round(*v)))
+            .collect();
+        let _ = writeln!(out, "{name} add stats {};", stats.join(" "));
+    }
+    (out, problems)
+}
+
+/// Whether these problems prevent the simulation (an unknown set does not).
+pub fn blocking(problems: &[Problem]) -> bool {
+    problems
+        .iter()
+        .any(|p| !matches!(p, Problem::SetUnknown { .. }))
+}
+
 /// gcsim configuration for a team of the player's account and an action script.
 pub fn config(
     gd: &GameData,
@@ -121,9 +238,6 @@ pub fn config(
     team: &[String],
     actions: &str,
     s: &Settings,
-    known_chars: &dyn Fn(&str) -> bool,
-    known_weapons: &dyn Fn(&str) -> bool,
-    known_sets: &dyn Fn(&str) -> bool,
 ) -> Result<String, Vec<Problem>> {
     let mut out = String::new();
     let mut problems = Vec::new();
@@ -135,100 +249,47 @@ pub fn config(
     );
     let _ = writeln!(out, "target lvl={} resist={};", s.enemy_level, s.enemy_res);
     for key in team {
-        let Some(ch) = acc.character(key) else {
-            problems.push(Problem::NotOwned {
-                character: key.clone(),
-            });
-            continue;
-        };
-        let ck = char_key(key);
-        if !known_chars(&ck) {
-            problems.push(Problem::CharacterUnknown {
-                character: key.clone(),
-            });
-            continue;
-        }
-        let _ = writeln!(
-            out,
-            "{ck} char lvl={}/{} cons={} talent={},{},{};",
-            ch.level,
-            max_level(ch.level, ch.ascension),
-            ch.constellation,
-            ch.talents.auto,
-            ch.talents.skill,
-            ch.talents.burst
-        );
-        if let Some((_, w)) = acc.weapon_of(key) {
-            let wk = w.key.to_lowercase();
-            if known_weapons(&wk) {
-                let _ = writeln!(
-                    out,
-                    "{ck} add weapon=\"{wk}\" refine={} lvl={}/{};",
-                    w.refinement,
-                    w.level,
-                    max_level(w.level, w.ascension)
-                );
-            } else {
-                problems.push(Problem::WeaponUnknown {
-                    character: key.clone(),
-                    weapon: w.key.clone(),
-                });
-            }
-        }
-        let arts: Vec<_> = acc.artifacts_of(key).map(|(_, a)| a).collect();
-        let mut sets: BTreeMap<&str, u32> = BTreeMap::new();
-        for a in &arts {
-            *sets.entry(a.set_key.as_str()).or_default() += 1;
-        }
-        for (set, n) in sets.iter().filter(|(_, n)| **n >= 2) {
-            let sk = set.to_lowercase();
-            if known_sets(&sk) {
-                let _ = writeln!(out, "{ck} add set=\"{sk}\" count={};", (*n).min(4));
-            } else {
-                problems.push(Problem::SetUnknown {
-                    character: key.clone(),
-                    set: set.to_string(),
-                });
-            }
-        }
-        // Artifact stats (main + substats), summed per stat.
-        let fs = final_stats(gd, ch, None, &arts);
-        let mut sum: BTreeMap<&'static str, f64> = BTreeMap::new();
-        for c in &fs.contributions {
-            if matches!(
-                c.source,
-                Source::ArtifactMain { .. } | Source::ArtifactSub { .. }
-            ) {
-                match stat_name(&c.stat) {
-                    Some(n) => *sum.entry(n).or_default() += c.value,
-                    None => problems.push(Problem::StatUnknown {
-                        character: key.clone(),
-                        stat: c.stat.clone(),
-                    }),
-                }
-            }
-        }
-        if !sum.is_empty() {
-            let stats: Vec<String> = sum
-                .iter()
-                .map(|(k, v)| format!("{k}={}", round(*v)))
-                .collect();
-            let _ = writeln!(out, "{ck} add stats {};", stats.join(" "));
-        }
+        let (block, p) = char_block(gd, acc, key, &char_key(key));
+        out.push_str(&block);
+        problems.extend(p);
     }
     // The character on the field at the start: the first one to act.
     if let Some(first) = actions.split_whitespace().next() {
         let _ = writeln!(out, "active {first};");
     }
     let _ = writeln!(out, "\nwhile 1 {{\n{actions}}}");
-    if problems
-        .iter()
-        .any(|p| !matches!(p, Problem::SetUnknown { .. }))
-    {
+    if blocking(&problems) {
         Err(problems)
     } else {
         Ok(out)
     }
+}
+
+/// A published community configuration with the builds of the player's characters
+/// (those listed in `mine`, GOOD keys) in place of the published ones. Rotation,
+/// energy, target and options stay as published.
+pub fn with_account_builds(
+    gd: &GameData,
+    acc: &Account,
+    entry: &kqm::Entry,
+    mine: &[String],
+) -> Result<String, Vec<Problem>> {
+    let mut replace = BTreeMap::new();
+    let mut problems = Vec::new();
+    for key in mine {
+        let (block, p) = char_block(gd, acc, key, kqm::NAME);
+        problems.extend(p);
+        replace.insert(char_key(key), block);
+    }
+    if blocking(&problems) {
+        return Err(problems);
+    }
+    kqm::swap_builds(&entry.config, &entry.team, &replace).map_err(|e| {
+        vec![Problem::Action {
+            character: String::new(),
+            action: e,
+        }]
+    })
 }
 
 fn round(v: f64) -> f64 {

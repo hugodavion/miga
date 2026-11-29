@@ -38,3 +38,8 @@ jamais livrer de fuite.
 4. `cargo test --workspace`.
 5. `node tools/build-windows.mjs` → `gamedata/windows.json` (lire le nombre de règles et `unresolved`).
 6. `node tools/extract-icd.mjs <gcsim> <commit>` → `gamedata/icd.json`.
+
+## gcsim
+1. Nouvelle version : mettre à jour `crates/miga-gcsim/src/run.rs` (étiquette, commit, adresse, taille, SHA-256 mesurés sur le fichier officiel).
+2. `node tools/extract-gcsim-keys.mjs <catalogue du commit> <étiquette> <commit>` → `gamedata/gcsim_keys.json`.
+3. Relancer `cargo run -p miga-gcsim --example reproduce` sur des configurations publiées : elles doivent redonner leur DPS.

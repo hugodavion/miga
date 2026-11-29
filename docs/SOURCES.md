@@ -53,6 +53,13 @@ Règle : **rien n'est affiché sans source.** Chaque donnée vient du jeu (via d
 | ICD standard : 3 coups ou 2,5 s, le minuteur remet le compte à zéro, pas l'inverse ; propre à chaque personnage et chaque ennemi | KQM, « Internal Cooldown » |
 | Tables des groupes d'ICD (minuteur, séquence d'application, séquence de dégâts) et, par attaque, élément, unités et étiquette/groupe d'ICD | `gamedata/icd.json` : gcsim (données générées du jeu et valeurs littérales, commit 41bfe49), par `tools/extract-icd.mjs` |
 
+## Simulations (gcsim)
+| Donnée | Source |
+|---|---|
+| Moteur de simulation | gcsim officiel, version v2.50.0 (commit b107b5d), `gcsim_windows_amd64.exe`, 37 637 120 octets, SHA-256 7e56578a…c203a ; lancé comme programme séparé |
+| Clés connues de gcsim | `gamedata/gcsim_keys.json`, catalogue de gcsim à ce commit |
+| Rotations, énergie, ennemi | Configurations publiées de la KQM Sim Database (db.kqm.gg), avec auteur, description et résultat publié ; builds remplacés par ceux du joueur |
+
 ## Rotations
 | Rotation | Source |
 |---|---|
