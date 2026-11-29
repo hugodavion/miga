@@ -3,7 +3,7 @@
 _Mise à jour : 2026-11-29. Le plan complet, ses principes et ses critères de sortie sont dans `PLAN.md` ; l'état détaillé dans `PROGRESS.md` ; les choix dans `DECISIONS.md`._
 
 ## Cap
-gcsim (simulateur de la communauté) est la référence de tout chiffre de combat fiable ; M.I.G.A. lit le compte, écrit les simulations, et transforme les résultats en conseils. Le moteur maison devient un pré-trieur marqué « estimation ».
+gcsim (simulateur de la communauté) est la référence de tout chiffre de combat fiable ; M.I.G.A. lit le compte (JSON), écrit les simulations gcsim, et transforme les résultats en conseils. La matrice de dégâts maison est abandonnée (tri et confirmation par gcsim ; artefacts par poids de stats mesurés par gcsim) ; seules les stats finales sont gardées, vérifiées contre gcsim.
 
 ## Phases, dans l'ordre
 1. **gcsim dans l'appli** — gestionnaire (téléchargement officiel avec accord, version épinglée), configuration depuis le compte (fait), bibliothèque de rotations publiées (KQM Sim Database), écran « Simuler avec gcsim ». Sortie : reproduire 3 résultats publiés.
@@ -15,4 +15,4 @@ gcsim (simulateur de la communauté) est la référence de tout chiffre de comba
 7. **Mises à jour** — données, gcsim, rotations.
 
 ## Déjà en place (conservé)
-Import GOOD et compte mémorisé · données de jeu FR/EN et vocabulaire officiel · audit « À faire » · interface plein écran (dock, assistant) · pont gcsim (`crates/miga-gcsim`) · moteur maison couches 1 à 7 : stats, réactions, buffs, rotations, chronologie image par image, jauge élémentaire (désormais « estimation »).
+Import GOOD et compte mémorisé · données de jeu FR/EN et vocabulaire officiel · audit « À faire » · interface plein écran (dock, assistant) · pont gcsim (`crates/miga-gcsim`) · stats finales (couche 1, à vérifier contre gcsim). Matrice de dégâts maison (couches 2 à 7) gelée : plus développée, écrans marqués « estimation » jusqu'à leur remplacement par gcsim.

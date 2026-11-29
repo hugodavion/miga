@@ -115,7 +115,7 @@ _Dernière mise à jour : 2026-11-28_
 - 80 tests verts ; build de l'interface OK. **Pas encore vérifié à l'écran.**
 
 ## Refonte du plan (2026-11-29)
-- Nouveau plan directeur `docs/PLAN.md` (gcsim comme référence, 7 phases avec critères de sortie). Phase en cours : **1 — gcsim dans l'appli**.
+- Nouveau plan directeur `docs/PLAN.md` (gcsim comme référence, 7 phases avec critères de sortie). Phase en cours : **1 — gcsim dans l'appli**. Décision : matrice de dégâts maison abandonnée (gcsim mesuré à 0,17 s pour 50 combats de 90 s, 0,75 s pour 1 000).
 - Pont gcsim fait (`crates/miga-gcsim`) ; essai réel : la chaîne compte → configuration → gcsim → résultat fonctionne ; un script brut sans conditions bloque sur l'énergie, d'où la bibliothèque de rotations publiées.
 
 ## À vérifier
