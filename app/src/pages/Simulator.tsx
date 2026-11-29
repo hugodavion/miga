@@ -1,3 +1,4 @@
+import { Estimate } from "../Estimate";
 import { useEffect, useMemo, useState } from "react";
 import { api, type Assumptions, type CompareRow, type DpsRow, type ImportView, type ReactionMode, type Rotation } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
@@ -130,6 +131,7 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
       {dpsRows && (
         <section className="chart">
           <div className="chart-head"><h2>{t.sim_metric_rotation}</h2></div>
+          <Estimate t={t} />
           <p className="muted small">{fill(t.sim_rotationExplain, { name: view.names[key ?? ""] ?? key ?? "" })}</p>
           <table className="dps-table">
             <thead>
@@ -153,6 +155,7 @@ export function Simulator({ t, lang, view, character, setCharacter, teamContext,
           <h2>{ref ? fill(t.sim_reference, { name: `${ref.name}${ref.refinement ? ` R${ref.refinement}` : ""}` }) : t.sim_noRef}</h2>
           {busy && <span className="muted small">…</span>}
         </div>
+        <Estimate t={t} />
         <p className="muted small">{kind === "weapons" ? t.sim_explain : t.sim_explainSets} {fill(t.dmg_assumptions, { level: view.enemy.level, res: Math.round(view.enemy.res * 100) })}</p>
         <div className="bars">
           {shown.map((r) => (

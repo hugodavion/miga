@@ -433,3 +433,7 @@ table.kv td:first-child { color: var(--muted); }
 /* Frame-by-frame timeline */
 .notation-input { width: 100%; font: 600 0.95rem/1.4 Bahnschrift, "Segoe UI", sans-serif; padding: 8px 10px; border-radius: 8px; border: 2px solid var(--line, #333); background: rgba(0, 0, 0, 0.35); color: inherit; resize: vertical; margin: 6px 0; }
 .timeline table th { text-align: left; font-size: 0.75rem; opacity: 0.8; }
+
+/* Numbers from the internal engine (docs/PLAN.md, principle 2) */
+.estimate { display: flex; gap: 8px; align-items: center; margin: 6px 0; opacity: 0.95; }
+.estimate-badge { flex: none; font: 800 0.68rem/1 Impact, "Bahnschrift", sans-serif; letter-spacing: 0.08em; padding: 3px 7px; border-radius: 4px; color: #1a0e00; background: #e8b64c; transform: skewX(-8deg); }

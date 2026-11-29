@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api, type SummonView, type Assumptions, type HitDamage, type ReactionMode, type Rotation, type RotationView } from "./api";
 import { hitLabel } from "./DamageList";
+import { Estimate } from "./Estimate";
 import { fill, tr, type Strings } from "./i18n";
 
 interface Props {
@@ -74,6 +75,7 @@ export function RotationPanel({ t, team, reactions, assume, hitsOf, name, onDpsT
           </>
         ) : t.ro_custom}
       </p>
+      {result && <Estimate t={t} />}
       {draft.kind === "sourced" && draft.source?.notation?.map((n, i) => <p key={i} className="notation">{n}</p>)}
       {draft.notCounted && draft.notCounted.length > 0 && (
         <div className="partial">

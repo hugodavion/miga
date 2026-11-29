@@ -114,6 +114,10 @@ _Dernière mise à jour : 2026-11-28_
 - Page Équipes : panneau « Chronologie image par image » (saisie de la notation, durée, jauge), DPS d'équipe, parts, réactions (noms officiels), hypothèses et limites, matrice par coup, placement des actions.
 - 80 tests verts ; build de l'interface OK. **Pas encore vérifié à l'écran.**
 
+## Refonte du plan (2026-11-29)
+- Nouveau plan directeur `docs/PLAN.md` (gcsim comme référence, 7 phases avec critères de sortie). Phase en cours : **1 — gcsim dans l'appli**.
+- Pont gcsim fait (`crates/miga-gcsim`) ; essai réel : la chaîne compte → configuration → gcsim → résultat fonctionne ; un script brut sans conditions bloque sur l'énergie, d'où la bibliothèque de rotations publiées.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

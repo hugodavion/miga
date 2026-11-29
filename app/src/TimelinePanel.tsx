@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type Assumptions, type HitDamage, type TimelineView } from "./api";
 import { hitLabel } from "./DamageList";
+import { Estimate } from "./Estimate";
 import { fill, tr, type Strings } from "./i18n";
 
 interface Props {
@@ -91,6 +92,7 @@ export function TimelinePanel({ t, team, assume, hitsOf, name }: Props) {
               <span className="rot-dps-value">{Math.round(view.dps).toLocaleString(lang)}</span>
             </div>
           </div>
+          <Estimate t={t} />
           <div className="rot-shares">
             {team.map((k) => {
               const v = view.perCharacter[k] ?? 0;
