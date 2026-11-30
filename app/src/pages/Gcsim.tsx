@@ -7,6 +7,8 @@ interface Props {
   t: Strings;
   lang: "fr" | "en";
   view: ImportView | null;
+  /** Show only teams with this character (from a character sheet). */
+  withCharacter?: string | null;
 }
 
 const fmt = (n: number, lang: string) => Math.round(n).toLocaleString(lang);
@@ -17,13 +19,14 @@ const WAIT_LABEL: Record<string, string> = {
 
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
-export function Gcsim({ t, lang, view }: Props) {
+export function Gcsim({ t, lang, view, withCharacter = null }: Props) {
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [busy, setBusy] = useState<"install" | "sync" | "analyze" | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [withChar, setWithChar] = useState<string>("");
+  const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
+  useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
   const [limit, setLimit] = useState(10);
   const [open, setOpen] = useState<string | null>(null);
   const [precise, setPrecise] = useState<Record<string, SimView>>({});

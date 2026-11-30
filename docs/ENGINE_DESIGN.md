@@ -1,3 +1,5 @@
+> **Archivé le 2026-11-30.** La matrice de dégâts maison décrite ici a été abandonnée au profit de gcsim (voir `docs/PLAN.md`) et son code retiré du projet (il reste dans l'historique git, commit 9b0c2ba et antérieurs). Seules les couches « stats finales » et « formules de réactions » (encyclopédie) sont conservées.
+
 # M.I.G.A. — Conception du moteur (Gate 0)
 
 Statut : **validé le 2026-11-28, avec amendements** (Tauri + cœur Rust au lieu d'Electron + TypeScript, capture automatique réintégrée : voir `DECISIONS.md`). Les sections qui parlaient de TypeScript pour le moteur sont à lire « Rust ».

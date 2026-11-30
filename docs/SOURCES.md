@@ -1,5 +1,7 @@
 # Sources de tout ce que M.I.G.A. affiche
 
+> **Archivé (2026-11-30)** : les sections sur la matrice de dégâts maison (coups, buffs, rotations sourcées, invocations, images des actions, jauge, fenêtres de buffs) décrivent des données retirées du projet avec cette matrice. Les chiffres de combat viennent désormais de gcsim : voir « Simulations (gcsim) ».
+
 Règle : **rien n'est affiché sans source.** Chaque donnée vient du jeu (via des données publiques versionnées), d'une source citée, ou de l'utilisateur. Ce qui est un **réglage** (hypothèse choisie par le joueur) est affiché comme tel à côté du résultat. Ce qui n'a pas de source n'est **pas affiché** : le logiciel dit « non modélisé » ou « non vérifié ».
 
 ## Données de jeu (générées, jamais saisies à la main)

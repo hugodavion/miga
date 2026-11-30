@@ -131,6 +131,11 @@ _Dernière mise à jour : 2026-11-28_
 - Mesures sur le compte de test : 173 variantes en 96 s, 0 refus, 111 équipes classées ; Fischl non équipée bloque 270 équipes publiées, Nahida 186.
 - Corrections : combat publié « tuer une cible de 999 999 999 PV » (durée illimitée avec des builds plus faibles) → durée fixe ; arrêt de sécurité d'une simulation après 60 s ; personnages sans arme exclus et signalés.
 
+## Grand ménage (2026-11-30)
+- Retiré : matrice de dégâts maison (moteur couches 2–7 : dégâts par coup, buffs, équipes, rotations, chronologie, jauge, compilateur de notation), ses données (kits, buffs, rotations, images, fenêtres, ICD, mécaniques), ses outils d'extraction, ses écrans (Simulateur, Équipes, rotation, chronologie, dégâts par coup) et ses commandes.
+- Gardé : import du compte, données du jeu et vocabulaire, stats finales, formules de réactions (encyclopédie), audit, encyclopédie, pont gcsim et page « Mes équipes » (liens depuis l'accueil et les fiches : « Meilleures équipes avec … »).
+- Prochaine étape : maquettes de l'interface (accueil, « Mes équipes ») soumises à l'utilisateur avant d'être codées.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

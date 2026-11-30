@@ -1,41 +1,30 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, type ImportView, type ReactionMode, type Rotation } from "./api";
+import { api, type ImportView } from "./api";
 import { strings, type Lang } from "./i18n";
-import { IconChevron, IconHome, IconLibrary, IconRoster, IconSimulator, IconTeams, IconWishes } from "./Icons";
+import { IconChevron, IconHome, IconLibrary, IconRoster, IconTeams, IconWishes } from "./Icons";
 import { Logo } from "./Logo";
 import { Customize, useCustomLook } from "./Customize";
 import { Home } from "./pages/Home";
 import { Library } from "./pages/Library";
 import { Roster } from "./pages/Roster";
-import { Simulator } from "./pages/Simulator";
-import { Teams } from "./pages/Teams";
 import { Gcsim } from "./pages/Gcsim";
 
-export type Page = "home" | "roster" | "teams" | "gcsim" | "simulator" | "wishes" | "library";
+export type Page = "home" | "roster" | "gcsim" | "wishes" | "library";
 const PAGES: { id: Page; icon: ReactNode }[] = [
   { id: "home", icon: <IconHome /> },
   { id: "roster", icon: <IconRoster /> },
-  { id: "teams", icon: <IconTeams /> },
-  { id: "gcsim", icon: <IconSimulator /> },
-  { id: "simulator", icon: <IconSimulator /> },
+  { id: "gcsim", icon: <IconTeams /> },
   { id: "wishes", icon: <IconWishes /> },
   { id: "library", icon: <IconLibrary /> },
 ];
 const SOON: Page[] = ["wishes"];
 
-export interface TeamCtx {
-  team: string[];
-  reactions: Record<string, ReactionMode>;
-  /** When set, comparisons use this rotation's DPS (team and personal). */
-  rotation?: Rotation | null;
-}
-
 /** Navigation shared by every page, so each action can propose the next step. */
 export interface Nav {
   go: (p: Page) => void;
   openCharacter: (k: string) => void;
-  openTeam: (team: string[]) => void;
-  compare: (k: string, ctx?: TeamCtx | null) => void;
+  /** "My teams", optionally filtered on teams with this character. */
+  openTeams: (withCharacter?: string | null) => void;
 }
 
 export function App() {
@@ -47,8 +36,7 @@ export function App() {
   const [view, setView] = useState<ImportView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [simTeam, setSimTeam] = useState<TeamCtx | null>(null);
-  const [teamPreset, setTeamPreset] = useState<string[] | null>(null);
+  const [teamsWith, setTeamsWith] = useState<string | null>(null);
   const t = strings[lang];
   const [custom, setCustom] = useCustomLook();
 
@@ -90,8 +78,7 @@ export function App() {
   const nav: Nav = {
     go,
     openCharacter: (k) => { setSelected(k); go("roster"); },
-    openTeam: (team) => { setTeamPreset(team); go("teams"); },
-    compare: (k, ctx = null) => { setSelected(k); setSimTeam(ctx); go("simulator"); },
+    openTeams: (k = null) => { setTeamsWith(k); go("gcsim"); },
   };
   const current = PAGES.find((p) => p.id === page)!;
 
@@ -122,9 +109,7 @@ export function App() {
               onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
           )}
           {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} nav={nav} />}
-          {page === "teams" && <Teams t={t} lang={lang} view={view} preset={teamPreset} nav={nav} />}
-          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} />}
-          {page === "simulator" && <Simulator t={t} lang={lang} view={view} character={selected} setCharacter={setSelected} teamContext={simTeam} setTeamContext={setSimTeam} nav={nav} />}
+          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} />}
           {page === "library" && <Library t={t} lang={lang} ownedWeapons={ownedWeapons} />}
           {page === "wishes" && <div className="empty-state"><p>{t.wish_soon}</p></div>}
           <p className="disclaimer">{t.disclaimer}</p>

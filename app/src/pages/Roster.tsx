@@ -3,7 +3,6 @@ import { api, type CharacterDetail, type CharacterSummary, type Element, type Im
 import { fmtStat, tr, type Lang, type Strings } from "../i18n";
 import { RichText } from "../RichText";
 import { StatSheet } from "../StatSheet";
-import { DamageList } from "../DamageList";
 import { Dot, Stars } from "../ui";
 import { IconClose } from "../Icons";
 import type { Nav } from "../App";
@@ -128,15 +127,9 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
           <Suggest
             title={t.sg_title}
             items={[
-              ...(view?.damage[k]?.length ? [{ label: t.sg_compare, hot: true, onClick: () => nav.compare(k) }] : []),
-              ...(view?.extras.savedTeams ?? [])
-                .map((s, i) => ({ s, i }))
-                .filter(({ s }) => s.characters.includes(k))
-                .slice(0, 2)
-                .map(({ s, i }) => ({ label: fill(t.sg_inTeam, { name: s.name || `#${i + 1}` }), onClick: () => nav.openTeam(s.characters) })),
+              { label: fill(t.sg_teamsWith, { name: view?.names[k] ?? k }), hot: true, onClick: () => nav.openTeams(k) },
             ]}
           />
-          {view?.damage[k] && <DamageList t={t} hits={view.damage[k]} enemy={view.enemy} unmodelled={view.unmodelled[k] ?? []} />}
           {view?.stats[k] && <StatSheet t={t} s={view.stats[k]} />}
         </div>
       )}

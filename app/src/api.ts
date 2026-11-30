@@ -72,9 +72,6 @@ export interface ImportView {
   audit: { characters: CharacterRow[]; spareWeapons: SpareWeapon[]; issues: Issue[] };
   stats: Record<string, FinalStats>;
   quality: Record<string, BuildQuality>;
-  damage: Record<string, HitDamage[]>;
-  enemy: Enemy;
-  unmodelled: Record<string, string[]>;
   actions: RankedAction[];
   extras: Extras;
   names: Record<string, string>;
@@ -135,11 +132,6 @@ export interface DpsRow {
 
 export const api = {
   openUrl: (url: string) => openUrl(url),
-  teamRotation: (team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation | null) =>
-    invoke<RotationView>("team_rotation", { team, reactions, assumptions, rotation }),
-  saveRotation: (team: string[], rotation: Rotation | null) => invoke<void>("save_rotation", { team, rotation }),
-  timelineEval: (team: string[], notation: string, duration: number | null, gauge: boolean, assumptions: Assumptions) =>
-    invoke<TimelineView>("timeline_eval", { team, notation, duration, gauge, assumptions }),
   gcsimStatus: () => invoke<GcsimStatus>("gcsim_status"),
   gcsimInstall: () => invoke<void>("gcsim_install"),
   kqmSync: () => invoke<number>("kqm_sync"),
@@ -147,16 +139,8 @@ export const api = {
   gcsimAnalysis: () => invoke<SavedAnalysis | null>("gcsim_analysis"),
   gcsimAnalyze: () => invoke<SavedAnalysis>("gcsim_analyze"),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
-  teamSummons: (team: string[]) => invoke<SummonView[]>("team_summons", { team }),
-  compareDps: (character: string, kind: "weapons" | "sets", team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, rotation: Rotation, lang: Lang) =>
-    invoke<DpsRow[]>("compare_dps", { character, kind, team, reactions, assumptions, rotation, lang }),
   saveCustom: (kind: "logo" | "cursor", dataUrl: string | null) => invoke<void>("save_custom", { kind, dataUrl }),
   loadCustom: () => invoke<Record<string, string>>("load_custom"),
-  teamEval: (team: string[], reactions: Record<string, ReactionMode>, assumptions: Assumptions, lang: Lang) =>
-    invoke<TeamView>("team_eval", { team, reactions, assumptions, lang }),
-  compare: (character: string, kind: "weapons" | "sets", hits: string[], assumptions: Assumptions, lang: Lang,
-    team: string[] | null = null, reactions: Record<string, ReactionMode> = {}) =>
-    invoke<CompareRow[]>("compare", { character, kind, metric: { hits }, assumptions, team, reactions, lang }),
   saveAccount: (json: string) => invoke<void>("save_account", { json }),
   loadAccount: () => invoke<string | null>("load_account"),
   forgetAccount: () => invoke<void>("forget_account"),

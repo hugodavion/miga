@@ -5,13 +5,11 @@
 //! process, and reads its JSON result.
 //!
 //! - [`config`]: the player's real characters, weapons and artifacts → gcsim config.
-//! - [`script`]: community notation ("Furina E Q > Bennett Q E") → gcsim actions.
 //! - [`read_result`]: the parts of gcsim's result M.I.G.A. shows.
 //!
 //! Anything that cannot be translated exactly is refused with the reason.
 
 use miga_account::Account;
-use miga_engine::compile::{Act, PlanStep};
 use miga_engine::stats::{Source, final_stats};
 use miga_gamedata::GameData;
 use serde::{Deserialize, Serialize};
@@ -296,40 +294,6 @@ pub fn with_account_builds(
 
 fn round(v: f64) -> f64 {
     (v * 1e6).round() / 1e6
-}
-
-/// gcsim action script for a plan (consecutive actions of one character on one line).
-pub fn script(plan: &[PlanStep]) -> Result<String, Vec<Problem>> {
-    let mut lines: Vec<(String, Vec<String>)> = Vec::new();
-    let mut problems = Vec::new();
-    for st in plan {
-        let a = match &st.act {
-            Act::Normal { upto } => format!("attack:{upto}"),
-            Act::Charged => "charge".into(),
-            Act::Skill => "skill".into(),
-            Act::Burst => "burst".into(),
-            Act::Dash => "dash".into(),
-            Act::Wait { .. } => {
-                problems.push(Problem::Action {
-                    character: st.character.clone(),
-                    action: "W".into(),
-                });
-                continue;
-            }
-        };
-        let ck = char_key(&st.character);
-        match lines.last_mut() {
-            Some((c, acts)) if *c == ck => acts.push(a),
-            _ => lines.push((ck, vec![a])),
-        }
-    }
-    if !problems.is_empty() {
-        return Err(problems);
-    }
-    Ok(lines
-        .into_iter()
-        .map(|(c, a)| format!("  {c} {};\n", a.join(", ")))
-        .collect())
 }
 
 /// Mean and spread of a gcsim statistic.

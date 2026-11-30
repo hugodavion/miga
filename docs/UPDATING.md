@@ -21,23 +21,14 @@ jamais livrer de fuite.
    blanche n'est livrée).
 
 ## 2. Ce qui n'est pas généré (travail manuel, avec sources)
-- Kits de personnages pour le moteur (logique des passifs et constellations).
-- Formules de nouvelles réactions.
-- Rotations d'équipes.
+- Formules de nouvelles réactions (encyclopédie).
 - Ennemis (niveau, résistances) et bénédictions d'Abîme.
+- Les dégâts, rotations et équipes viennent de gcsim et des configurations publiées (voir « gcsim » ci-dessous) : plus de kits ni de rotations à écrire à la main.
 
 ## 3. Livraison
 - `cd app && npx tauri build`, note de version listant le nouveau contenu.
 - Plus tard : paquet de données importable par le bouton « Mettre à jour les données »
   sans réinstaller l'application.
-
-## Images des actions (gcsim)
-1. Récupérer gcsim (clone partiel, lu comme données) au commit voulu.
-2. `node tools/extract-frames.mjs <gcsim>/internal/characters <commit>` → `gamedata/frames.json`.
-3. `node tools/build-actions.mjs` → `gamedata/actions.json` (lire le résumé de couverture et la liste `unmapped`).
-4. `cargo test --workspace`.
-5. `node tools/build-windows.mjs` → `gamedata/windows.json` (lire le nombre de règles et `unresolved`).
-6. `node tools/extract-icd.mjs <gcsim> <commit>` → `gamedata/icd.json`.
 
 ## gcsim
 1. Nouvelle version : mettre à jour `crates/miga-gcsim/src/run.rs` (étiquette, commit, adresse, taille, SHA-256 mesurés sur le fichier officiel).

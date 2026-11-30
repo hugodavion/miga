@@ -1,3 +1,5 @@
+> **Archivé le 2026-11-30.** La matrice de dégâts maison décrite ici a été abandonnée au profit de gcsim (voir `docs/PLAN.md`) et son code retiré du projet (il reste dans l'historique git, commit 9b0c2ba et antérieurs). 
+
 # Moteur de chronologie (couche 7)
 
 _But : la matrice de dégâts exacte, coup par coup, selon la méthode des simulateurs de la communauté (simulation image par image, 60 images/s) et la formule de dégâts commune (KQM, gcsim, NGA/Bilibili)._

@@ -29,17 +29,16 @@ export function Home(p: Props) {
   const names = view.names;
   const elementOf = new Map(view.audit.characters.map((c) => [c.key, c.element]));
   const consOf = new Map(view.audit.characters.map((c) => [c.key, c.constellation]));
-  const teamName = (i: number) => view.extras.savedTeams[i]?.name || `#${i + 1}`;
 
   // Assistant: the most useful next steps for this account.
   const suggestions: Suggestion[] = [];
   const abyss = view.actions.find((a) => a.code === "abyssStars");
   if (abyss && abyss.code === "abyssStars" && view.extras.savedTeams.length) {
-    suggestions.push({ label: fill(t.sg_abyss, { n: abyss.missing }), hot: true, onClick: () => p.nav.openTeam(view.extras.savedTeams[0].characters) });
+    suggestions.push({ label: fill(t.sg_abyss, { n: abyss.missing }), hot: true, onClick: () => p.nav.openTeams() });
   }
   const carry = view.extras.savedTeams[0]?.characters[0];
-  if (carry) suggestions.push({ label: fill(t.sg_optimize, { name: names[carry] ?? carry }), onClick: () => p.nav.compare(carry, { team: view.extras.savedTeams[0].characters, reactions: {} }) });
-  view.extras.savedTeams.slice(0, 2).forEach((s, i) => suggestions.push({ label: fill(t.sg_team, { name: teamName(i) }), onClick: () => p.nav.openTeam(s.characters) }));
+  suggestions.push({ label: t.sg_myTeams, hot: !abyss, onClick: () => p.nav.openTeams() });
+  if (carry) suggestions.push({ label: fill(t.sg_teamsWith, { name: names[carry] ?? carry }), onClick: () => p.nav.openTeams(carry) });
   suggestions.push({ label: t.sg_roster, onClick: () => p.nav.go("roster") });
 
   return (
