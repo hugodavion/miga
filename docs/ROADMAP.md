@@ -1,6 +1,6 @@
 # Feuille de route
 
-_Mise à jour : 2026-11-30. Le plan, la règle « certain ou rien » et les critères sont dans `PLAN.md` ; l'état dans `PROGRESS.md` ; les choix dans `DECISIONS.md`._
+_Mise à jour : 2026-11-30. Le plan, la règle « certain ou rien » et les critères sont dans `PLAN.md` ; les tâches détaillées dans `TODO.md` ; l'état dans `PROGRESS.md` ; les choix dans `DECISIONS.md`._
 
 ## Cap
 M.I.G.A. relie l'export JSON du joueur à gcsim et traduit les résultats. Tout ce qui est affiché vient du JSON, de gcsim (comme mesure), des configurations publiées par la communauté ou des données officielles du jeu. Rien d'autre.

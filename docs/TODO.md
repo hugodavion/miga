@@ -1,0 +1,165 @@
+# Choses à faire
+
+_Établie le 2026-11-30, à tenir à jour (cocher, ajouter, retirer). Le but et la règle « certain ou rien » sont dans `PLAN.md` ; l'historique dans `PROGRESS.md`._
+
+Chaque point indique **pourquoi**, **la source certaine** qui le rend possible, **quand c'est fini** et un **effort** estimé (S : moins d'une heure, M : quelques heures, L : une journée ou plus). Un point sans source certaine reste en « À étudier » et n'est pas codé.
+
+Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'eau.
+
+---
+
+## 1. Valider ce qui existe
+
+- [ ] **1.1 Tester l'appli installée** (M)
+  Pourquoi : seul l'aperçu de l'interface a été vu, jamais l'appli construite.
+  Comment : `cd app && npx tauri build`, installer, puis parcours complet sur un PC sans gcsim : import, installation de gcsim, récupération des rotations, analyse, fiches, simulation précise, changement de langue, redémarrage (compte et analyse retrouvés).
+  Fini quand : chaque étape marche, le curseur et les polices s'affichent (politique de sécurité), aucune fenêtre de console ne s'ouvre.
+
+- [ ] **1.2 Relancer l'analyse de ton compte** (S)
+  Pourquoi : le format d'analyse est passé à 3 (sets inconnus désormais bloquants).
+  Fini quand : « Mes équipes » n'affiche plus « analyse périmée ».
+
+- [ ] **1.3 Comparer les stats gcsim à l'écran en jeu** (S)
+  Pourquoi : clôt la phase « Confiance ».
+  Source : la fiche de personnage en jeu.
+  Comment : 3 à 4 personnages, avec arme et sets à effet permanent. Comparer PV, ATQ, DÉF, maîtrise, taux CRIT, DGT CRIT, recharge et bonus élémentaire avec la fiche gcsim de l'appli.
+  Fini quand : écarts nuls (à l'arrondi près) ou expliqués par un effet listé dans la note de la fiche (bonus d'équipe, effet déclenché en combat).
+
+- [ ] **1.4 Décider du sort des images d'Itto** (S, décision)
+  Pourquoi : ce sont des images de HoYoverse, commitées dans un dépôt pour l'instant sans dépôt distant.
+  Options : les garder si le dépôt reste privé ; sinon les sortir du dépôt et les charger depuis un dossier local, avec un logo de remplacement maison.
+
+- [ ] **1.5 Afficher les avertissements d'import** (S)
+  Pourquoi : l'import répare l'export (doublons, valeurs hors limites, emplacements, slots et stats inconnus, format plus récent) mais aucun écran ne le dit.
+  Source : `ImportWarning` de `crates/miga-account`.
+  Fini quand : la section « Détails de l'import » de l'accueil liste chaque réparation en clair (FR/EN).
+
+## 2. Défauts et manques connus
+
+- [ ] **2.1 Lister ce que gcsim ne sait pas simuler sur ton compte** (S)
+  Pourquoi : un personnage absent de gcsim (ex. Vesna en v2.50.0) ne se découvre qu'en ouvrant sa fiche.
+  Source : `gamedata/gcsim_keys.json` (catalogue de la version épinglée) comparé à l'export.
+  Fini quand : l'accueil et « Mes personnages » signalent les personnages, armes et sets inconnus de gcsim, avec la version de gcsim.
+
+- [ ] **2.2 Bouton « Annuler » pendant l'analyse** (M)
+  Pourquoi : environ une minute sans pouvoir arrêter ; les processus gcsim continuent si l'appli est fermée en cours.
+  Comment : drapeau d'arrêt lu par les travailleurs de `analysis::analyze`, processus gcsim tués, analyse précédente conservée.
+  Fini quand : l'annulation rend la main en moins de 2 s, sans fichier d'analyse à moitié écrit.
+
+- [ ] **2.3 Ne resimuler que ce qui a changé** (M)
+  Pourquoi : après un nouvel export avec un seul personnage modifié, tout est rejoué (61 s).
+  Comment : garder chaque résultat avec l'empreinte de sa configuration exacte (rotation + builds des 4 membres + version de gcsim) ; ne relancer que les configurations nouvelles.
+  Fini quand : une nouvelle analyse sans changement prend quelques secondes, et donne les mêmes résultats qu'une analyse complète.
+
+- [ ] **2.4 Confirmer automatiquement le haut du classement** (M)
+  Pourquoi : le classement repose sur 30 combats ; deux équipes à moins d'une dispersion l'une de l'autre peuvent être inversées.
+  Source : gcsim, 1 000 combats.
+  Fini quand : les équipes dont l'intervalle chevauche celui d'une voisine sont rejouées à 1 000 combats, et le classement l'indique (« confirmé à 1 000 combats »).
+
+- [ ] **2.5 Rotations multi-cibles** (M)
+  Pourquoi : les configurations publiées à plusieurs cibles sont ignorées.
+  Source : `summary.target_count` de la base KQM, DPS par cible de gcsim.
+  Fini quand : une section séparée les classe par DPS par cible, sans les mélanger aux mono-cible.
+
+- [ ] **2.6 Voir la configuration gcsim exacte** (S)
+  Pourquoi : transparence ; le joueur peut vérifier ce qui a été simulé.
+  Fini quand : le détail d'une équipe permet de copier la configuration gcsim générée avec ses builds.
+
+- [ ] **2.7 Journal d'erreurs local** (S)
+  Pourquoi : diagnostiquer un échec de gcsim ou d'import sans capture d'écran.
+  Fini quand : les erreurs sont écrites dans un fichier du dossier de l'appli, avec un bouton « Ouvrir le dossier ».
+
+- [ ] **2.8 Écran « À propos »** (S)
+  Fini quand : il affiche les versions de l'appli, de gcsim, des données du jeu (commit Genshin Optimizer) et la date des rotations, avec les licences.
+
+## 3. Nouvelles fonctions (chaque conseil est un écart mesuré par gcsim)
+
+Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chose changée (arme, artefacts, set, niveau), tri à 30 combats, confirmation à 1 000. Le gain affiché est la différence mesurée, avec sa dispersion. Aucun poids ni score maison.
+
+- [ ] **3.1 Meilleure arme possédée** (M)
+  Source : armes de l'export, gcsim.
+  Comment : pour chaque personnage de tes meilleures équipes, essayer chaque arme possédée de son type, au niveau et au raffinement exportés.
+  Fini quand : « Arme : X au lieu de Y, +n DPS (+p %) dans l'équipe Z » apparaît sur la fiche et dans le détail de l'équipe ; une arme portée par un autre membre de l'équipe n'est pas proposée.
+
+- [ ] **3.2 Répartition des artefacts** (L)
+  Source : inventaire d'artefacts de l'export, gcsim.
+  Comment : pour une équipe, réaffecter les artefacts possédés entre ses membres (un artefact porté une seule fois), en respectant les sets à 2 ou 4 pièces ; recherche guidée par les mesures gcsim, puis confirmation.
+  Fini quand : la nouvelle répartition est listée pièce par pièce avec son gain mesuré.
+
+- [ ] **3.3 Choix des sets** (M)
+  Source : pièces possédées, gcsim.
+  Fini quand : pour chaque personnage, les sets réalisables avec l'inventaire sont classés par gain mesuré.
+
+- [ ] **3.4 Paires d'équipes pour l'Abîme** (M)
+  Source : classement gcsim.
+  Fini quand : les meilleures paires sans personnage commun sont proposées, triées par le plus faible des deux DPS (les deux moitiés doivent tenir).
+
+- [ ] **3.5 Progression** (M)
+  Source : export, gcsim.
+  Fini quand : pour chaque membre des meilleures équipes, le gain mesuré d'un niveau d'aptitude ou de personnage de plus est listé. Le coût en ressources n'est ajouté que s'il a une source certaine.
+
+- [ ] **3.6 Comparer deux équipes** (S)
+  Fini quand : deux équipes du classement s'affichent côte à côte (DPS, dégâts par personnage, mesures gcsim).
+
+- [ ] **3.7 Mises à jour en un clic** (L)
+  Pourquoi : chaque version du jeu change les données ; gcsim et la base KQM évoluent.
+  Comment : rotations (base KQM) d'un bouton ; nouvelle version de gcsim proposée, avec sa taille et son empreinte affichées et vérifiées ; données du jeu par paquet signé.
+  Fini quand : tout se met à jour sans réinstaller, avec les versions affichées.
+
+## 4. À étudier avant de coder (décision de ta part)
+
+- [ ] **4.1 Extraction du compte par lecture réseau** (étude M)
+  Pourquoi : éviter le passage par un outil d'export.
+  À présenter d'abord : fonctionnement public des outils existants (Irminsul, Teyvat.me), risques au regard des conditions d'utilisation de HoYoverse, et ce qui peut être lu sans rien envoyer au jeu.
+  Contraintes si oui : module séparé, désactivé par défaut, consentement explicite, lecture seule, sortie en JSON GOOD.
+
+- [ ] **4.2 Vœux** (étude S)
+  Pas de source certaine pour l'instant. Seule piste admise : la valeur d'un personnage ou d'une constellation pour ton compte, mesurée par gcsim, et les probabilités officielles publiées par HoYoverse.
+
+- [ ] **4.3 Ouvrir une simulation dans le visualiseur gcsim.app** (étude S)
+  Attention : envoie la configuration (tes builds) à un service externe. À ne proposer qu'avec ton accord explicite à chaque envoi.
+
+## 5. Qualité du code
+
+- [ ] **5.1 Tests de l'interface** (M)
+  Aujourd'hui aucun test côté interface. Ajouter Vitest pour `errorText`, `num`, les correspondances de noms, et un test de rendu des 3 écrans avec un export synthétique.
+
+- [ ] **5.2 Découper le pont gcsim** (S)
+  `app/src-tauri/src/gcsim_cmd.rs` (430 lignes) et `crates/miga-gcsim/src/lib.rs` (550 lignes) : séparer configuration, résultats et commandes en modules plus petits.
+
+- [ ] **5.3 Organiser les styles** (S)
+  `app/src/style.css` (400 lignes) : regrouper par écran, retirer les animations jamais utilisées, nommer les couleurs restantes en variables.
+
+- [ ] **5.4 Typage des textes** (S)
+  Les clés dynamiques (`rx_`, `stat_`, `ele_`, `slot_`…) ne sont pas vérifiées à la compilation : les typer ou les tester, pour qu'aucune clé manquante n'affiche un identifiant brut.
+
+- [ ] **5.5 Tests sur d'autres exports** (S)
+  Exports synthétiques au format d'Inventory Kamera, d'Irminsul et de GOOD v1/v2, avec leurs particularités (Voyageur, personnages sans arme, artefacts non équipés).
+
+- [ ] **5.6 Données du jeu 7.3** (S, à la sortie)
+  Suivre `docs/UPDATING.md` dès que Genshin Optimizer publie la 7.3 ; mettre à jour `released.json` avec ses preuves.
+
+## 6. Interface et confort
+
+- [ ] **6.1 Premier lancement guidé** (S)
+  Un seul parcours : importer, installer gcsim, récupérer les rotations, analyser, avec l'étape en cours mise en avant sur l'accueil.
+
+- [ ] **6.2 Navigation au clavier** (S)
+  Flèches haut et bas dans le classement et la grille de personnages, Entrée pour ouvrir.
+
+- [ ] **6.3 Relire la version anglaise** (S)
+  Tous les textes EN, et la cohérence du vocabulaire officiel.
+
+- [ ] **6.4 Largeur minimale** (S)
+  Vérifier les 3 écrans à 1000 × 640 (taille minimale de la fenêtre) : pas de texte coupé, barre de navigation sans chevauchement.
+
+- [ ] **6.5 Indicateurs de chargement** (S)
+  Squelettes ou états « en cours » cohérents sur les 3 écrans (stats gcsim, analyse, simulation précise).
+
+## 7. Documentation
+
+- [ ] **7.1 Alléger `docs/PROGRESS.md`** (S)
+  Il garde l'historique de l'ancien moteur : le résumer en quelques lignes, l'historique complet reste dans git.
+
+- [ ] **7.2 Guide du joueur** (S)
+  Une page courte : exporter son compte, ce que montre chaque écran, d'où vient chaque chiffre.
