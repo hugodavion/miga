@@ -10,7 +10,6 @@
 //! Anything that cannot be translated exactly is refused with the reason.
 
 use miga_account::Account;
-use miga_engine::stats::{Source, final_stats};
 use miga_gamedata::GameData;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -19,6 +18,7 @@ use std::fmt::Write as _;
 pub mod analysis;
 pub mod kqm;
 pub mod net;
+pub mod profile;
 pub mod run;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -197,21 +197,43 @@ pub fn char_block(gd: &GameData, acc: &Account, key: &str, name: &str) -> (Strin
             });
         }
     }
-    // Artifact stats (main + substats), summed per stat.
-    let fs = final_stats(gd, ch, None, &arts);
+    // Artifact stats, summed per stat: main stats from the official table of the
+    // game data (rarity, level), substats as exported. gcsim takes them as numbers.
     let mut sum: BTreeMap<&'static str, f64> = BTreeMap::new();
-    for c in &fs.contributions {
-        if matches!(
-            c.source,
-            Source::ArtifactMain { .. } | Source::ArtifactSub { .. }
-        ) {
-            match stat_name(&c.stat) {
-                Some(n) => *sum.entry(n).or_default() += c.value,
-                None => problems.push(Problem::StatUnknown {
-                    character: key.to_string(),
-                    stat: c.stat.clone(),
-                }),
+    let mut add = |stat: &str, value: f64, problems: &mut Vec<Problem>| match stat_name(stat) {
+        Some(n) => {
+            *sum.entry(n).or_default() += if stat.ends_with('_') {
+                value / 100.0
+            } else {
+                value
             }
+        }
+        None => problems.push(Problem::StatUnknown {
+            character: key.to_string(),
+            stat: stat.to_string(),
+        }),
+    };
+    for a in &arts {
+        let main = a.main_stat.good_key();
+        match gd
+            .artifact_main
+            .get(&a.rarity.to_string())
+            .and_then(|m| m.get(main))
+            .and_then(|v| v.get(a.level as usize))
+        {
+            // The table is already in fractions for % stats.
+            Some(v) => add(
+                main,
+                if main.ends_with('_') { v * 100.0 } else { *v },
+                &mut problems,
+            ),
+            None => problems.push(Problem::StatUnknown {
+                character: key.to_string(),
+                stat: format!("{main} ({}★ +{})", a.rarity, a.level),
+            }),
+        }
+        for sub in &a.substats {
+            add(sub.key.good_key(), sub.value, &mut problems);
         }
     }
     if !sum.is_empty() {
@@ -324,6 +346,78 @@ pub struct SimResult {
     /// (gcsim key → reason → mean seconds), non-zero only: energy, skill or burst
     /// cooldown, swap cooldown, dash cooldown, stamina.
     pub waits: BTreeMap<String, BTreeMap<String, f64>>,
+    /// Reactions, amplified damage, damage by element and auras (see [`profile`]).
+    pub profile: profile::Profile,
+    /// gcsim character key → final stats gcsim computed at the start of the fight
+    /// (character, weapon, artifacts, static weapon and set effects, team
+    /// resonance), GOOD-style keys, percentages in percent points.
+    pub final_stats: BTreeMap<String, BTreeMap<String, f64>>,
+}
+
+/// gcsim's stat order in `character_details[].snapshot` (gcsim v2.50.0,
+/// `pkg/core/attributes/stats.go`), as GOOD-style keys; `None` for unused slots.
+/// HP, ATK and DEF are totals there (gcsim folds the % and base values in).
+const SNAPSHOT_STATS: [Option<&str>; 26] = [
+    None,
+    None,
+    Some("def"),
+    Some("hp"),
+    None,
+    Some("atk"),
+    None,
+    Some("enerRech_"),
+    Some("eleMas"),
+    Some("critRate_"),
+    Some("critDMG_"),
+    Some("heal_"),
+    Some("pyro_dmg_"),
+    Some("hydro_dmg_"),
+    Some("cryo_dmg_"),
+    Some("electro_dmg_"),
+    Some("anemo_dmg_"),
+    Some("geo_dmg_"),
+    Some("dendro_dmg_"),
+    Some("physical_dmg_"),
+    Some("atkSPD_"),
+    Some("dmg_"),
+    None,
+    Some("base_hp"),
+    Some("base_atk"),
+    Some("base_def"),
+];
+
+fn final_stats(snapshot: &serde_json::Value) -> BTreeMap<String, f64> {
+    let Some(v) = snapshot.as_array() else {
+        return BTreeMap::new();
+    };
+    v.iter()
+        .zip(SNAPSHOT_STATS)
+        .filter_map(|(x, key)| {
+            let key = key?;
+            let x = x.as_f64()?;
+            let x = if key.ends_with('_') { x * 100.0 } else { x };
+            Some((key.to_string(), x))
+        })
+        .collect()
+}
+
+impl SimResult {
+    /// The same result with gcsim character keys replaced by the account's keys
+    /// (`keys`: gcsim key → GOOD key); keys not in the map are kept.
+    pub fn keyed_by(mut self, keys: &BTreeMap<String, String>) -> Self {
+        fn rename<V>(
+            m: BTreeMap<String, V>,
+            keys: &BTreeMap<String, String>,
+        ) -> BTreeMap<String, V> {
+            m.into_iter()
+                .map(|(k, v)| (keys.get(&k).cloned().unwrap_or(k), v))
+                .collect()
+        }
+        self.character_dps = rename(self.character_dps, keys);
+        self.waits = rename(self.waits, keys);
+        self.final_stats = rename(self.final_stats, keys);
+        self
+    }
 }
 
 /// Reads gcsim's JSON result (`-out` file).
@@ -361,6 +455,17 @@ pub fn read_result(json: &str) -> Result<SimResult, String> {
         warnings: st["warnings"].clone(),
         failed_actions: st["failed_actions"].clone(),
         waits,
+        profile: profile::read(st),
+        final_stats: v["character_details"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|c| {
+                        Some((c["name"].as_str()?.to_string(), final_stats(&c["snapshot"])))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
     })
 }
 

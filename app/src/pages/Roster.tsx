@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type CharacterDetail, type CharacterSummary, type Element, type ImportView } from "../api";
-import { fmtStat, tr, type Lang, type Strings } from "../i18n";
-import { RichText } from "../RichText";
-import { StatSheet } from "../StatSheet";
-import { Dot, Stars } from "../ui";
+import { api, type BuildView, type CharacterStats, type Element, type ImportView } from "../api";
+import { fill, tr, type Lang, type Strings } from "../i18n";
+import { Dot, Stars, num } from "../ui";
 import { IconClose } from "../Icons";
 import type { Nav } from "../App";
-import { Suggest } from "../Suggest";
-import { fill } from "../i18n";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
+const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"] as const;
+/** gcsim final stats shown, in the in-game order; others only when not zero. */
+const MAIN_STATS = ["hp", "atk", "def", "eleMas", "critRate_", "critDMG_", "enerRech_", "heal_"];
+/** gcsim keys with no official in-game name: shown as gcsim names them. */
+const GCSIM_ONLY: Record<string, string> = { atkSPD_: "atkspd%", dmg_: "dmg%" };
 
 interface Props {
   t: Strings;
@@ -20,64 +21,51 @@ interface Props {
   nav: Nav;
 }
 
+/** A stat value as exported or as gcsim gives it (percent stats in percent points). */
+const fmtValue = (key: string, v: number, lang: string) =>
+  key.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %` : num(v, lang);
+const statName = (t: Strings, key: string) => GCSIM_ONLY[key] ?? tr(t, `stat_${key}`);
+
+/** The player's characters, exactly as exported, with gcsim's final stats. */
 export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
-  const [all, setAll] = useState<CharacterSummary[]>([]);
-  const [scope, setScope] = useState<"mine" | "all">(view ? "mine" : "all");
   const [element, setElement] = useState<Element | null>(null);
   const [query, setQuery] = useState("");
-  useEffect(() => { api.listCharacters(lang).then(setAll); }, [lang]);
+  const list = useMemo(() => (view?.audit.characters ?? [])
+    .filter((c) => c.known && (!element || c.element === element) && c.name.toLowerCase().includes(query.toLowerCase())),
+  [view, element, query]);
 
-  const owned = useMemo(() => new Map(view?.audit.characters.map((c) => [c.key, c]) ?? []), [view]);
-  const list = useMemo(() => {
-    const base = scope === "mine" && view ? all.filter((c) => owned.has(c.key)) : all;
-    return base
-      .filter((c) => (!element || c.element === element) && c.name.toLowerCase().includes(query.toLowerCase()))
-      .sort((a, b) => {
-        const qa = view?.quality[a.key]?.critValue ?? -1;
-        const qb = view?.quality[b.key]?.critValue ?? -1;
-        return scope === "mine" ? qb - qa || b.rarity - a.rarity : a.name.localeCompare(b.name);
-      });
-  }, [all, scope, element, query, owned, view]);
+  if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
 
   return (
     <div className="roster">
       <div className="roster-main">
         <div className="toolbar">
-          {view && (
-            <div className="segmented">
-              <button className={scope === "mine" ? "on" : ""} onClick={() => setScope("mine")}>{t.mine}</button>
-              <button className={scope === "all" ? "on" : ""} onClick={() => setScope("all")}>{t.everyone}</button>
-            </div>
-          )}
           <div className="segmented">
             <button className={!element ? "on" : ""} onClick={() => setElement(null)}>{t.all}</button>
             {ELEMENTS.map((e) => (
-              <button key={e} className={element === e ? "on" : ""} onClick={() => setElement(e)} title={tr(t, `ele_${e}`)}><Dot element={e} /></button>
+              <button key={e} className={element === e ? "on" : ""} onClick={() => setElement(e)} title={tr(t, `ele_${e}`)} aria-label={tr(t, `ele_${e}`)}><Dot element={e} /></button>
             ))}
           </div>
-          <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.search} />
+          <span className="small muted">{fill(t.ro_count, { n: list.length })}</span>
         </div>
 
         <div className="cards-grid">
           {list.map((c) => {
-            const o = owned.get(c.key);
-            const q = view?.quality[c.key];
+            const b = view.builds[c.key];
             return (
               <button key={c.key} className={`char-card el-${c.element ?? "none"} r${c.rarity} ${selected === c.key ? "sel" : ""}`} onClick={() => setSelected(c.key)}>
                 <span className="watermark" aria-hidden>{c.name.charAt(0)}</span>
                 <div className="char-top">
                   <span className="char-name">{c.name}</span>
-                  {o && <span className="cons">C{o.constellation}</span>}
+                  <span className="cons">C{c.constellation}</span>
                 </div>
                 <Stars n={c.rarity} />
-                {o ? (
-                  <div className="char-meta">
-                    <span>{o.weapon ? `${o.weapon.name} R${o.weapon.refinement}` : <span className="muted">{t.flag_noWeapon}</span>}</span>
-                    {q && q.artifactCount > 0 && <span>{t.cv} {q.critValue}</span>}
-                  </div>
-                ) : (
-                  <div className="char-meta muted">{tr(t, `wt_${c.weaponType}`)}</div>
-                )}
+                <div className="char-meta">
+                  {b && <span>{fill(t.ro_level, { n: b.level })}</span>}
+                  <span>{c.weapon ? `${c.weapon.name} R${c.weapon.refinement}` : <span className="warn">{t.flag_noWeapon}</span>}</span>
+                  <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span>
+                </div>
               </button>
             );
           })}
@@ -89,73 +77,93 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   );
 }
 
-function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; view: ImportView | null; k: string; onClose: () => void; nav: Nav }) {
-  const [d, setD] = useState<CharacterDetail | null>(null);
-  const row = view?.audit.characters.find((c) => c.key === k);
-  const [tab, setTab] = useState<"build" | "profile">(row ? "build" : "profile");
-  useEffect(() => { api.characterDetail(k, lang).then(setD).catch(() => setD(null)); }, [k, lang]);
-  useEffect(() => { setTab(row ? "build" : "profile"); }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
+function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; view: ImportView; k: string; onClose: () => void; nav: Nav }) {
+  const row = view.audit.characters.find((c) => c.key === k);
+  const b = view.builds[k];
+  const name = (x: string) => view.names[x] ?? x;
 
-  const q = view?.quality[k];
   return (
     <aside className="sheet">
       <header className="drawer-head">
         <div>
-          <h2><Dot element={d?.element ?? row?.element ?? null} /> {d?.name ?? row?.name ?? k}</h2>
-          <p className="muted small">{d ? `${d.title} · ${d.element ? tr(t, `ele_${d.element}`) : ""} · ${tr(t, `wt_${d.weaponType}`)}` : ""}</p>
+          <h2><Dot element={row?.element ?? null} /> {row?.name ?? k}</h2>
+          <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
         </div>
-        <button className="close" onClick={onClose} aria-label="Close"><IconClose /></button>
+        <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
       </header>
-      {row && (
-        <div className="segmented">
-          <button className={tab === "build" ? "on" : ""} onClick={() => setTab("build")}>{t.build}</button>
-          <button className={tab === "profile" ? "on" : ""} onClick={() => setTab("profile")}>{t.profile}</button>
+      {b && (
+        <div className="drawer-body">
+          <button className="btn" onClick={() => nav.openTeams(k)}>{fill(t.sg_teamsWith, { name: row?.name ?? k })}</button>
+          <GcsimStats t={t} lang={lang} k={k} build={b} />
+          <h3>{t.ro_fromExport}</h3>
+          <div className="facts">
+            <Fact label={t.ro_levelLabel} value={`${b.level} (${fill(t.ro_ascension, { n: b.ascension })})`} />
+            <Fact label={t.colConstellation} value={`C${b.constellation}`} />
+            <Fact label={t.ro_talents} value={`${b.talents.auto} / ${b.talents.skill} / ${b.talents.burst}`} />
+            <Fact label={t.colWeapon} value={b.weapon ? `${name(b.weapon.key)} · ${fill(t.ro_level, { n: b.weapon.level })} · R${b.weapon.refinement}` : t.none} />
+          </div>
+          <div className="ro-artifacts">
+            {SLOTS.map((slot) => {
+              const a = b.artifacts.find((x) => x.slot === slot);
+              return (
+                <div key={slot} className={`ro-artifact ${a ? "" : "empty"}`}>
+                  <div className="small muted">{tr(t, `slot_${slot}`)}</div>
+                  {a ? (
+                    <>
+                      <strong>{name(a.set)}</strong>
+                      <span className="small">{a.rarity}★ · +{a.level} · {statName(t, a.mainStat)}</span>
+                      <ul>{a.substats.map(([s, v]) => <li key={s}><span>{statName(t, s)}</span><span>{fmtValue(s, v, lang)}</span></li>)}</ul>
+                    </>
+                  ) : <span className="small warn">{t.ro_noArtifact}</span>}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {tab === "build" && row && (
-        <div className="drawer-body">
-          <div className="facts">
-            <Fact label={t.colConstellation} value={`C${row.constellation}`} />
-            <Fact label={t.colWeapon} value={row.weapon ? `${row.weapon.name} R${row.weapon.refinement}` : t.none} />
-            {q && <Fact label={t.cv} value={String(q.critValue)} />}
-            {q && <Fact label={t.artifactsLevel} value={`${q.maxLevelCount}/${q.artifactCount}`} />}
-          </div>
-          {row.activeBonuses.length > 0 && (
-            <p className="small">{row.activeBonuses.map(([s, n]) => `${s} (${n})`).join(" + ")}</p>
-          )}
-          <Suggest
-            title={t.sg_title}
-            items={[
-              { label: fill(t.sg_teamsWith, { name: view?.names[k] ?? k }), hot: true, onClick: () => nav.openTeams(k) },
-            ]}
-          />
-          {view?.stats[k] && <StatSheet t={t} s={view.stats[k]} />}
-        </div>
-      )}
-
-      {tab === "profile" && d && (
-        <div className="drawer-body">
-          <RichText text={d.description} />
-          <h3>{t.baseStats90}</h3>
-          <div className="facts">
-            {Object.entries(d.baseStats90).map(([s, v]) => <Fact key={s} label={tr(t, `stat_${s}`)} value={fmtStat(s, v)} />)}
-          </div>
-          <h3>{t.talents}</h3>
-          {d.talents.map((x, i) => (
-            <details key={x.key} className="talent">
-              <summary>
-                <span className="muted small">
-                  {x.key.startsWith("constellation") ? `C${i - 5}` : tr(t, `talent_${x.key}`)}
-                </span>{" "}
-                {x.name}
-              </summary>
-              {x.lines.map((l, j) => <RichText key={j} text={l} />)}
-            </details>
-          ))}
-        </div>
-      )}
     </aside>
+  );
+}
+
+/** Final stats as gcsim computes them for this build (one-character fight). */
+function GcsimStats({ t, lang, k, build }: { t: Strings; lang: Lang; k: string; build: BuildView }) {
+  const [res, setRes] = useState<CharacterStats | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setRes(null);
+    setErr(null);
+    if (!build.weapon) return;
+    setBusy(true);
+    // Ignore an answer for a sheet that is no longer open.
+    let live = true;
+    api.gcsimCharacterStats(k)
+      .then((r) => live && setRes(r))
+      .catch((e) => live && setErr(String(e)))
+      .finally(() => live && setBusy(false));
+    return () => { live = false; };
+  }, [k, build]);
+
+  const shown = res
+    ? [...MAIN_STATS, ...Object.keys(res.stats).filter((s) => !MAIN_STATS.includes(s) && !s.startsWith("base_"))]
+      .filter((s) => res.stats[s] !== undefined && (MAIN_STATS.includes(s) || res.stats[s] !== 0))
+    : [];
+  return (
+    <section className="tm-box">
+      <h4>{t.ro_gcsimStats}</h4>
+      {!build.weapon ? <p className="small warn">{t.ro_noWeaponGcsim}</p>
+        : busy ? <p className="small muted">{t.gc_running}</p>
+        : err ? <p className="small warn">{err.includes("not installed") ? t.ro_gcsimMissing : fill(t.ro_gcsimError, { err })}</p>
+        : res && (
+          <>
+            <div className="facts">
+              {shown.map((s) => <Fact key={s} label={statName(t, s)} value={fmtValue(s, res.stats[s], lang)} />)}
+            </div>
+            <p className="small muted">{fill(t.ro_gcsimNote, { v: res.simVersion })}</p>
+          </>
+        )}
+    </section>
   );
 }
 

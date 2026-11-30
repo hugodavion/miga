@@ -12,22 +12,21 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-pub const SCHEMA_VERSION: u32 = 1;
+/// 2: tables only the abandoned damage engine used were dropped (level curves,
+/// ascension and refinement bonuses, talent scalings, substat rolls, set bonus
+/// counts). Combat numbers come from gcsim.
+pub const SCHEMA_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameData {
     pub meta: Meta,
-    /// Level curves, indexed by level (index 0 unused, 1..=100).
-    pub char_curves: BTreeMap<String, Vec<f64>>,
-    pub weapon_curves: BTreeMap<String, Vec<f64>>,
     pub characters: BTreeMap<String, CharacterData>,
     pub weapons: BTreeMap<String, WeaponData>,
     pub artifact_sets: BTreeMap<String, ArtifactSetData>,
-    /// Artifact main stat value by rarity ("1".."5"), stat key, then level.
+    /// Artifact main stat value by rarity ("1".."5"), stat key, then level: the export
+    /// gives only the stat and level, gcsim takes the value (see `miga-gcsim`).
     pub artifact_main: BTreeMap<String, BTreeMap<String, Vec<f64>>>,
-    /// Artifact substat roll tiers by rarity, stat key (lowest to highest roll).
-    pub artifact_sub_rolls: BTreeMap<String, BTreeMap<String, Vec<f64>>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -124,31 +123,12 @@ pub struct Names {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct StatCurve {
-    pub stat: String,
-    pub base: f64,
-    pub curve: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct CharacterData {
     /// `None` only for the Traveler, whose element comes from the GOOD key.
     pub element: Option<Element>,
     pub weapon_type: WeaponType,
     pub rarity: u8,
-    pub region: Option<String>,
-    pub level_curves: Vec<StatCurve>,
-    /// Flat bonus per ascension phase (0..=6) for each stat.
-    pub ascension_bonus: BTreeMap<String, Vec<f64>>,
     pub names: Names,
-    /// Raw talent scaling tables from the source, **unlabeled**: kits give each index
-    /// a meaning. Keyed by `auto`, `skill`, `burst`, `passive1`, `constellation1`, …
-    pub skill_params: serde_json::Value,
-    /// Traveler only: tables for the male Traveler when they differ from
-    /// `skill_params` (female). Upstream data shows only normal attacks differ.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub skill_params_male: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -156,20 +136,12 @@ pub struct CharacterData {
 pub struct WeaponData {
     pub weapon_type: WeaponType,
     pub rarity: u8,
-    pub main_stat: StatCurve,
-    pub sub_stat: Option<StatCurve>,
-    pub ascension_bonus: BTreeMap<String, Vec<f64>>,
-    /// Stat-type passive values by refinement (index 1..=5; index 0 unused).
-    pub refinement_bonus: BTreeMap<String, Vec<f64>>,
     pub names: Names,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArtifactSetData {
-    /// Piece counts that grant a bonus (e.g. `[2, 4]`, or `[1]` for 1-piece sets).
-    pub set_bonus_counts: Vec<u8>,
-    pub rarities: Vec<u8>,
     pub names: Names,
 }
 

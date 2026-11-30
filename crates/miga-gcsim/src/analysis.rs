@@ -31,6 +31,9 @@ pub struct Ranked {
     /// GOOD key → reason → mean seconds waited per fight.
     pub waits: BTreeMap<String, BTreeMap<String, f64>>,
     pub iterations: u64,
+    /// What gcsim measured for the team (empty for analyses saved before it existed).
+    #[serde(default)]
+    pub profile: crate::profile::Profile,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -206,6 +209,7 @@ pub fn analyze(
                 .collect(),
             waits: r.waits.iter().map(|(k, w)| (good(k), w.clone())).collect(),
             iterations: r.iterations,
+            profile: r.profile.clone(),
         })
         .collect();
     ranked.sort_by(|x, y| y.dps.total_cmp(&x.dps));

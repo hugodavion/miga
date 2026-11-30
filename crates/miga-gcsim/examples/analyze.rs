@@ -36,6 +36,9 @@ fn main() {
         r.ranked.len(),
         r.unequipped
     );
+    if let Some(out) = a.get(7) {
+        std::fs::write(out, serde_json::to_string(&r).unwrap()).unwrap();
+    }
     for x in r.ranked.iter().take(12) {
         println!(
             "{:>7.0} ± {:>5.0} | {} | published {:.0}",

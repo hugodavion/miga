@@ -70,29 +70,29 @@ pub fn read(extra: &Map<String, Value>) -> Extras {
         ..Default::default()
     };
     if let Some(t) = extra.get("gi_tasks") {
-        if let Some(r) = t.get("resin") {
-            if let Some(value) = i(r.get("value")) {
-                e.resin = Some(Resin {
-                    value,
-                    next_at: i(r.get("nextAt")),
-                });
-            }
+        if let Some(r) = t.get("resin")
+            && let Some(value) = i(r.get("value"))
+        {
+            e.resin = Some(Resin {
+                value,
+                next_at: i(r.get("nextAt")),
+            });
         }
-        if let Some(a) = t.get("abyss") {
-            if let (Some(stars), Some(max_stars)) = (i(a.get("stars")), i(a.get("maxStars"))) {
-                e.abyss = Some(Progress {
-                    stars,
-                    max_stars,
-                    start: i(a.get("start")),
-                    end: i(a.get("end")),
-                });
-            }
+        if let Some(a) = t.get("abyss")
+            && let (Some(stars), Some(max_stars)) = (i(a.get("stars")), i(a.get("maxStars")))
+        {
+            e.abyss = Some(Progress {
+                stars,
+                max_stars,
+                start: i(a.get("start")),
+                end: i(a.get("end")),
+            });
         }
         e.welkin_days = t.get("welkin").and_then(|w| i(w.get("days")));
-        if let Some(r) = t.get("realm") {
-            if let (Some(value), Some(limit)) = (i(r.get("value")), i(r.get("limit"))) {
-                e.realm_currency = Some(Gauge { value, limit });
-            }
+        if let Some(r) = t.get("realm")
+            && let (Some(value), Some(limit)) = (i(r.get("value")), i(r.get("limit")))
+        {
+            e.realm_currency = Some(Gauge { value, limit });
         }
         e.transformer_ready_at = t.get("transformer").and_then(|x| i(x.get("readyAt")));
         if let Some(list) = t.get("expeditions").and_then(|x| x.as_array()) {
@@ -107,15 +107,15 @@ pub fn read(extra: &Map<String, Value>) -> Extras {
                 .collect();
         }
     }
-    if let Some(th) = extra.get("gi_endgame").and_then(|g| g.get("theater")) {
-        if let (Some(stars), Some(max_stars)) = (i(th.get("stars")), i(th.get("maxStars"))) {
-            e.theater = Some(Progress {
-                stars,
-                max_stars,
-                start: None,
-                end: None,
-            });
-        }
+    if let Some(th) = extra.get("gi_endgame").and_then(|g| g.get("theater"))
+        && let (Some(stars), Some(max_stars)) = (i(th.get("stars")), i(th.get("maxStars")))
+    {
+        e.theater = Some(Progress {
+            stars,
+            max_stars,
+            start: None,
+            end: None,
+        });
     }
     if let Some(teams) = extra
         .get("gi_wardrobe")

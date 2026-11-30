@@ -6,9 +6,9 @@ use crate::{AppState, account_path};
 use miga_gamedata::embedded;
 use miga_gcsim::kqm::Entry;
 use miga_gcsim::run::PINNED;
-use miga_gcsim::{Problem, SimResult, char_key, net, with_account_builds};
+use miga_gcsim::{SimResult, char_key, net, with_account_builds};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 fn data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -104,40 +104,6 @@ pub async fn kqm_sync(app: tauri::AppHandle) -> Result<usize, String> {
     .map_err(|e| e.to_string())?
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TeamOption {
-    /// GOOD keys when owned, gcsim keys otherwise, in config order.
-    team: Vec<String>,
-    owned: Vec<bool>,
-    /// Published variants of this composition.
-    variants: usize,
-    /// The variant with the highest published DPS.
-    best: EntryView,
-}
-
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct EntryView {
-    id: String,
-    description: String,
-    submitter: String,
-    created: i64,
-    published_dps: f64,
-    target_count: u32,
-}
-
-fn view(e: &Entry) -> EntryView {
-    EntryView {
-        id: e.id.clone(),
-        description: e.description.clone(),
-        submitter: e.submitter.clone(),
-        created: e.created,
-        published_dps: e.published_dps,
-        target_count: e.target_count,
-    }
-}
-
 /// gcsim key → the account's GOOD key, for the characters it owns.
 fn owned_map(a: &miga_account::Account) -> BTreeMap<String, String> {
     a.characters
@@ -146,66 +112,70 @@ fn owned_map(a: &miga_account::Account) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// Published compositions the player can (mostly) field: at least `min_owned`
-/// members owned, single target, best published variant first.
+/// Final stats of one owned character as gcsim computes them: a one-character
+/// fight with the account's build (level, talents, weapon, artifacts and their set),
+/// read from gcsim's own result. Static weapon and set effects are included; team
+/// buffs and effects that need a trigger in combat are not.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterStats {
+    stats: BTreeMap<String, f64>,
+    sim_version: String,
+}
+
 #[tauri::command]
-pub fn kqm_teams(
+pub async fn gcsim_character_stats(
     app: tauri::AppHandle,
-    state: tauri::State<AppState>,
-    min_owned: usize,
-) -> Result<Vec<TeamOption>, String> {
-    let guard = state.account.lock().map_err(|e| e.to_string())?;
-    let a = guard.as_ref().ok_or("no account loaded")?;
-    let cache = load_cache(&app).ok_or("no community configurations yet")?;
-    let owned = owned_map(a);
-    let mut groups: BTreeMap<Vec<String>, Vec<&Entry>> = BTreeMap::new();
-    for e in cache.entries.iter().filter(|e| e.target_count <= 1) {
-        let mut k = e.team.clone();
-        k.sort();
-        groups.entry(k).or_default().push(e);
+    state: tauri::State<'_, AppState>,
+    key: String,
+) -> Result<CharacterStats, String> {
+    let gcsim = gcsim_path(&app)?;
+    if !net::verify(&gcsim) {
+        return Err("gcsim is not installed".into());
     }
-    let mut out: Vec<TeamOption> = groups
-        .into_values()
-        .filter_map(|es| {
-            let best = es
-                .iter()
-                .max_by(|x, y| x.published_dps.total_cmp(&y.published_dps))?;
-            let owned_flags: Vec<bool> = best.team.iter().map(|k| owned.contains_key(k)).collect();
-            if owned_flags.iter().filter(|x| **x).count() < min_owned {
-                return None;
-            }
-            Some(TeamOption {
-                team: best
-                    .team
-                    .iter()
-                    .map(|k| owned.get(k).cloned().unwrap_or_else(|| k.clone()))
-                    .collect(),
-                owned: owned_flags,
-                variants: es.len(),
-                best: view(best),
-            })
+    let acc = {
+        let guard = state.account.lock().map_err(|e| e.to_string())?;
+        guard.as_ref().ok_or("no account loaded")?.clone()
+    };
+    // One folder per character, so two sheets opened in a row never share a result file.
+    let work = data_dir(&app)?
+        .join("gcsim")
+        .join("runs")
+        .join(format!("stats-{}", char_key(&key)));
+    tauri::async_runtime::spawn_blocking(move || {
+        let ck = char_key(&key);
+        let settings = miga_gcsim::Settings {
+            iterations: 1,
+            duration: 1.0,
+            ..Default::default()
+        };
+        let cfg = miga_gcsim::config(
+            embedded(),
+            &acc,
+            std::slice::from_ref(&key),
+            &format!("{ck} attack;\n"),
+            &settings,
+        )
+        .map_err(|p| serde_json::to_string(&p).unwrap_or_default())?;
+        let r = miga_gcsim::run::run(&gcsim, &cfg, &work).map_err(|e| format!("{e:?}"))?;
+        let stats = r
+            .final_stats
+            .into_values()
+            .next()
+            .ok_or("gcsim returned no character")?;
+        Ok(CharacterStats {
+            stats,
+            sim_version: r.sim_version,
         })
-        .collect();
-    out.sort_by(|x, y| {
-        let ox = x.owned.iter().filter(|b| **b).count();
-        let oy = y.owned.iter().filter(|b| **b).count();
-        oy.cmp(&ox)
-            .then(y.best.published_dps.total_cmp(&x.best.published_dps))
-    });
-    out.truncate(300);
-    Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SimView {
-    entry: EntryView,
-    /// GOOD keys of the characters simulated with the player's builds.
-    yours: Vec<String>,
-    /// Members kept with the published build (not owned).
-    published_builds: Vec<String>,
     result: SimResult,
-    problems: Vec<Problem>,
 }
 
 /// Runs a published configuration with the player's builds for the members owned.
@@ -229,20 +199,17 @@ pub async fn gcsim_simulate(
         let guard = state.account.lock().map_err(|e| e.to_string())?;
         guard.as_ref().ok_or("no account loaded")?.clone()
     };
-    let work = data_dir(&app)?.join("gcsim").join("runs").join("last");
+    // One folder per rotation: two precise runs never share a result file.
+    let work = data_dir(&app)?.join("gcsim").join("runs").join(format!(
+        "sim-{}",
+        entry_id.replace(|c: char| !c.is_ascii_alphanumeric(), "_")
+    ));
     tauri::async_runtime::spawn_blocking(move || {
         let owned = owned_map(&acc);
         let yours: Vec<String> = entry
             .team
             .iter()
             .filter_map(|k| owned.get(k).cloned())
-            .collect();
-        let mine: BTreeSet<String> = yours.iter().map(|k| char_key(k)).collect();
-        let published_builds: Vec<String> = entry
-            .team
-            .iter()
-            .filter(|k| !mine.contains(*k))
-            .cloned()
             .collect();
         let cfg = with_account_builds(embedded(), &acc, &entry, &yours)
             .map_err(|p| serde_json::to_string(&p).unwrap_or_default())?;
@@ -253,14 +220,10 @@ pub async fn gcsim_simulate(
             90.0
         };
         let cfg = miga_gcsim::with_iterations(&miga_gcsim::with_duration(&cfg, secs), 1000);
-        let result = miga_gcsim::run::run(&gcsim, &cfg, &work).map_err(|e| format!("{e:?}"))?;
-        Ok(SimView {
-            entry: view(&entry),
-            yours,
-            published_builds,
-            result,
-            problems: vec![],
-        })
+        let result = miga_gcsim::run::run(&gcsim, &cfg, &work)
+            .map_err(|e| format!("{e:?}"))?
+            .keyed_by(&owned);
+        Ok(SimView { result })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -277,17 +240,24 @@ fn analysis_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("gcsim").join("analysis.json"))
 }
 
-/// A short fingerprint of what the analysis depends on: the account, the
-/// configurations fetched, and the gcsim release.
+/// A short fingerprint of what the analysis depends on: the builds, the
+/// configurations fetched, the gcsim release and what an analysis records.
 fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
-    let text = serde_json::to_string(acc).unwrap_or_default();
+    // Only what gcsim uses: a new export of the same builds (new resin, new Abyss
+    // period…) keeps the analysis current.
+    let text =
+        serde_json::to_string(&(&acc.characters, &acc.weapons, &acc.artifacts)).unwrap_or_default();
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in text.bytes() {
         h ^= b as u64;
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
-    format!("{h:016x}-{fetched_at}-{}", PINNED.tag)
+    format!("{h:016x}-{fetched_at}-{}-{ANALYSIS_FORMAT}", PINNED.tag)
 }
+
+/// Bumped when a saved analysis lacks something the page needs, so it shows as
+/// out of date (2: team profile measured by gcsim).
+const ANALYSIS_FORMAT: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

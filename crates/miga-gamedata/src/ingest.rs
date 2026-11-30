@@ -77,20 +77,6 @@ fn curves(m: &Map<String, Value>) -> BTreeMap<String, Vec<f64>> {
     m.iter().map(|(k, v)| (k.clone(), f64s(v))).collect()
 }
 
-fn stat_map(v: Option<&Value>) -> BTreeMap<String, Vec<f64>> {
-    v.and_then(|v| v.as_object())
-        .map(curves)
-        .unwrap_or_default()
-}
-
-fn stat_curve(v: &Value, key_field: &str) -> Option<StatCurve> {
-    Some(StatCurve {
-        stat: v.get(key_field)?.as_str()?.to_string(),
-        base: v.get("base")?.as_f64()?,
-        curve: v.get("curve")?.as_str()?.to_string(),
-    })
-}
-
 fn name(table: &Value, key: &str) -> Option<String> {
     table.get(key).and_then(|v| v.as_str()).map(str::to_string)
 }
@@ -116,13 +102,6 @@ pub fn from_genshin_optimizer(
             .and_then(WeaponType::parse)
             .ok_or_else(|| fmt_err(format!("character {key}: weaponType")))?;
         let rarity = c.get("rarity").and_then(|v| v.as_u64()).unwrap_or(0) as u8;
-        let level_curves: Vec<StatCurve> = c
-            .get("lvlCurves")
-            .and_then(|v| v.as_array())
-            .map(|a| a.iter().filter_map(|x| stat_curve(x, "key")).collect())
-            .unwrap_or_default();
-        let ascension_bonus = stat_map(c.get("ascensionBonus"));
-        let region = c.get("region").and_then(|v| v.as_str()).map(str::to_string);
 
         if key == "Traveler" {
             // One entry per element, sharing base stats; names are our own labels.
@@ -136,16 +115,12 @@ pub fn from_genshin_optimizer(
             for (good_key, ele) in TRAVELER_ELEMENTS {
                 let m = skill_params.get(&format!("{good_key}M"));
                 let f = skill_params.get(&format!("{good_key}F"));
-                let Some(params) = f.or(m) else {
+                if f.or(m).is_none() {
                     report
                         .notes
                         .push(format!("{good_key}: no skill params upstream, skipped"));
                     continue;
-                };
-                let male = match (m, f) {
-                    (Some(m), Some(f)) if m != f => Some(m.clone()),
-                    _ => None,
-                };
+                }
                 let label = |l: &str| {
                     let e = ele.name();
                     let e = format!("{}{}", e[..1].to_uppercase(), &e[1..]);
@@ -161,15 +136,10 @@ pub fn from_genshin_optimizer(
                         element: Some(ele),
                         weapon_type,
                         rarity,
-                        region: None,
-                        level_curves: level_curves.clone(),
-                        ascension_bonus: ascension_bonus.clone(),
                         names: Names {
                             en: label("en"),
                             fr: label("fr"),
                         },
-                        skill_params: params.clone(),
-                        skill_params_male: male,
                     },
                 );
             }
@@ -199,12 +169,7 @@ pub fn from_genshin_optimizer(
                 element,
                 weapon_type,
                 rarity,
-                region,
-                level_curves,
-                ascension_bonus,
                 names,
-                skill_params: skill_params.get(key).cloned().unwrap_or(Value::Null),
-                skill_params_male: None,
             },
         );
     }
@@ -216,30 +181,11 @@ pub fn from_genshin_optimizer(
             .and_then(|v| v.as_str())
             .and_then(WeaponType::parse)
             .ok_or_else(|| fmt_err(format!("weapon {key}: weaponType")))?;
-        let main_stat = w
-            .get("mainStat")
-            .and_then(|v| stat_curve(v, "type"))
-            .ok_or_else(|| fmt_err(format!("weapon {key}: mainStat")))?;
-        let refinement_bonus = stat_map(w.get("refinementBonus"))
-            .into_iter()
-            .map(|(k, v)| {
-                (
-                    k,
-                    v.into_iter()
-                        .map(|x| if x < 0.0 { 0.0 } else { x })
-                        .collect(),
-                )
-            })
-            .collect();
         weapons.insert(
             key.clone(),
             WeaponData {
                 weapon_type,
                 rarity: w.get("rarity").and_then(|v| v.as_u64()).unwrap_or(0) as u8,
-                main_stat,
-                sub_stat: w.get("subStat").and_then(|v| stat_curve(v, "type")),
-                ascension_bonus: stat_map(w.get("ascensionBonus")),
-                refinement_bonus,
                 names: Names {
                     en: name(src.names_en.weapons, key).unwrap_or_else(|| {
                         report.missing_names.push(format!("weapon {key} (en)"));
@@ -255,23 +201,10 @@ pub fn from_genshin_optimizer(
     }
 
     let mut artifact_sets = BTreeMap::new();
-    for (key, a) in obj(all, "art.data")? {
-        let u8s = |f: &str| -> Vec<u8> {
-            a.get(f)
-                .and_then(|v| v.as_array())
-                .map(|v| {
-                    v.iter()
-                        .filter_map(|x| x.as_u64())
-                        .map(|x| x as u8)
-                        .collect()
-                })
-                .unwrap_or_default()
-        };
+    for key in obj(all, "art.data")?.keys() {
         artifact_sets.insert(
             key.clone(),
             ArtifactSetData {
-                set_bonus_counts: u8s("setNum"),
-                rarities: u8s("rarities"),
                 names: Names {
                     en: name(src.names_en.artifacts, key).unwrap_or_else(|| {
                         report
@@ -300,13 +233,10 @@ pub fn from_genshin_optimizer(
 
     let mut data = GameData {
         meta,
-        char_curves: curves(obj(all, "char.expCurve")?),
-        weapon_curves: curves(obj(all, "weapon.expCurve")?),
         characters,
         weapons,
         artifact_sets,
         artifact_main: by_rarity("art.main")?,
-        artifact_sub_rolls: by_rarity("art.sub")?,
     };
 
     if let Some(r) = released {
@@ -385,14 +315,6 @@ pub fn diff(old: &GameData, new: &GameData) -> DiffReport {
         "artifact set",
         &mut d,
     );
-    if serde_json::to_value(&old.char_curves).ok() != serde_json::to_value(&new.char_curves).ok() {
-        d.changed.push("character level curves".into());
-    }
-    if serde_json::to_value(&old.weapon_curves).ok()
-        != serde_json::to_value(&new.weapon_curves).ok()
-    {
-        d.changed.push("weapon level curves".into());
-    }
     d
 }
 

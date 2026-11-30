@@ -29,20 +29,15 @@ fn every_entry_has_both_names() {
 }
 
 #[test]
-fn curves_cover_levels_1_to_100() {
+fn artifact_main_stats_cover_every_level() {
     let d = embedded();
-    for (k, c) in d.char_curves.iter().chain(d.weapon_curves.iter()) {
-        assert!(c.len() >= 101, "{k}: {}", c.len());
-        assert!(c[1..].iter().all(|x| x.is_finite() && *x > 0.0), "{k}");
-    }
-    for c in d.characters.values() {
-        for lc in &c.level_curves {
-            assert!(d.char_curves.contains_key(&lc.curve), "{}", lc.curve);
-        }
-    }
-    for w in d.weapons.values() {
-        assert!(d.weapon_curves.contains_key(&w.main_stat.curve));
-    }
+    let five = &d.artifact_main["5"];
+    assert_eq!(five["atk_"].len(), 21, "levels 0..=20");
+    assert!((five["atk_"][20] - 0.466).abs() < 1e-9, "5★ ATK% at +20");
+    assert!(
+        (five["critRate_"][20] - 0.311).abs() < 1e-9,
+        "5★ CRIT Rate at +20"
+    );
 }
 
 #[test]

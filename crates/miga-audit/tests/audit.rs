@@ -1,5 +1,5 @@
 use miga_account::import_good_str;
-use miga_audit::{Flag, Issue, audit};
+use miga_audit::{Issue, audit};
 use miga_gamedata::{Lang, embedded};
 use std::path::PathBuf;
 
@@ -19,10 +19,10 @@ fn beginner_audit() {
         .find(|c| c.key == "TravelerAnemo")
         .unwrap();
     assert_eq!(t.name, "Voyageur (Anemo)");
-    assert_eq!(t.flags, vec![Flag::IncompleteArtifacts]);
+    assert!(t.artifact_count < 5);
     let amber = a.characters.iter().find(|c| c.key == "Amber").unwrap();
     assert_eq!(amber.weapon.as_ref().unwrap().key, "HuntersBow");
-    assert_eq!(amber.flags, vec![Flag::NoArtifacts]);
+    assert_eq!(amber.artifact_count, 0);
 }
 
 #[test]
@@ -51,12 +51,7 @@ fn unknown_and_mismatched_content_is_reported() {
         weapon: "SkywardHarp".into()
     }));
     let b = a.characters.iter().find(|c| c.key == "Bennett").unwrap();
-    assert_eq!(b.active_bonuses, vec![("Noblesse Oblige".to_string(), 2)]);
-    assert!(
-        a.spare_weapons
-            .iter()
-            .any(|w| w.key == "NotARealWeapon" && w.rarity.is_none())
-    );
+    assert_eq!(b.artifact_count, 2);
 }
 
 /// Real account (local only): only Manekin/Manekina may be unknown at this data version.
@@ -102,8 +97,8 @@ fn insights_rank_active_characters_first() {
     let a = actions(&acc, embedded());
     assert!(matches!(a[0].action, Action::AbyssStars { missing: 4, .. }));
     assert!(a.iter().any(|x| x.active && matches!(&x.action, Action::BuildCharacter { character, no_weapon: true, artifacts: 0 } if character == "Xiangling")));
-    assert!(a.iter().any(|x| matches!(&x.action, Action::LevelArtifacts { character, count: 1 } if character == "Bennett")));
-    assert!(a.iter().any(|x| matches!(&x.action, Action::UnusedWeapons { keys } if keys == &vec!["AquilaFavonia".to_string()])));
-    let q = miga_audit::insights::build_quality(&acc, "Bennett");
-    assert_eq!(q.crit_value, 15.6);
+    assert!(
+        !a.iter().any(|x| matches!(&x.action, Action::BuildCharacter { character, .. } if character == "Bennett")),
+        "Bennett has a weapon and 5 artifacts: nothing to flag"
+    );
 }

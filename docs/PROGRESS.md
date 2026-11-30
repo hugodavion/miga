@@ -1,6 +1,6 @@
 # Avancement
 
-_Dernière mise à jour : 2026-11-28_
+_Dernière mise à jour : 2026-11-30_
 
 ## Fait
 - Gate 0 validé (avec amendements : Tauri + cœur Rust, capture automatique réintégrée). Voir `DECISIONS.md`.
@@ -135,6 +135,35 @@ _Dernière mise à jour : 2026-11-28_
 - Retiré : matrice de dégâts maison (moteur couches 2–7 : dégâts par coup, buffs, équipes, rotations, chronologie, jauge, compilateur de notation), ses données (kits, buffs, rotations, images, fenêtres, ICD, mécaniques), ses outils d'extraction, ses écrans (Simulateur, Équipes, rotation, chronologie, dégâts par coup) et ses commandes.
 - Gardé : import du compte, données du jeu et vocabulaire, stats finales, formules de réactions (encyclopédie), audit, encyclopédie, pont gcsim et page « Mes équipes » (liens depuis l'accueil et les fiches : « Meilleures équipes avec … »).
 - Prochaine étape : maquettes de l'interface (accueil, « Mes équipes ») soumises à l'utilisateur avant d'être codées.
+
+## Thème Itto et « Mes équipes » version A (2026-11-30)
+- Maquettes validées par l'utilisateur (canevas Design) : thème Itto, version A « liste + détail ».
+- Thème : couleurs relevées sur le chibi fourni par l'utilisateur (principales encre #2a1420, bronze #856039, corne #bb4334 ; secondaires or #e9be62, cendre #ab9b97) ; polices Dela Gothic One et Zen Kaku Gothic New (OFL, embarquées). Le chibi sert d'icône et de logo, l'arme seulement de curseur (images fournies par l'utilisateur, à garder hors d'un dépôt public).
+- Mesures gcsim gardées pour chaque équipe (`miga-gcsim::profile`) : réactions par combat, part des dégâts amplifiés (Évaporation, Fonte), dégâts par élément, temps sous chaque aura. Affichées telles quelles, sans étiquette : un « but d'équipe » déduit avec des seuils a été essayé puis retiré (pas de source certaine : ni gcsim ni la base KQM ne classent les équipes). Noms officiels via terms.json (ajout de Gel/Frozen et Brise-glace, sourcés).
+- Vesna : absente du catalogue de gcsim v2.50.0 (dernière version) et de la base KQM, donc aucune équipe Vesna simulable pour l'instant.
+- Page « Mes équipes » refaite : liste lisible (noms entiers, réactions mesurées, DPS), filtre par personnage, détail (mesures gcsim, dégâts par personnage, ce qui freine, écart aux builds de l'auteur). Les analyses enregistrées avant sont marquées périmées (format 2).
+
+## Recentrage « JSON + gcsim » (2026-11-30)
+- Objectif : M.I.G.A. relie l'export du joueur à gcsim et traduit ; règle « certain ou rien » (`PLAN.md`).
+- Trois écrans : Accueil, Mes équipes, Mes personnages. Barre de navigation toujours visible.
+- Retiré : encyclopédie (réactions, armes, sets), onglet Vœux, liste de tous les personnages du jeu, « crit value », conseils sans mesure (monter des artefacts, compléter un set, armes 5★ inutilisées), estimation de résine (valeurs de l'export seulement), stats de base au niveau 90.
+- Stats finales : venues de gcsim (`gcsim_character_stats`, combat d'un seul personnage, `character_details[].snapshot`). Crate `miga-engine` supprimée ; le pont gcsim lit lui-même la table officielle des stats principales d'artefact.
+- Fiche personnage : export tel quel (niveau, élévation, aptitudes, arme, artefacts par emplacement avec sous-stats) + stats gcsim + textes officiels.
+- Accueil : état du compte (export), meilleure équipe et top 5 gcsim, à faire, personnages à équiper (déblocages), équipes enregistrées en jeu avec leur DPS gcsim si une rotation publiée de cette composition est classée.
+- Données du jeu réduites à ce qui sert (noms, éléments, raretés, stats principales d'artefact) : 538 Ko → 60 Ko, schéma v2 ; extraction mise à jour.
+- Nettoyage : 211 textes d'interface, ~130 lignes de styles, exemples et documents de la matrice (ENGINE_DESIGN, ENGINE_FEASIBILITY, TIMELINE_DESIGN, VALIDATION) supprimés ; SOURCES, PLAN, ROADMAP, UPDATING réécrits.
+
+## Réduction au strict nécessaire (2026-11-30)
+- Retiré : textes du jeu (2,5 Mo, onglet « Textes » de la fiche), personnalisation du logo et du curseur, module d'ouverture de liens (YouTube), script de mesure de l'ancien optimiseur, armes non équipées et sets de l'audit, champs de données inutilisés (région, raretés de sets), détails inutiles de la simulation précise, termes « types d'attaque », ancien README et icône source.
+- Reste : lecture de l'export, audit des faits de l'export, pont gcsim, données du jeu minimales (96 Ko), 3 écrans. Analyse du compte de test inchangée après nettoyage.
+- Images : chargées depuis l'appli (pas d'URL data:), compatibles avec la politique de sécurité.
+
+## Corrections (2026-11-30)
+- gcsim : un dossier de travail par personnage et par rotation (deux calculs ne partagent plus de fichier) ; réponse d'une fiche fermée ignorée ; simulation précise renvoyée avec les clés du compte (noms et couleurs justes pour Ayaka, Kazuha…) et ses propres attentes.
+- Analyse : l'empreinte ne dépend plus que des personnages, armes et artefacts (un nouvel export avec les mêmes builds ne la rend plus périmée).
+- Textes : retrait d'un conseil non mesuré (« plus de recharge aiderait »), d'une cause supposée des refus, d'une durée estimée et de chiffres de la base KQM qui vieillissent.
+- Interface vérifiée sur un aperçu avec les données du compte de test : logo sur fond gris, libellés du dock superposés, séparateur de milliers invisible dans la police des titres, compteur « Nombre », position de défilement gardée d'une page à l'autre, titres en double : corrigés.
+- Code : construction de la vue d'import séparée et testée ; format des nombres commun (`ui.tsx`).
 
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).

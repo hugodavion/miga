@@ -216,15 +216,4 @@ impl Account {
             .enumerate()
             .filter(move |(_, a)| a.equipped_by.as_deref() == Some(character_key))
     }
-
-    /// Equipped set pieces of a character, as `(set_key, count)` sorted by count desc.
-    pub fn equipped_sets(&self, character_key: &str) -> Vec<(String, usize)> {
-        let mut counts: BTreeMap<String, usize> = BTreeMap::new();
-        for (_, a) in self.artifacts_of(character_key) {
-            *counts.entry(a.set_key.clone()).or_default() += 1;
-        }
-        let mut v: Vec<_> = counts.into_iter().collect();
-        v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-        v
-    }
 }

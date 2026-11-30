@@ -1,10 +1,9 @@
 mod gcsim_cmd;
-mod kb;
 
 use miga_account::extras::Extras;
 use miga_account::{ImportWarning, import::summary, import_good_str};
 use miga_audit::Audit;
-use miga_audit::insights::{BuildQuality, RankedAction, actions, build_quality};
+use miga_audit::insights::{RankedAction, actions};
 use miga_gamedata::{Meta, embedded};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -25,14 +24,77 @@ struct ImportView {
     summary: BTreeMap<&'static str, usize>,
     warnings: Vec<ImportWarning>,
     audit: Audit,
-    /// Final stats (out of combat) per character key.
-    stats: BTreeMap<String, miga_engine::stats::FinalStats>,
-    quality: BTreeMap<String, BuildQuality>,
+    /// What the export says about each owned character (GOOD key → build).
+    builds: BTreeMap<String, BuildView>,
     actions: Vec<RankedAction>,
     extras: Extras,
     /// Localized names of every character, weapon and set key (for action texts).
     names: BTreeMap<String, String>,
     data: &'static Meta,
+}
+
+/// One character exactly as exported: no computed value.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BuildView {
+    level: u32,
+    ascension: u32,
+    constellation: u32,
+    talents: miga_account::model::Talents,
+    weapon: Option<WeaponView>,
+    artifacts: Vec<ArtifactView>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WeaponView {
+    key: String,
+    level: u32,
+    ascension: u32,
+    refinement: u32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ArtifactView {
+    set: String,
+    slot: miga_account::model::Slot,
+    level: u32,
+    rarity: u32,
+    /// GOOD stat key; its value is not in the export (gcsim works it out).
+    main_stat: &'static str,
+    /// GOOD stat key and exported value.
+    substats: Vec<(&'static str, f64)>,
+}
+
+fn build_view(a: &miga_account::Account, c: &miga_account::model::Character) -> BuildView {
+    BuildView {
+        level: c.level,
+        ascension: c.ascension,
+        constellation: c.constellation,
+        talents: c.talents.clone(),
+        weapon: a.weapon_of(&c.key).map(|(_, w)| WeaponView {
+            key: w.key.clone(),
+            level: w.level,
+            ascension: w.ascension,
+            refinement: w.refinement,
+        }),
+        artifacts: a
+            .artifacts_of(&c.key)
+            .map(|(_, x)| ArtifactView {
+                set: x.set_key.clone(),
+                slot: x.slot,
+                level: x.level,
+                rarity: x.rarity,
+                main_stat: x.main_stat.good_key(),
+                substats: x
+                    .substats
+                    .iter()
+                    .map(|s| (s.key.good_key(), s.value))
+                    .collect(),
+            })
+            .collect(),
+    }
 }
 
 /// Imports a GOOD/Leyline document passed as text and audits it.
@@ -42,8 +104,19 @@ fn import_good(
     json: String,
     lang: String,
 ) -> Result<ImportView, String> {
-    let report = import_good_str(&json).map_err(|e| e.to_string())?;
-    let lang = kb::lang(&lang);
+    let (view, account) = view_of(&json, &lang)?;
+    *state.account.lock().map_err(|e| e.to_string())? = Some(account);
+    Ok(view)
+}
+
+/// What the screens show for an export, and the account it was read into.
+fn view_of(json: &str, lang: &str) -> Result<(ImportView, miga_account::Account), String> {
+    let report = import_good_str(json).map_err(|e| e.to_string())?;
+    let lang = if lang == "en" {
+        miga_gamedata::Lang::En
+    } else {
+        miga_gamedata::Lang::Fr
+    };
     let gd = embedded();
     let a = &report.account;
     let known = a
@@ -65,33 +138,18 @@ fn import_good(
                 .map(|(k, v)| (k.clone(), v.names.get(lang).to_string())),
         )
         .collect();
-    let stats: BTreeMap<String, miga_engine::stats::FinalStats> = known
-        .clone()
-        .map(|c| {
-            let w = a.weapon_of(&c.key).map(|(_, w)| w);
-            let arts: Vec<_> = a.artifacts_of(&c.key).map(|(_, x)| x).collect();
-            (
-                c.key.clone(),
-                miga_engine::stats::final_stats(gd, c, w, &arts),
-            )
-        })
-        .collect();
     let view = ImportView {
         source: a.source.clone(),
         summary: summary(a),
         audit: miga_audit::audit(a, gd, lang),
-        stats,
-        quality: known
-            .map(|c| (c.key.clone(), build_quality(a, &c.key)))
-            .collect(),
+        builds: known.map(|c| (c.key.clone(), build_view(a, c))).collect(),
         actions: actions(a, gd),
         extras: a.extras.clone(),
         names,
         warnings: report.warnings.clone(),
         data: &gd.meta,
     };
-    *state.account.lock().map_err(|e| e.to_string())? = Some(report.account);
-    Ok(view)
+    Ok((view, report.account))
 }
 
 /// The last imported account is kept in the app data folder so the player does not
@@ -129,76 +187,57 @@ fn forget_account(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Personal look: an image the player picks for the logo or the cursor. Kept only in
-/// the local app data folder, never shipped with the app.
-fn custom_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, String> {
-    if kind != "logo" && kind != "cursor" {
-        return Err("unknown kind".into());
-    }
-    Ok(account_path(app)?.with_file_name(format!("custom_{kind}.txt")))
-}
-
-#[tauri::command]
-fn save_custom(
-    app: tauri::AppHandle,
-    kind: String,
-    data_url: Option<String>,
-) -> Result<(), String> {
-    let p = custom_path(&app, &kind)?;
-    match data_url {
-        Some(d) => {
-            if !d.starts_with("data:image/") || d.len() > 3_000_000 {
-                return Err("image expected (under 2 MB)".into());
-            }
-            std::fs::write(p, d).map_err(|e| e.to_string())
-        }
-        None => {
-            if p.exists() {
-                std::fs::remove_file(p).map_err(|e| e.to_string())?;
-            }
-            Ok(())
-        }
-    }
-}
-
-#[tauri::command]
-fn load_custom(app: tauri::AppHandle) -> Result<BTreeMap<String, String>, String> {
-    let mut out = BTreeMap::new();
-    for kind in ["logo", "cursor"] {
-        let p = custom_path(&app, kind)?;
-        if let Ok(d) = std::fs::read_to_string(p) {
-            out.insert(kind.to_string(), d);
-        }
-    }
-    Ok(out)
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             import_good,
             gcsim_cmd::gcsim_status,
             gcsim_cmd::gcsim_install,
             gcsim_cmd::kqm_sync,
-            gcsim_cmd::kqm_teams,
             gcsim_cmd::gcsim_simulate,
             gcsim_cmd::gcsim_analysis,
             gcsim_cmd::gcsim_analyze,
+            gcsim_cmd::gcsim_character_stats,
             save_account,
             load_account,
-            forget_account,
-            save_custom,
-            load_custom,
-            kb::list_characters,
-            kb::character_detail,
-            kb::list_weapons,
-            kb::weapon_detail,
-            kb::list_sets,
-            kb::reactions
+            forget_account
         ])
         .run(tauri::generate_context!())
         .expect("error while running M.I.G.A.");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn view_of_a_beginner_export() {
+        let json = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/synthetic/beginner.json"
+        ))
+        .unwrap();
+        let (v, a) = view_of(&json, "fr").unwrap();
+        assert_eq!(v.builds.len(), a.characters.len());
+        let amber = &v.builds["Amber"];
+        assert_eq!(amber.weapon.as_ref().unwrap().key, "HuntersBow");
+        assert!(amber.artifacts.is_empty());
+        assert_eq!(v.names["Amber"], "Amber");
+    }
+
+    /// Writes the view of `MIGA_VIEW_IN` to `MIGA_VIEW_OUT` (local UI preview only).
+    #[test]
+    #[ignore]
+    fn dump_view() {
+        let (Ok(i), Ok(o)) = (
+            std::env::var("MIGA_VIEW_IN"),
+            std::env::var("MIGA_VIEW_OUT"),
+        ) else {
+            return;
+        };
+        let (v, _) = view_of(&std::fs::read_to_string(i).unwrap(), "fr").unwrap();
+        std::fs::write(o, serde_json::to_string(&v).unwrap()).unwrap();
+    }
 }

@@ -11,6 +11,11 @@
       "en": "Melt",
       "source": "game text (Genshin Optimizer dm-localization, pinned commit)"
     },
+    "freeze": {
+      "fr": "Gel",
+      "en": "Frozen",
+      "source": "official game text, FR and EN (talent/passive descriptions embedded in gamedata/texts) (Citlali, Dahlia, Freminet)"
+    },
     "aggravate": {
       "fr": "Suractivation",
       "en": "Aggravate",
@@ -97,9 +102,9 @@
       "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Columbina)"
     },
     "shattered": {
-      "fr": "Shattered",
+      "fr": "Brise-glace",
       "en": "Shattered",
-      "source": "no verified French source: English kept"
+      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts) (Freminet)"
     },
     "spiralAbyss": {
       "fr": "Profondeurs spiralées",
@@ -129,31 +134,6 @@
     "expedition": {
       "fr": "Expéditions",
       "en": "Expeditions",
-      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
-    },
-    "normalAttack": {
-      "fr": "Attaque normale",
-      "en": "Normal Attack",
-      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
-    },
-    "chargedAttack": {
-      "fr": "Attaque chargée",
-      "en": "Charged Attack",
-      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
-    },
-    "plungingAttack": {
-      "fr": "Attaque plongeante",
-      "en": "Plunging Attack",
-      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
-    },
-    "elementalSkill": {
-      "fr": "Compétence élémentaire",
-      "en": "Elemental Skill",
-      "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
-    },
-    "elementalBurst": {
-      "fr": "Déchaînement élémentaire",
-      "en": "Elemental Burst",
       "source": "official FR game text (talent/passive descriptions embedded in gamedata/texts)"
     }
   },
@@ -201,70 +181,5 @@
       "dendro_dmg_": "Dendro DMG Bonus"
     },
     "source": "game text (Genshin Optimizer dm-localization, pinned commit) (statKey)"
-  },
-  "hitLabels": {
-    "fr": {
-      "normal": {
-        "hit1": "DGT 1er coup",
-        "hit2": "DGT 2e coup",
-        "hit3": "DGT 3e coup",
-        "hit4": "DGT 4e coup",
-        "hit5": "DGT 5e coup",
-        "hit6": "DGT 6e coup"
-      },
-      "charged": {
-        "dmg": "DGT attaque chargée",
-        "spinning": "DGT enchaînement attaque chargée",
-        "final": "DGT coup final attaque chargée",
-        "stamina": "Coût d'endurance attaque chargée",
-        "aimed": "DGT tir visé",
-        "fullyAimed": "DGT tir visé (pleine charge)"
-      },
-      "plunging": {
-        "dmg": "DGT durant la chute",
-        "low": "DGT chute basse",
-        "high": "DGT chute élevée"
-      },
-      "press": {
-        "dmg": "DGT appui simple",
-        "cd": "TdR appui simple"
-      },
-      "hold": {
-        "dmg": "DGT appui long",
-        "cd": "TdR appui long"
-      }
-    },
-    "en": {
-      "normal": {
-        "hit1": "1-Hit DMG",
-        "hit2": "2-Hit DMG",
-        "hit3": "3-Hit DMG",
-        "hit4": "4-Hit DMG",
-        "hit5": "5-Hit DMG",
-        "hit6": "6-Hit DMG"
-      },
-      "charged": {
-        "dmg": "Charged Attack DMG",
-        "spinning": "Charged Attack Cyclic DMG",
-        "final": "Charged Attack Final DMG",
-        "stamina": "Charged Attack Stamina Cost",
-        "aimed": "Aimed Shot",
-        "fullyAimed": "Fully-Charged Aimed Shot"
-      },
-      "plunging": {
-        "dmg": "Plunge DMG",
-        "low": "Low Plunge DMG",
-        "high": "High Plunge DMG"
-      },
-      "press": {
-        "dmg": "Press DMG",
-        "cd": "Press CD"
-      },
-      "hold": {
-        "dmg": "Hold DMG",
-        "cd": "Hold CD"
-      }
-    },
-    "source": "game text (Genshin Optimizer dm-localization, pinned commit) (sheet)"
   }
 }

@@ -1,7 +1,8 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useState } from "react";
-import { api, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
-import { fill, type Strings } from "../i18n";
+import { api, type GcsimStatus, type ImportView, type Profile, type Ranked, type SavedAnalysis, type SimView } from "../api";
+import { fill, tr, type Strings } from "../i18n";
+import { num } from "../ui";
 
 interface Props {
   t: Strings;
@@ -11,11 +12,30 @@ interface Props {
   withCharacter?: string | null;
 }
 
-const fmt = (n: number, lang: string) => Math.round(n).toLocaleString(lang);
+const fmt = num;
+const pct = (x: number) => (x > 0 && x < 0.005 ? "< 1 %" : `${Math.round(x * 100)} %`);
+/** Mean count per fight, as gcsim gives it (one decimal under 10). */
+const count = (n: number, lang: string) => (n >= 10 ? num(n, lang) : (Math.round(n * 10) / 10).toLocaleString(lang));
+const PAGE = 25;
 const WAIT_LABEL: Record<string, string> = {
   insufficient_energy: "gc_waitEnergy", skill_cd: "gc_waitSkill", burst_cd: "gc_waitBurst",
   swap_cd: "gc_waitSwap", dash_cd: "gc_waitDash", insufficient_stamina: "gc_waitStamina",
 };
+
+/** gcsim reaction or aura name → key of its official name in gamedata/manual/terms.json. */
+const TERM: Record<string, string> = {
+  overload: "overloaded", shatter: "shattered", "stellar-conduct": "stellarconduct", "stellar-swirl": "stellarswirl", frozen: "freeze",
+};
+const lookup = (t: Strings, key: string) => (t as unknown as Record<string, string | undefined>)[key];
+/** Official name of a gcsim reaction, else gcsim's own name. */
+const reactionName = (t: Strings, r: string) => lookup(t, `rx_${TERM[r] ?? r}`) ?? r;
+const elementName = (t: Strings, e: string) => lookup(t, `ele_${e}`) ?? (e === "physical" ? t.gc_physical : e);
+/** Auras are elements, or reaction states (frozen, quicken…). */
+const auraName = (t: Strings, a: string) => lookup(t, `ele_${a}`) ?? reactionName(t, a);
+
+/** Every value gcsim measured, largest first. */
+const sorted = (m: Record<string, number>) => Object.entries(m).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+const reactionsOf = (p: Profile) => sorted(p.reactions);
 
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
@@ -27,8 +47,8 @@ export function Gcsim({ t, lang, view, withCharacter = null }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
   useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
-  const [limit, setLimit] = useState(10);
-  const [open, setOpen] = useState<string | null>(null);
+  const [shownCount, setShownCount] = useState(PAGE);
+  const [selected, setSelected] = useState<string | null>(null);
   const [precise, setPrecise] = useState<Record<string, SimView>>({});
   const [running, setRunning] = useState<string | null>(null);
 
@@ -43,6 +63,7 @@ export function Gcsim({ t, lang, view, withCharacter = null }: Props) {
   }, []);
 
   const name = (k: string) => view?.names[k] ?? k;
+  const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
     setBusy(what);
     setError(null);
@@ -55,89 +76,111 @@ export function Gcsim({ t, lang, view, withCharacter = null }: Props) {
   };
 
   const ranked = saved?.analysis.ranked ?? [];
+  const rankOf = useMemo(() => new Map(ranked.map((r, i) => [r.entryId, i + 1])), [ranked]);
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = ranked.filter((r) => !withChar || r.team.includes(withChar));
-  const top = shown.slice(0, limit === 0 ? shown.length : limit);
-  const best = top[0]?.dps ?? 1;
+  const filtered = ranked.filter((r) => !withChar || r.team.includes(withChar));
+  const list = filtered.slice(0, shownCount);
+  const best = filtered[0]?.dps ?? 1;
+  const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
   if (!status) return null;
 
   const ready = status.installed && status.cached > 0;
-  const minutes = Math.max(1, Math.round((progress?.total ?? 1100) * 0.5 / 60));
+  const setupDone = ready && !!saved?.current;
+  const analyzeButton = ready && (
+    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", api.gcsimAnalyze)}>
+      {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
+    </button>
+  );
 
   return (
-    <div className="gcsim-page">
-      <header className="gc-hero">
+    <div className="tm-page">
+      <header className="tm-head">
         <div>
-          <h2 className="section-title">{t.gc_heroTitle}</h2>
-          <p className="small">{t.gc_heroText}</p>
+          <p className="muted">{ranked.length ? fill(t.gc_heroCount, { n: ranked.length }) : t.gc_heroText}</p>
         </div>
-        <span className="nature-badge">gcsim</span>
+        {setupDone && (
+          <div className="tm-head-side">
+            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRank, { it: saved!.iterations })}</span>
+            {analyzeButton}
+          </div>
+        )}
       </header>
 
-      {/* Setup: three steps, each with its own consent. */}
-      <section className="gc-steps">
-        <Step n={1} done={status.installed} title={t.gc_step1}
-          text={status.installed ? fill(t.gc_installed, { tag: status.tag }) : fill(t.gc_installAsk, { tag: status.tag, mb: (status.size / 1048576).toFixed(1) })}
-          action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
-        <Step n={2} done={status.cached > 0} title={t.gc_step2}
-          text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
-          action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : status.cached ? t.gc_resync : t.gc_sync}</button>} />
-        <Step n={3} done={!!saved?.current} title={t.gc_step3}
-          text={saved ? (saved.current ? fill(t.gc_analysisDone, { n: saved.analysis.ranked.length, date: new Date(saved.created * 1000).toLocaleDateString(lang) }) : t.gc_analysisStale) : fill(t.gc_analysisAsk, { min: minutes })}
-          action={ready ? <button className={saved?.current ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", api.gcsimAnalyze)}>{busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}</button> : null} />
-      </section>
+      {!setupDone && (
+        <section className="gc-steps">
+          <Step n={1} done={status.installed} title={t.gc_step1}
+            text={status.installed ? fill(t.gc_installed, { tag: status.tag }) : fill(t.gc_installAsk, { tag: status.tag, mb: (status.size / 1048576).toFixed(1) })}
+            action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
+          <Step n={2} done={status.cached > 0} title={t.gc_step2}
+            text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
+            action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : status.cached ? t.gc_resync : t.gc_sync}</button>} />
+          <Step n={3} done={!!saved?.current} title={t.gc_step3}
+            text={saved ? (saved.current ? fill(t.gc_analysisDone, { n: saved.analysis.ranked.length, date: new Date(saved.created * 1000).toLocaleDateString(lang) }) : t.gc_analysisStale) : t.gc_analysisAsk}
+            action={analyzeButton || null} />
+        </section>
+      )}
 
       {busy === "analyze" && progress && (
         <div className="gc-progress">
-          <div className="bar-track"><div className="bar-fill r5" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
+          <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
           <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
         </div>
       )}
       {error && <p className="small warn">{error}</p>}
 
       {ranked.length > 0 && (
-        <section>
-          <div className="gc-filters">
-            <label className="field inline">
-              <span className="muted small">{t.gc_with}</span>
-              <select className="select" value={withChar} onChange={(e) => setWithChar(e.target.value)}>
+        <>
+          <div className="tm-filters">
+            <label className="tm-with">
+              <strong>{t.gc_with}</strong>
+              <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); setShownCount(PAGE); }}>
                 <option value="">{t.gc_anyone}</option>
                 {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
               </select>
             </label>
-            <label className="field inline">
-              <span className="muted small">{t.gc_show}</span>
-              <select className="select" value={limit} onChange={(e) => setLimit(Number(e.target.value))}>
-                {[10, 25, 50, 0].map((n) => <option key={n} value={n}>{n ? fill(t.gc_topN, { n }) : t.gc_all}</option>)}
-              </select>
-            </label>
-            <span className="muted small">{fill(t.gc_count, { n: shown.length })}</span>
+            <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
           </div>
-          <p className="muted small">{fill(t.gc_method, { it: saved?.iterations ?? 30 })}</p>
+          {saved && !saved.current && <p className="small warn">{t.gc_analysisStale}</p>}
 
-          <ol className="gc-ranking">
-            {top.map((r, i) => (
-              <TeamCard key={r.entryId} r={r} rank={i + 1} best={best} t={t} lang={lang} name={name}
-                open={open === r.entryId} onToggle={() => setOpen(open === r.entryId ? null : r.entryId)}
-                precise={precise[r.entryId]} running={running === r.entryId} onPrecise={() => runPrecise(r.entryId)} />
-            ))}
-          </ol>
-          {saved && saved.analysis.failed + saved.analysis.timedOut > 0 && <p className="muted small">{fill(t.gc_failed, { n: saved.analysis.failed + saved.analysis.timedOut })}</p>}
-          {saved && Object.keys(saved.analysis.unequipped).length > 0 && (
-            <div className="gc-unlock">
-              <strong>{t.gc_unlockTitle}</strong>
-              <p className="muted small">{t.gc_unlockText}</p>
-              <ul>
-                {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => (
-                  <li key={k}>{fill(t.gc_unlockItem, { name: name(k), n })}</li>
+          <div className="tm-layout">
+            <section className="tm-list" aria-label={t.gc_ranking}>
+              {filtered.length === 0 && <p className="tm-empty">{t.gc_noMatch}</p>}
+              <ol>
+                {list.map((r) => (
+                  <li key={r.entryId}>
+                    <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
+                      on={current?.entryId === r.entryId} onPick={() => setSelected(r.entryId)} />
+                  </li>
                 ))}
-              </ul>
-            </div>
-          )}
-        </section>
+              </ol>
+              {filtered.length > list.length && (
+                <button className="btn ghost small" onClick={() => setShownCount(shownCount + PAGE)}>{fill(t.gc_more, { n: Math.min(PAGE, filtered.length - list.length) })}</button>
+              )}
+              <p className="small muted">{t.gc_listLegend}</p>
+
+              {saved && Object.keys(saved.analysis.unequipped).length > 0 && (
+                <div className="tm-unlock">
+                  <strong>{t.gc_unlockTitle}</strong>
+                  <p className="muted small">{t.gc_unlockText}</p>
+                  <ul>
+                    {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => (
+                      <li key={k}><span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">+{n}</span></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {saved && saved.analysis.failed + saved.analysis.timedOut > 0 && <p className="muted small">{fill(t.gc_failed, { n: saved.analysis.failed + saved.analysis.timedOut })}</p>}
+            </section>
+
+            {current && (
+              <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element}
+                precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)} />
+            )}
+          </div>
+        </>
       )}
     </div>
   );
@@ -156,59 +199,156 @@ function Step({ n, done, title, text, action }: { n: number; done: boolean; titl
   );
 }
 
-interface CardProps {
+const carryOf = (r: Ranked) => Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
+/** Reactions shown on a list row (the detail shows them all). */
+const ROW_REACTIONS = 3;
+
+interface RowProps {
   r: Ranked; rank: number; best: number; t: Strings; lang: string; name: (k: string) => string;
-  open: boolean; onToggle: () => void; precise?: SimView; running: boolean; onPrecise: () => void;
+  element: Record<string, string>; on: boolean; onPick: () => void;
 }
 
-function TeamCard({ r, rank, best, t, lang, name, open, onToggle, precise, running, onPrecise }: CardProps) {
+function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps) {
+  const carry = carryOf(r);
+  const reactions = reactionsOf(r.profile);
+  const known = Object.keys(r.profile.elements).length > 0;
+  return (
+    <button className={`tm-row ${on ? "on" : ""}`} aria-current={on} onClick={onPick}>
+      <span className={`tm-medal m${rank}`}>{rank}</span>
+      <span className="tm-names">
+        {r.team.map((k) => (
+          <span key={k} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
+        ))}
+      </span>
+      <span className="tm-dps">{fmt(r.dps, lang)}</span>
+      <span className="tm-measures small">
+        {!known ? <span className="muted">{t.gc_noMeasures}</span>
+          : reactions.length === 0 ? <span className="muted">{t.gc_noReaction}</span>
+          : <>
+            {reactions.slice(0, ROW_REACTIONS).map(([k, n]) => (
+              <span key={k} className="tm-measure">{reactionName(t, k)} <strong>{count(n, lang)}</strong></span>
+            ))}
+            <span className="muted">{t.gc_perFight}{reactions.length > ROW_REACTIONS ? ` · +${reactions.length - ROW_REACTIONS}` : ""}</span>
+          </>}
+      </span>
+      <span className="small muted tm-dps-unit">DPS</span>
+      <span className="tm-track thin"><span className="tm-fill" style={{ width: `${(r.dps / Math.max(best, 1)) * 100}%` }} /></span>
+    </button>
+  );
+}
+
+interface DetailProps {
+  r: Ranked; rank: number; t: Strings; lang: string; name: (k: string) => string; element: Record<string, string>;
+  precise?: SimView; running: boolean; onPrecise: () => void;
+}
+
+function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise }: DetailProps) {
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
+  const profile = precise?.result.profile ?? r.profile;
+  const fights = precise?.result.iterations ?? r.iterations;
   const perChar: [string, number][] = precise
-    ? Object.entries(precise.result.characterDps).map(([k, s]) => [r.team.find((x) => x.toLowerCase() === k) ?? k, s.mean])
+    ? Object.entries(precise.result.characterDps).map(([k, s]) => [k, s.mean])
     : Object.entries(r.characterDps);
-  const waits = Object.entries(r.waits).flatMap(([k, w]) =>
+  const waits = Object.entries(precise?.result.waits ?? r.waits).flatMap(([k, w]) =>
     Object.entries(w).filter(([, s]) => s >= 0.5).map(([why, s]) => ({ k, why, s })));
+  const reach = dps / Math.max(r.publishedDps, 1);
+  const reactions = reactionsOf(profile);
+  const amplified = sorted(profile.amplified);
+  const elems = sorted(profile.elements);
+  const auras = sorted(profile.auras);
+  const known = elems.length > 0;
   return (
-    <li className={`gc-card ${open ? "open" : ""}`}>
-      <button className="gc-card-head" onClick={onToggle}>
-        <span className={`gc-rank ${rank <= 3 ? "podium" : ""}`}>#{rank}</span>
-        <span className="gc-members">{r.team.map((k) => <span key={k} className="gc-member mine">{name(k)}</span>)}</span>
-        <span className="gc-dps">
-          <span className="gc-dps-value">{fmt(dps, lang)}</span>
-          <span className="muted small"> DPS ± {fmt(sd, lang)}</span>
-        </span>
-      </button>
-      <div className="bar-track"><div className="bar-fill r5" style={{ width: `${(dps / Math.max(best, 1)) * 100}%` }} /></div>
-
-      {open && (
-        <div className="gc-detail">
-          <p className="small">
-            {fill(t.gc_rotationBy, { who: r.submitter, n: r.variants })}
-            {r.description && <><br /><em className="muted">{r.description.slice(0, 240)}</em></>}
-          </p>
-          <div className="rot-shares">
-            {perChar.sort((a, b) => b[1] - a[1]).map(([k, v]) => (
-              <div key={k} className="rot-share">
-                <span className="rot-name">{name(k)}</span>
-                <div className="bar-track"><div className="bar-fill r5" style={{ width: `${(v / Math.max(dps, 1)) * 100}%` }} /></div>
-                <span className="num">{fmt(v, lang)} · {Math.round((v / Math.max(dps, 1)) * 100)} %</span>
-              </div>
-            ))}
-          </div>
-          {waits.length > 0 && (
-            <ul className="small warn gc-waits">
-              {waits.map((w) => <li key={w.k + w.why}>{fill((t as Record<string, string>)[WAIT_LABEL[w.why] ?? ""] ?? w.why, { name: name(w.k), s: w.s.toFixed(1) })}</li>)}
-            </ul>
-          )}
-          <p className="small">{fill(t.gc_vsPublishedBuilds, { dps: fmt(r.publishedDps, lang) })}</p>
-          <div className="row">
-            {precise
-              ? <span className="small ok">{fill(t.gc_preciseDone, { it: precise.result.iterations })}</span>
-              : <button className="btn small" disabled={running} onClick={onPrecise}>{running ? t.gc_running : t.gc_precise}</button>}
-          </div>
+    <article className="tm-detail">
+      <div className="tm-detail-head">
+        <div>
+          <span className="tm-pill">{fill(t.gc_rankOf, { n: rank })}</span>
+          <h3 className="tm-detail-title">{r.team.map(name).join(" · ")}</h3>
         </div>
+        <div className="tm-detail-dps">
+          <div className="tm-big">{fmt(dps, lang)}</div>
+          <div className="small muted">DPS ± {fmt(sd, lang)}</div>
+        </div>
+      </div>
+
+      <section className="tm-box">
+        <h4>{t.gc_measuresTitle}</h4>
+        {!known ? <p className="muted">{t.gc_noMeasuresLong}</p> : (
+          <>
+            <p className="small muted">{fill(t.gc_measuresNote, { it: fights })}</p>
+            <div className="tm-facts">
+              <div>
+                <span className="tm-fact-head">{t.gc_reactionsPerFight}</span>
+                {reactions.length === 0 ? <span className="muted">{t.gc_noReaction}</span>
+                  : <ul>{reactions.map(([k, n]) => <li key={k}><span>{reactionName(t, k)}</span><strong>{count(n, lang)}</strong></li>)}</ul>}
+              </div>
+              {amplified.length > 0 && (
+                <div>
+                  <span className="tm-fact-head">{t.gc_amplifiedShare}</span>
+                  <ul>{amplified.map(([k, v]) => <li key={k}><span>{reactionName(t, k)}</span><strong>{pct(v)}</strong></li>)}</ul>
+                </div>
+              )}
+              {auras.length > 0 && (
+                <div>
+                  <span className="tm-fact-head">{t.gc_auraUptime}</span>
+                  <ul>{auras.map(([k, v]) => <li key={k}><span>{auraName(t, k)}</span><strong>{pct(v)}</strong></li>)}</ul>
+                </div>
+              )}
+            </div>
+            <span className="tm-fact-head">{t.gc_damageByElement}</span>
+            <div className="tm-split" aria-hidden="true">
+              {elems.map(([e, v]) => <span key={e} style={{ width: `${v * 100}%`, background: `var(--${e}, var(--ash))` }} />)}
+            </div>
+            <div className="tm-split-legend small">
+              {elems.map(([e, v]) => <span key={e}><strong>{pct(v)}</strong> {elementName(t, e)}</span>)}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section>
+        <h4 className="tm-h4">{t.gc_whoDamages}</h4>
+        <div className="tm-shares">
+          {perChar.sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+            <div key={k} className="tm-share">
+              <span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
+              <span className="tm-track"><span className="tm-fill" style={{ width: `${(v / Math.max(dps, 1)) * 100}%`, background: `var(--${element[k] || "ash"}, var(--ash))` }} /></span>
+              <span className="num">{fmt(v, lang)} · <strong>{Math.round((v / Math.max(dps, 1)) * 100)} %</strong></span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {waits.length > 0 && (
+        <section className="tm-waits">
+          <h4>{t.gc_slowsYou}</h4>
+          <ul>
+            {waits.map((w) => <li key={w.k + w.why}>{fill(tr(t, WAIT_LABEL[w.why] ?? w.why), { name: name(w.k), s: w.s.toFixed(1) })}</li>)}
+          </ul>
+        </section>
       )}
-    </li>
+
+      <section className="tm-pair">
+        <div className="tm-box">
+          <span className="small muted">{t.gc_authorBuilds}</span>
+          <span className="tm-mid">{fmt(r.publishedDps, lang)} <span className="small muted">DPS</span></span>
+          <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, reach) * 100}%` }} /></span>
+          <span className="small">{fill(reach >= 1 ? t.gc_reachMore : t.gc_reach, { pct: pct(reach) })}</span>
+        </div>
+        <div className="tm-box">
+          <span className="small muted">{fill(t.gc_rotationBy, { who: r.submitter, n: r.variants })}</span>
+          {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
+        </div>
+      </section>
+
+      <div className="tm-actions">
+        {precise
+          ? <span className="small ok">{fill(t.gc_preciseDone, { it: precise.result.iterations })}</span>
+          : <button className="btn" disabled={running} onClick={onPrecise}>{running ? t.gc_running : t.gc_precise}</button>}
+        <span className="small muted">{precise
+          ? fill(t.gc_meta, { it: precise.result.iterations, s: Math.round(precise.result.duration), v: precise.result.simVersion })
+          : fill(t.gc_metaRank, { it: r.iterations })}</span>
+      </div>
+    </article>
   );
 }

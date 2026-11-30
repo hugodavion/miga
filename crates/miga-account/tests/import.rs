@@ -29,10 +29,12 @@ fn beginner_traveler_alias_resolves() {
         .weapon_of("TravelerAnemo")
         .expect("traveler weapon");
     assert_eq!(w.key, "DullBlade");
-    assert_eq!(
-        r.account.equipped_sets("TravelerAnemo"),
-        vec![("Adventurer".to_string(), 1)]
-    );
+    let sets: Vec<&str> = r
+        .account
+        .artifacts_of("TravelerAnemo")
+        .map(|(_, a)| a.set_key.as_str())
+        .collect();
+    assert_eq!(sets, vec!["Adventurer"]);
     // Empty substat entries (padding written by some exporters) are dropped.
     assert_eq!(r.account.artifacts[0].substats.len(), 1);
 }

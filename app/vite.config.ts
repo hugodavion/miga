@@ -6,5 +6,6 @@ export default defineConfig({
   plugins: [react()],
   clearScreen: false,
   server: { port: 1420, strictPort: true, fs: { allow: [".."] } },
-  build: { target: "es2022", outDir: "dist" },
+  // No inlined data: URLs (the app's CSP allows images from the app itself only).
+  build: { target: "es2022", outDir: "dist", assetsInlineLimit: 0 },
 });

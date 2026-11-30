@@ -1,16 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
-import type { ImportView, RankedAction } from "../api";
+import { api, type ImportView, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Logo } from "../Logo";
-import { Suggest, type Suggestion } from "../Suggest";
-
-
-// Resin rules used for the live estimate: cap 200 since version 4.7 (HoYoverse
-// announcement of 2024-05-22, reported by escapistmagazine.com and destructoid.com),
-// 1 point every 8 minutes (unchanged). See docs/SOURCES.md.
-const RESIN_CAP = 200;
-const RESIN_REGEN_SECONDS = 8 * 60;
+import ittoChibi from "../assets/itto-chibi.png";
+import { num } from "../ui";
 
 interface Props {
   t: Strings;
@@ -23,70 +16,99 @@ interface Props {
   nav: Nav;
 }
 
-export function Home(p: Props) {
-  if (!p.view) return <Hero {...p} />;
-  const { t, view } = p;
-  const names = view.names;
-  const elementOf = new Map(view.audit.characters.map((c) => [c.key, c.element]));
-  const consOf = new Map(view.audit.characters.map((c) => [c.key, c.constellation]));
+const fmt = num;
 
-  // Assistant: the most useful next steps for this account.
-  const suggestions: Suggestion[] = [];
-  const abyss = view.actions.find((a) => a.code === "abyssStars");
-  if (abyss && abyss.code === "abyssStars" && view.extras.savedTeams.length) {
-    suggestions.push({ label: fill(t.sg_abyss, { n: abyss.missing }), hot: true, onClick: () => p.nav.openTeams() });
-  }
-  const carry = view.extras.savedTeams[0]?.characters[0];
-  suggestions.push({ label: t.sg_myTeams, hot: !abyss, onClick: () => p.nav.openTeams() });
-  if (carry) suggestions.push({ label: fill(t.sg_teamsWith, { name: names[carry] ?? carry }), onClick: () => p.nav.openTeams(carry) });
-  suggestions.push({ label: t.sg_roster, onClick: () => p.nav.go("roster") });
+/** Home: the account as exported (JSON) and its best teams as gcsim ranks them. */
+export function Home(p: Props) {
+  const [saved, setSaved] = useState<SavedAnalysis | null>(null);
+  useEffect(() => { if (p.view) api.gcsimAnalysis().then(setSaved).catch(() => setSaved(null)); }, [p.view]);
+  if (!p.view) return <Hero {...p} />;
+  const { t, view, lang } = p;
+  const names = view.names;
+  const name = (k: string) => names[k] ?? k;
+  const element = new Map(view.audit.characters.map((c) => [c.key, c.element]));
+  const ranked = saved?.analysis.ranked ?? [];
+  const best = ranked[0];
 
   return (
     <div className="home">
-      <Status t={t} lang={p.lang} view={view} />
-      <Suggest title={t.sg_title} items={suggestions} />
+      <Status t={t} lang={lang} view={view} />
+
+      <section className="hm-best">
+        {best ? (
+          <>
+            <div className="hm-best-main">
+              <span className="tm-pill">{t.hm_bestTitle}</span>
+              <h2 className="hm-best-team">{best.team.map(name).join(" · ")}</h2>
+            </div>
+            <div className="hm-best-side">
+              <div className="tm-big">{fmt(best.dps, lang)} <span className="small muted">DPS</span></div>
+              <span className="small muted">± {fmt(best.sd, lang)} · {fill(t.gc_metaRank, { it: best.iterations })}</span>
+              <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
+              <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
+              {saved && !saved.current && <span className="small warn">{t.gc_analysisStale}</span>}
+              <button className="btn" onClick={() => p.nav.openTeams()}>{t.hm_openTeams}</button>
+            </div>
+          </>
+        ) : (
+          <div className="hm-best-main">
+            <span className="tm-pill">{t.hm_bestTitle}</span>
+            <p>{t.hm_bestNone}</p>
+            <button className="btn" onClick={() => p.nav.openTeams()}>{t.hm_setupTeams}</button>
+          </div>
+        )}
+      </section>
 
       <div className="home-grid">
+        {ranked.length > 0 && (
+          <section className="col">
+            <h2 className="section-title">{t.hm_top}</h2>
+            <ol className="hm-top">
+              {ranked.slice(0, 5).map((r, i) => (
+                <li key={r.entryId}>
+                  <button className="hm-top-row" onClick={() => p.nav.openTeams()}>
+                    <span className={`tm-medal m${i + 1}`}>{i + 1}</span>
+                    <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
+                    <span className="tm-dps">{fmt(r.dps, lang)}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
         <section className="col">
           <h2 className="section-title">{t.todo}</h2>
           {view.actions.length === 0 ? (
             <p className="muted">{t.todo_empty}</p>
           ) : (
             <ul className="todo">
-              {view.actions.slice(0, 12).map((a, i) => (
+              {view.actions.slice(0, 10).map((a, i) => (
                 <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={"character" in a ? "link" : ""}>
                   <span className={`prio p${Math.min(a.priority, 5)}`} />
-                  <span className="todo-text">{actionText(a, t, names, p.lang)}</span>
+                  <span className="todo-text">{actionText(a, t, name)}</span>
                   {a.active && <span className="tag">{t.activeTag}</span>}
                 </li>
               ))}
             </ul>
           )}
-        </section>
-
-        <section className="col">
-          <h2 className="section-title">{t.savedTeams}</h2>
-          <p className="muted small">{t.savedTeamsHint}</p>
-          <div className="teams">
-            {view.extras.savedTeams.map((team, i) => (
-              <div key={i} className="team">
-                {team.name && <div className="team-name">{team.name}</div>}
-                <div className="team-members">
-                  {team.characters.map((k) => (
-                    <button key={k} className={`member el-${elementOf.get(k) ?? "none"}`} onClick={() => p.nav.openCharacter(k)}>
-                      <span className="member-name">{names[k] ?? k}</span>
-                      <span className="member-cv">
-                        C{consOf.get(k) ?? 0}
-                        {view.quality[k] && view.quality[k].artifactCount > 0 && ` · ${t.cv} ${view.quality[k].critValue}`}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          {saved && Object.keys(saved.analysis.unequipped).length > 0 && (
+            <div className="tm-unlock">
+              <strong>{t.gc_unlockTitle}</strong>
+              <p className="muted small">{t.gc_unlockText}</p>
+              <ul>
+                {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => (
+                  <li key={k} className="link" onClick={() => p.nav.openCharacter(k)}>
+                    <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">+{n}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       </div>
+
+      {view.extras.savedTeams.length > 0 && <SavedTeams t={t} lang={lang} view={view} ranked={ranked} nav={p.nav} />}
 
       <details className="fineprint">
         <summary>{t.dataDetails}</summary>
@@ -101,7 +123,7 @@ export function Home(p: Props) {
           {t.dataSource} : {view.data.source.name} ({view.data.source.license}), {view.data.source.commit.slice(0, 7)}, v{view.data.gameVersion}
         </p>
         <div className="row">
-          <FilePick t={t} label={t.reimport} onFile={p.onFile} />
+          <FilePick label={t.reimport} onFile={p.onFile} />
           <button className="btn ghost" onClick={p.onForget}>{t.forget}</button>
         </div>
       </details>
@@ -109,41 +131,63 @@ export function Home(p: Props) {
   );
 }
 
+/** Teams saved in the in-game party setup, with their gcsim DPS when the ranking has
+ *  a published rotation of exactly these characters. */
+function SavedTeams({ t, lang, view, ranked, nav }: { t: Strings; lang: Lang; view: ImportView; ranked: SavedAnalysis["analysis"]["ranked"]; nav: Nav }) {
+  const byComposition = useMemo(() => {
+    const m = new Map<string, { dps: number; rank: number }>();
+    ranked.forEach((r, i) => {
+      const k = [...r.team].sort().join("|");
+      if (!m.has(k)) m.set(k, { dps: r.dps, rank: i + 1 });
+    });
+    return m;
+  }, [ranked]);
+  const element = new Map(view.audit.characters.map((c) => [c.key, c.element]));
+  const name = (k: string) => view.names[k] ?? k;
+  return (
+    <section>
+      <h2 className="section-title">{t.savedTeams}</h2>
+      <p className="muted small">{t.hm_savedHint}</p>
+      <div className="hm-saved">
+        {view.extras.savedTeams.map((team, i) => {
+          const hit = byComposition.get([...team.characters].sort().join("|"));
+          return (
+            <div key={i} className="hm-saved-team">
+              {team.name && <div className="small muted">{team.name}</div>}
+              <div className="tm-names">
+                {team.characters.map((k) => (
+                  <button key={k} className="tm-name link" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>{name(k)}</button>
+                ))}
+              </div>
+              {hit
+                ? <button className="small link ok" onClick={() => nav.openTeams(team.characters[0])}>{fill(t.hm_savedRanked, { dps: fmt(hit.dps, lang), rank: hit.rank })}</button>
+                : ranked.length > 0 && <span className="small muted">{t.hm_savedNotRanked}</span>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Account status exactly as the export gives it (values at export time). */
 function Status({ t, lang, view }: { t: Strings; lang: Lang; view: ImportView }) {
   const e = view.extras;
   const locale = lang === "fr" ? "fr-FR" : "en-GB";
   const fmtDate = (s: number) => new Date(s * 1000).toLocaleDateString(locale, { day: "numeric", month: "long" });
-  const fmtTime = (s: number) => new Date(s * 1000).toLocaleString(locale, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  const fmtTime = (s: number) => new Date(s * 1000).toLocaleString(locale, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const now = Date.now() / 1000;
-
-  let resin: { value: number; fullAt: number | null } | null = null;
-  if (e.resin) {
-    let v = e.resin.value;
-    if (e.resin.nextAt && v < RESIN_CAP && now >= e.resin.nextAt) {
-      v += 1 + Math.floor((now - e.resin.nextAt) / RESIN_REGEN_SECONDS);
-    }
-    v = Math.min(v, RESIN_CAP);
-    const fullAt = e.resin.nextAt && e.resin.value < RESIN_CAP
-      ? e.resin.nextAt + (RESIN_CAP - e.resin.value - 1) * RESIN_REGEN_SECONDS : null;
-    resin = { value: v, fullAt };
-  }
   const expDone = e.expeditions.filter((x) => x.doneAt && x.doneAt <= now).length;
-
   return (
     <section className="hud">
-      {resin && (
-        <Tile label={t.resin} value={`${resin.value}/${RESIN_CAP}`} meter={resin.value / RESIN_CAP}
-          sub={resin.value >= RESIN_CAP ? t.resin_full : resin.fullAt ? `${t.resin_fullAt} ${fmtTime(resin.fullAt)}` : ""} />
-      )}
-      {e.abyss && (
-        <Tile label={t.abyss} value={`${e.abyss.stars}/${e.abyss.maxStars}`} meter={e.abyss.stars / e.abyss.maxStars}
-          sub={e.abyss.end ? `${t.endsOn} ${fmtDate(e.abyss.end)}` : ""} />
-      )}
+      {e.resin && <Tile label={t.resin} value={String(e.resin.value)} sub={e.resin.nextAt ? fill(t.hm_nextPoint, { time: fmtTime(e.resin.nextAt) }) : t.hm_atExport} />}
+      {e.abyss && <Tile label={t.abyss} value={`${e.abyss.stars}/${e.abyss.maxStars}`} meter={e.abyss.stars / e.abyss.maxStars} sub={e.abyss.end ? `${t.endsOn} ${fmtDate(e.abyss.end)}` : t.stars} />}
       {e.theater && <Tile label={t.theater} value={`${e.theater.stars}/${e.theater.maxStars}`} meter={e.theater.stars / e.theater.maxStars} sub={t.stars} />}
       {e.welkinDays !== null && <Tile label={t.welkin} value={String(e.welkinDays)} sub={t.days} />}
-      {e.expeditions.length > 0 && <Tile label={t.expeditions} value={`${expDone}/${e.expeditions.length}`} sub={t.done} />}
-      {e.realmCurrency && <Tile label={t.realm} value={`${e.realmCurrency.value}/${e.realmCurrency.limit}`} meter={e.realmCurrency.value / e.realmCurrency.limit} sub="" />}
-      {e.exportedAt && <p className="status-note muted small">{t.lastImport} {fmtTime(e.exportedAt)} · {t.resin} : {t.resin_estimate}</p>}
+      {e.expeditions.length > 0 && <Tile label={t.expeditions} value={`${expDone}/${e.expeditions.length}`} sub={t.hm_doneNow} />}
+      {e.realmCurrency && <Tile label={t.realm} value={`${e.realmCurrency.value}/${e.realmCurrency.limit}`} meter={e.realmCurrency.value / e.realmCurrency.limit} sub={t.hm_atExport} />}
+      {e.transformerReadyAt !== null && <Tile label={t.hm_transformer} value={e.transformerReadyAt <= now ? t.hm_ready : fmtDate(e.transformerReadyAt)} sub={e.transformerReadyAt <= now ? "" : t.hm_readyOn} />}
+      {e.exportedAt && <p className="status-note muted small">{t.lastImport} {fmtTime(e.exportedAt)}</p>}
     </section>
   );
 }
@@ -152,45 +196,21 @@ function Tile({ label, value, sub, meter }: { label: string; value: string; sub:
   return (
     <div className="hud-item">
       <div className="muted small">{label}</div>
-      <div className="big"><CountUp text={value} /></div>
+      <div className="big">{value}</div>
       {meter !== undefined && <div className="meter"><span style={{ width: `${Math.min(100, meter * 100)}%` }} /></div>}
       <div className="muted small">{sub}</div>
     </div>
   );
 }
 
-/** Animates the first number of a label ("32/36" counts up to 32). */
-function CountUp({ text }: { text: string }) {
-  const m = /^(d+)(.*)$/.exec(text);
-  const target = m ? Number(m[1]) : 0;
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!m) return;
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const k = Math.min(1, (now - start) / 700);
-      setN(Math.round(target * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>{m ? `${n}${m[2]}` : text}</>;
-}
-
-function actionText(a: RankedAction, t: Strings, names: Record<string, string>, lang: Lang): string {
-  const n = (k: string) => names[k] ?? k;
+function actionText(a: RankedAction, t: Strings, name: (k: string) => string): string {
   switch (a.code) {
     case "abyssStars": return fill(t.act_abyssStars, { missing: a.missing });
     case "theaterStars": return fill(t.act_theaterStars, { missing: a.missing });
     case "buildCharacter": {
       const parts = [a.noWeapon ? t.act_buildCharacter_weapon : "", a.artifacts < 5 ? fill(t.act_buildCharacter_arts, { n: a.artifacts }) : ""].filter(Boolean);
-      return `${fill(t.act_buildCharacter, { character: n(a.character) })} (${parts.join(", ")})`;
+      return `${fill(t.act_buildCharacter, { character: name(a.character) })} (${parts.join(", ")})`;
     }
-    case "levelArtifacts": return fill(t.act_levelArtifacts, { count: a.count, character: n(a.character) });
-    case "completeSet": return fill(t.act_completeSet, { character: n(a.character), set: n(a.set), need: a.need });
-    case "unusedWeapons": return fill(t.act_unusedWeapons, { list: a.keys.map(n).join(lang === "fr" ? ", " : ", ") });
   }
 }
 
@@ -208,17 +228,17 @@ function Hero({ t, busy, error, onFile }: Props) {
         if (f) onFile(await f.text());
       }}
     >
-      <Logo className="hero-mark" />
+      <img src={ittoChibi} alt="" className="hero-mark" />
       <h2>{t.hero_title}</h2>
       <p className="muted">{over ? t.hero_drop : t.hero_text}</p>
-      <FilePick t={t} label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
+      <FilePick label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
       {error && <p className="error small">{t.error} : {error}</p>}
       <p className="muted small">{t.privacy}</p>
     </section>
   );
 }
 
-function FilePick({ label, onFile, primary }: { t: Strings; label: string; onFile: (s: string) => void; primary?: boolean }) {
+function FilePick({ label, onFile, primary }: { label: string; onFile: (s: string) => void; primary?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -231,5 +251,3 @@ function FilePick({ label, onFile, primary }: { t: Strings; label: string; onFil
     </>
   );
 }
-
-
