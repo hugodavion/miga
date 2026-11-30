@@ -32,6 +32,8 @@ pub enum RunError {
     Result(String),
     /// Stopped after this many seconds.
     Timeout(u64),
+    /// Stopped on request.
+    Cancelled,
 }
 
 /// Longest a single gcsim run may take before it is stopped.
@@ -48,6 +50,17 @@ pub fn run_with_timeout(
     config: &str,
     workdir: &Path,
     limit: std::time::Duration,
+) -> Result<SimResult, RunError> {
+    run_cancellable(gcsim, config, workdir, limit, None)
+}
+
+/// Same as [`run_with_timeout`], also stopping gcsim as soon as `cancel` is set.
+pub fn run_cancellable(
+    gcsim: &Path,
+    config: &str,
+    workdir: &Path,
+    limit: std::time::Duration,
+    cancel: Option<&std::sync::atomic::AtomicBool>,
 ) -> Result<SimResult, RunError> {
     std::fs::create_dir_all(workdir).map_err(|e| RunError::Io(e.to_string()))?;
     let cfg: PathBuf = workdir.join("config.txt");
@@ -86,6 +99,11 @@ pub fn run_with_timeout(
                 let _ = child.kill();
                 let _ = child.wait();
                 return Err(RunError::Timeout(limit.as_secs()));
+            }
+            None if cancel.is_some_and(|c| c.load(std::sync::atomic::Ordering::SeqCst)) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(RunError::Cancelled);
             }
             None => std::thread::sleep(std::time::Duration::from_millis(20)),
         }

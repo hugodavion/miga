@@ -6,6 +6,7 @@ import ittoChibi from "./assets/itto-chibi.png";
 import { Home } from "./pages/Home";
 import { Roster } from "./pages/Roster";
 import { Gcsim } from "./pages/Gcsim";
+import { About } from "./About";
 
 /** The app links the player's export (JSON) to gcsim: their account, their best
  *  teams as gcsim simulates them, and each character as exported and as gcsim sees it. */
@@ -36,6 +37,7 @@ export function App() {
   const [teamsWith, setTeamsWith] = useState<string | null>(null);
   const [teamsEntry, setTeamsEntry] = useState<string | null>(null);
   const t = strings[lang];
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => { api.loadAccount().then((j) => j && setJson(j)).catch(() => {}); }, []);
@@ -79,6 +81,7 @@ export function App() {
         </button>
         <h1 className="page-title" key={page}>{label(page)}</h1>
         <div className="topbar-right">
+          <button className="btn ghost small" onClick={() => setAboutOpen(true)}>{t.ab_title}</button>
           <div className="segmented small-seg">
             <button className={lang === "fr" ? "on" : ""} onClick={() => setLang("fr")}>FR</button>
             <button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")}>EN</button>
@@ -97,6 +100,8 @@ export function App() {
           <p className="disclaimer">{t.disclaimer}</p>
         </div>
       </main>
+
+      {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} />}
 
       <nav className="dock" aria-label={t.navLabel}>
         <div className="dock-items">

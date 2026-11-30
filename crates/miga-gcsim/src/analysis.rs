@@ -2,14 +2,14 @@
 //! gcsim with the player's builds, ranked by the player's own DPS.
 
 use crate::kqm::Entry;
-use crate::{SimResult, char_key, with_account_builds, with_duration, with_iterations};
+use crate::{SimResult, Stat, char_key, with_account_builds, with_duration, with_iterations};
 use miga_account::Account;
 use miga_gamedata::GameData;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +46,9 @@ pub struct Analysis {
     #[serde(default)]
     pub timed_out: usize,
     pub simulated: usize,
+    /// Variants whose exact configuration was already measured, reused as is.
+    #[serde(default)]
+    pub reused: usize,
     /// Published compositions left out because a member has no weapon equipped
     /// (GOOD key → number of compositions it would unlock).
     #[serde(default)]
@@ -98,23 +101,92 @@ pub fn candidates<'a>(
     (groups.into_values().collect(), unequipped)
 }
 
-/// One simulated variant: composition index, entry, result (`Err(true)` = stopped
-/// for taking too long, `Err(false)` = refused).
-type Outcome<'a> = (usize, &'a Entry, Result<SimResult, bool>);
+/// What a ranking keeps of one gcsim run, so an unchanged configuration is not
+/// simulated again (keys are gcsim character keys).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Measured {
+    pub dps: Stat,
+    pub character_dps: BTreeMap<String, f64>,
+    pub waits: BTreeMap<String, BTreeMap<String, f64>>,
+    pub iterations: u64,
+    pub profile: crate::profile::Profile,
+    /// gcsim did not finish this configuration in time: kept so it is not retried.
+    #[serde(default)]
+    pub timed_out: bool,
+}
 
-/// Simulates every candidate variant with the player's builds (`iterations` fights
-/// each, `workers` gcsim processes at once) and keeps each composition's best.
-#[allow(clippy::too_many_arguments)]
+impl Measured {
+    fn timeout() -> Self {
+        Measured {
+            dps: Stat::default(),
+            character_dps: BTreeMap::new(),
+            waits: BTreeMap::new(),
+            iterations: 0,
+            profile: Default::default(),
+            timed_out: true,
+        }
+    }
+}
+
+impl From<SimResult> for Measured {
+    fn from(r: SimResult) -> Self {
+        Measured {
+            character_dps: r
+                .character_dps
+                .into_iter()
+                .map(|(k, s)| (k, s.mean))
+                .collect(),
+            dps: r.dps,
+            waits: r.waits,
+            iterations: r.iterations,
+            profile: r.profile,
+            timed_out: false,
+        }
+    }
+}
+
+/// Stable identity of an exact gcsim configuration (with the gcsim release).
+pub fn config_key(config: &str) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in crate::run::PINNED.tag.bytes().chain(config.bytes()) {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{h:016x}-{}", config.len())
+}
+
+/// How an analysis runs.
+pub struct Options<'a> {
+    /// Fights per variant.
+    pub iterations: u32,
+    /// gcsim processes at once.
+    pub workers: usize,
+    /// Set to stop: running gcsim processes are killed and no analysis is returned.
+    pub cancel: Option<&'a AtomicBool>,
+    /// Earlier results by [`config_key`], reused when the configuration is the same.
+    pub known: &'a BTreeMap<String, Measured>,
+}
+
+/// Result of one variant: measured (and whether reused), or `true` if too long.
+type VariantResult = Result<(Measured, bool), bool>;
+
+/// Outcome of one variant: `Ok((measured, reused))`, `Err(true)` stopped for taking
+/// too long, `Err(false)` refused.
+type Outcome<'a> = (usize, &'a Entry, Option<String>, VariantResult);
+
+/// Simulates every candidate variant with the player's builds and keeps each
+/// composition's best. `None` when cancelled; otherwise the analysis and the
+/// measurement of every configuration it used (to reuse next time).
 pub fn analyze(
     gd: &GameData,
     acc: &Account,
     entries: &[Entry],
     gcsim: &Path,
     workdir: &Path,
-    iterations: u32,
-    workers: usize,
+    opts: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
-) -> Analysis {
+) -> Option<(Analysis, BTreeMap<String, Measured>)> {
     let started = std::time::Instant::now();
     let (groups, unequipped) = candidates(entries, acc);
     let jobs: Vec<(usize, &Entry)> = groups
@@ -131,11 +203,13 @@ pub fn analyze(
         .iter()
         .map(|c| (char_key(&c.key), c.key.clone()))
         .collect();
+    let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
     std::thread::scope(|s| {
-        for w in 0..workers.max(1) {
-            let (jobs, next, done, results, by_key) = (&jobs, &next, &done, &results, &by_key);
+        for w in 0..opts.workers.max(1) {
+            let (jobs, next, done, results, by_key, stopped) =
+                (&jobs, &next, &done, &results, &by_key, &stopped);
             s.spawn(move || {
-                loop {
+                while !stopped() {
                     let i = next.fetch_add(1, Ordering::SeqCst);
                     let Some(&(g, e)) = jobs.get(i) else { break };
                     let mine: Vec<String> = e
@@ -149,50 +223,70 @@ pub fn analyze(
                     } else {
                         90.0
                     };
-                    // Err(true) = stopped for taking too long, Err(false) = refused.
-                    let r = match with_account_builds(gd, acc, e, &mine) {
-                        Err(_) => Err(false),
+                    let (key, r) = match with_account_builds(gd, acc, e, &mine) {
+                        Err(_) => (None, Err(false)),
                         Ok(cfg) => {
-                            let cfg = with_iterations(&with_duration(&cfg, secs), iterations);
-                            crate::run::run_with_timeout(
-                                gcsim,
-                                &cfg,
-                                &workdir.join(format!("w{w}")),
-                                std::time::Duration::from_secs(60),
-                            )
-                            .map_err(|e| matches!(e, crate::run::RunError::Timeout(_)))
+                            let cfg = with_iterations(&with_duration(&cfg, secs), opts.iterations);
+                            let key = config_key(&cfg);
+                            let r = match opts.known.get(&key) {
+                                Some(m) if m.timed_out => Err(true),
+                                Some(m) => Ok((m.clone(), true)),
+                                None => crate::run::run_cancellable(
+                                    gcsim,
+                                    &cfg,
+                                    &workdir.join(format!("w{w}")),
+                                    std::time::Duration::from_secs(60),
+                                    opts.cancel,
+                                )
+                                .map(|r| (Measured::from(r), false))
+                                .map_err(|e| matches!(e, crate::run::RunError::Timeout(_))),
+                            };
+                            (Some(key), r)
                         }
                     };
-                    results.lock().expect("results").push((g, e, r));
+                    results.lock().expect("results").push((g, e, key, r));
                     progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
                 }
             });
         }
     });
+    if stopped() {
+        return None;
+    }
     let results = results.into_inner().expect("results");
-    let failed = results
-        .iter()
-        .filter(|(_, _, r)| matches!(r, Err(false)))
-        .count();
-    let timed_out = results
-        .iter()
-        .filter(|(_, _, r)| matches!(r, Err(true)))
-        .count();
-    let mut best: BTreeMap<usize, (&Entry, SimResult, usize)> = BTreeMap::new();
-    for (g, e, r) in results {
-        let Ok(r) = r else { continue };
+    let count =
+        |f: &dyn Fn(&VariantResult) -> bool| results.iter().filter(|(_, _, _, r)| f(r)).count();
+    let failed = count(&|r| matches!(r, Err(false)));
+    let timed_out = count(&|r| matches!(r, Err(true)));
+    let reused = count(&|r| matches!(r, Ok((_, true))));
+    let mut measured = BTreeMap::new();
+    let mut best: BTreeMap<usize, (&Entry, Measured, usize)> = BTreeMap::new();
+    for (g, e, key, r) in results {
+        let (Some(key), r) = (key, r) else {
+            continue;
+        };
+        let m = match r {
+            Ok((m, _)) => m,
+            // Too long: remembered so the next analysis does not wait for it again.
+            Err(true) => {
+                measured.insert(key, Measured::timeout());
+                continue;
+            }
+            Err(false) => continue,
+        };
+        measured.insert(key, m.clone());
         let n = groups[g].len();
         match best.get(&g) {
-            Some((_, b, _)) if b.dps.mean >= r.dps.mean => {}
+            Some((_, b, _)) if b.dps.mean >= m.dps.mean => {}
             _ => {
-                best.insert(g, (e, r, n));
+                best.insert(g, (e, m, n));
             }
         }
     }
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
         .into_values()
-        .map(|(e, r, n)| Ranked {
+        .map(|(e, m, n)| Ranked {
             team: e.team.iter().map(good).collect(),
             entry_id: e.id.clone(),
             description: e.description.clone(),
@@ -200,25 +294,25 @@ pub fn analyze(
             created: e.created,
             published_dps: e.published_dps,
             variants: n,
-            dps: r.dps.mean,
-            sd: r.dps.sd,
-            character_dps: r
-                .character_dps
-                .iter()
-                .map(|(k, s)| (good(k), s.mean))
-                .collect(),
-            waits: r.waits.iter().map(|(k, w)| (good(k), w.clone())).collect(),
-            iterations: r.iterations,
-            profile: r.profile.clone(),
+            dps: m.dps.mean,
+            sd: m.dps.sd,
+            character_dps: m.character_dps.iter().map(|(k, v)| (good(k), *v)).collect(),
+            waits: m.waits.iter().map(|(k, w)| (good(k), w.clone())).collect(),
+            iterations: m.iterations,
+            profile: m.profile,
         })
         .collect();
     ranked.sort_by(|x, y| y.dps.total_cmp(&x.dps));
-    Analysis {
-        ranked,
-        failed,
-        timed_out,
-        simulated: total,
-        unequipped,
-        seconds: started.elapsed().as_secs_f64(),
-    }
+    Some((
+        Analysis {
+            ranked,
+            failed,
+            timed_out,
+            simulated: total,
+            reused,
+            unequipped,
+            seconds: started.elapsed().as_secs_f64(),
+        },
+        measured,
+    ))
 }

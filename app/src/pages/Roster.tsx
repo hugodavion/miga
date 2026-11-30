@@ -34,6 +34,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
     .filter((c) => c.known && (!element || c.element === element) && c.name.toLowerCase().includes(query.toLowerCase())),
   [view, element, query]);
 
+  const gaps = new Set(view?.gcsimGaps.map((g) => g.character) ?? []);
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
 
   return (
@@ -65,6 +66,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
                   {b && <span>{fill(t.ro_level, { n: b.level })}</span>}
                   <span>{c.weapon ? `${c.weapon.name} R${c.weapon.refinement}` : <span className="warn">{t.flag_noWeapon}</span>}</span>
                   <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span>
+                  {gaps.has(c.key) && <span className="warn">{t.ro_gap}</span>}
                 </div>
               </button>
             );

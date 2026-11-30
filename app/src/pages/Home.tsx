@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
-import { api, type ImportView, type RankedAction, type SavedAnalysis } from "../api";
+import { api, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import ittoChibi from "../assets/itto-chibi.png";
-import { num } from "../ui";
+import { num, problemText } from "../ui";
 
 interface Props {
   t: Strings;
@@ -108,10 +108,25 @@ export function Home(p: Props) {
         </section>
       </div>
 
+      {view.gcsimGaps.length > 0 && (
+        <section className="tm-unlock">
+          <strong>{fill(t.gap_title, { v: view.gcsimVersion })}</strong>
+          <p className="muted small">{t.gap_text}</p>
+          <ul>{view.gcsimGaps.map((g, i) => <li key={i} className="link" onClick={() => p.nav.openCharacter(g.character)}>{problemText(t, g, name)}</li>)}</ul>
+        </section>
+      )}
+
       {view.extras.savedTeams.length > 0 && <SavedTeams t={t} lang={lang} view={view} ranked={ranked} nav={p.nav} />}
 
+      {view.warnings.length > 0 && <p className="small warn">{fill(t.wn_summary, { n: view.warnings.length })}</p>}
+
       <details className="fineprint">
-        <summary>{t.dataDetails}</summary>
+        <summary>{t.dataDetails}{view.warnings.length > 0 && ` · ${fill(t.wn_count, { n: view.warnings.length })}`}</summary>
+        {view.warnings.length > 0 && (
+          <ul className="small warn wn-list">
+            {view.warnings.map((w, i) => <li key={i}>{warningText(t, w, name)}</li>)}
+          </ul>
+        )}
         <p className="small muted">
           {t.source} : {view.source || "—"} · {view.summary.characters} {t.characters.toLowerCase()} · {view.summary.weapons}{" "}
           {t.weapons.toLowerCase()} · {view.summary.artifacts} {t.artifacts.toLowerCase()}
@@ -201,6 +216,22 @@ function Tile({ label, value, sub, meter }: { label: string; value: string; sub:
       <div className="muted small">{sub}</div>
     </div>
   );
+}
+
+/** What the import repaired in the export, in the player's language. */
+function warningText(t: Strings, w: ImportWarning, name: (k: string) => string): string {
+  const field = (f: string) => tr(t, `fld_${f.replace(".", "_")}`).replace(/^fld_/, "");
+  switch (w.code) {
+    case "newerFormatVersion": return fill(t.wn_newerFormatVersion, { version: w.version });
+    case "duplicateCharacter": return fill(t.wn_duplicateCharacter, { name: name(w.key) });
+    case "outOfRange": return fill(t.wn_outOfRange, { name: name(w.key), field: field(w.field), value: w.value });
+    case "unknownSlot": return fill(t.wn_unknownSlot, { i: w.artifact_index + 1, slot: w.slot });
+    case "unknownStat": return fill(t.wn_unknownStat, { i: w.artifact_index + 1, stat: w.stat });
+    case "unknownLocation": return fill(t.wn_unknownLocation, { name: name(w.key), location: w.location });
+    case "ambiguousTraveler": return fill(t.wn_ambiguousTraveler, { list: w.candidates.map(name).join(", "), chosen: name(w.chosen) });
+    case "extraWeaponEquipped": return fill(t.wn_extraWeaponEquipped, { name: name(w.character), weapon: name(w.weapon) });
+    case "duplicateArtifactSlot": return fill(t.wn_duplicateArtifactSlot, { name: name(w.character), slot: tr(t, `slot_${w.slot}`) });
+  }
 }
 
 function actionText(a: RankedAction, t: Strings, name: (k: string) => string): string {

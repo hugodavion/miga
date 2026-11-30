@@ -32,6 +32,10 @@ pub enum Problem {
     CharacterUnknown {
         character: String,
     },
+    /// No weapon equipped in the export: gcsim needs one.
+    NoWeapon {
+        character: String,
+    },
     WeaponUnknown {
         character: String,
         weapon: String,
@@ -180,6 +184,10 @@ pub fn char_block(gd: &GameData, acc: &Account, key: &str, name: &str) -> (Strin
                 weapon: w.key.clone(),
             });
         }
+    } else {
+        problems.push(Problem::NoWeapon {
+            character: key.to_string(),
+        });
     }
     let arts: Vec<_> = acc.artifacts_of(key).map(|(_, a)| a).collect();
     let mut sets: BTreeMap<&str, u32> = BTreeMap::new();
@@ -244,6 +252,18 @@ pub fn char_block(gd: &GameData, acc: &Account, key: &str, name: &str) -> (Strin
         let _ = writeln!(out, "{name} add stats {};", stats.join(" "));
     }
     (out, problems)
+}
+
+/// What the pinned gcsim cannot simulate in the account: characters it does not
+/// know yet, and equipped weapons, sets or stats it does not know. Characters with
+/// no weapon are left out (the export, not gcsim, is missing something).
+pub fn account_gaps(gd: &GameData, acc: &Account) -> Vec<Problem> {
+    acc.characters
+        .iter()
+        .filter(|c| gd.character(&c.key).is_some())
+        .flat_map(|c| char_block(gd, acc, &c.key, "x").1)
+        .filter(|p| !matches!(p, Problem::NoWeapon { .. }))
+        .collect()
 }
 
 /// Whether these problems prevent the simulation: all do. A set, weapon or stat

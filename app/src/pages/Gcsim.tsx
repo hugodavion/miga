@@ -108,7 +108,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
         </div>
         {setupDone && (
           <div className="tm-head-side">
-            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRank, { it: saved!.iterations })}</span>
+            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRank, { it: saved!.iterations })}{saved!.analysis.reused ? " " + fill(t.gc_reused, { n: saved!.analysis.reused, total: saved!.analysis.simulated }) : ""}</span>
             {analyzeButton}
           </div>
         )}
@@ -132,6 +132,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
         <div className="gc-progress">
           <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
           <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
+          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
         </div>
       )}
       {error && <p className="small warn">{error}</p>}
@@ -242,6 +243,31 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
   );
 }
 
+/** The exact gcsim configuration of a team, to read or copy (shown on request). */
+function ConfigView({ t, entryId, name }: { t: Strings; entryId: string; name: (k: string) => string }) {
+  const [text, setText] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { setText(null); setOpen(false); setCopied(false); }, [entryId]);
+  const show = () => {
+    setOpen(!open);
+    if (text === null) api.gcsimConfig(entryId).then(setText).catch((e) => setText(errorText(t, e, name)));
+  };
+  return (
+    <section className="tm-config">
+      <div className="tm-actions">
+        <button className="btn ghost small" onClick={show} aria-expanded={open}>{open ? t.gc_configHide : t.gc_configShow}</button>
+        {open && text && (
+          <button className="btn ghost small" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+            {copied ? t.gc_configCopied : t.gc_configCopy}
+          </button>
+        )}
+      </div>
+      {open && <pre className="tm-config-text">{text ?? "…"}</pre>}
+    </section>
+  );
+}
+
 interface DetailProps {
   r: Ranked; rank: number; t: Strings; lang: string; name: (k: string) => string; element: Record<string, string>;
   precise?: SimView; running: boolean; onPrecise: () => void;
@@ -345,6 +371,8 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
           {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
         </div>
       </section>
+
+      <ConfigView t={t} entryId={r.entryId} name={name} />
 
       <div className="tm-actions">
         {precise

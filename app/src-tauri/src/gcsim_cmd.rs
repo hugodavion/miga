@@ -4,6 +4,7 @@
 
 use crate::{AppState, account_path};
 use miga_gamedata::embedded;
+use miga_gcsim::analysis::{Measured, Options};
 use miga_gcsim::kqm::Entry;
 use miga_gcsim::run::{PINNED, RunError};
 use miga_gcsim::{Problem, SimResult, char_key, net, with_account_builds};
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 /// What went wrong, for the page to explain in the player's language.
 #[derive(Debug, Serialize)]
@@ -30,6 +32,7 @@ pub enum CmdError {
     Timeout {
         seconds: u64,
     },
+    Cancelled,
     Other {
         message: String,
     },
@@ -54,6 +57,7 @@ impl From<RunError> for CmdError {
         match e {
             RunError::Gcsim(message) => CmdError::Gcsim { message },
             RunError::Timeout(seconds) => CmdError::Timeout { seconds },
+            RunError::Cancelled => CmdError::Cancelled,
             RunError::Io(message) | RunError::Result(message) => CmdError::Other { message },
         }
     }
@@ -271,6 +275,49 @@ pub struct SimView {
 /// Fights of the precise run.
 const PRECISE_ITERATIONS: u32 = 1000;
 
+/// The published rotation `entry_id` with the player's builds, as a fixed fight of
+/// its published length (90 s when unknown) and `iterations` fights: exactly what
+/// gcsim is given.
+fn entry_config(
+    app: &tauri::AppHandle,
+    state: &AppState,
+    entry_id: &str,
+    iterations: u32,
+) -> CmdResult<(String, BTreeMap<String, String>)> {
+    let cache = rotations(app, state)?.ok_or(CmdError::NoRotations)?;
+    let entry = cache
+        .entries
+        .iter()
+        .find(|e| e.id == entry_id)
+        .ok_or("configuration not found")?;
+    let acc = account(state)?;
+    let owned = owned_map(&acc);
+    let yours: Vec<String> = entry
+        .team
+        .iter()
+        .filter_map(|k| owned.get(k).cloned())
+        .collect();
+    let cfg = with_account_builds(embedded(), &acc, entry, &yours)
+        .map_err(|problems| CmdError::NotSimulable { problems })?;
+    let secs = if entry.sim_duration > 0.0 {
+        entry.sim_duration
+    } else {
+        90.0
+    };
+    let cfg = miga_gcsim::with_iterations(&miga_gcsim::with_duration(&cfg, secs), iterations);
+    Ok((cfg, owned))
+}
+
+/// The exact gcsim configuration of a ranked team (ranking fights), to read or copy.
+#[tauri::command]
+pub fn gcsim_config(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+    entry_id: String,
+) -> CmdResult<String> {
+    Ok(entry_config(&app, &state, &entry_id, RANK_ITERATIONS)?.0)
+}
+
 /// Runs a published configuration with the player's builds, 1,000 fights.
 #[tauri::command]
 pub async fn gcsim_simulate(
@@ -279,36 +326,13 @@ pub async fn gcsim_simulate(
     entry_id: String,
 ) -> CmdResult<SimView> {
     let gcsim = gcsim(&app, &state)?;
-    let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
-    let entry = cache
-        .entries
-        .iter()
-        .find(|e| e.id == entry_id)
-        .cloned()
-        .ok_or("configuration not found")?;
-    let acc = account(&state)?;
+    let (cfg, owned) = entry_config(&app, &state, &entry_id, PRECISE_ITERATIONS)?;
     // One folder per rotation: two precise runs never share a result file.
     let work = data_dir(&app)?.join("gcsim").join("runs").join(format!(
         "sim-{}",
         entry_id.replace(|c: char| !c.is_ascii_alphanumeric(), "_")
     ));
     tauri::async_runtime::spawn_blocking(move || {
-        let owned = owned_map(&acc);
-        let yours: Vec<String> = entry
-            .team
-            .iter()
-            .filter_map(|k| owned.get(k).cloned())
-            .collect();
-        let cfg = with_account_builds(embedded(), &acc, &entry, &yours)
-            .map_err(|problems| CmdError::NotSimulable { problems })?;
-        // Same fight as the ranking (published length, fixed).
-        let secs = if entry.sim_duration > 0.0 {
-            entry.sim_duration
-        } else {
-            90.0
-        };
-        let cfg =
-            miga_gcsim::with_iterations(&miga_gcsim::with_duration(&cfg, secs), PRECISE_ITERATIONS);
         let result = miga_gcsim::run::run(&gcsim, &cfg, &work)?.keyed_by(&owned);
         Ok(SimView { result })
     })
@@ -325,6 +349,19 @@ const RANK_WORKERS: usize = 3;
 
 fn analysis_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("gcsim").join("analysis.json"))
+}
+
+/// Measurements of the last analysis by exact gcsim configuration: an unchanged
+/// configuration is reused instead of simulated again.
+fn measured_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join("gcsim").join("measured.json"))
+}
+
+/// Stops the running analysis: its gcsim processes are killed and the previous
+/// analysis is kept.
+#[tauri::command]
+pub fn gcsim_cancel(state: tauri::State<AppState>) {
+    state.cancel.store(true, Ordering::SeqCst);
 }
 
 /// A short fingerprint of what the analysis depends on: the builds, the
@@ -397,20 +434,38 @@ pub async fn gcsim_analyze(
     let acc = account(&state)?;
     let work = data_dir(&app)?.join("gcsim").join("runs");
     let out = analysis_path(&app)?;
+    let measured_out = measured_path(&app)?;
+    let cancel = state.cancel.clone();
+    cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
-        let analysis = miga_gcsim::analysis::analyze(
+        let known: BTreeMap<String, Measured> = std::fs::read_to_string(&measured_out)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        let opts = Options {
+            iterations: RANK_ITERATIONS,
+            workers: RANK_WORKERS,
+            cancel: Some(&cancel),
+            known: &known,
+        };
+        let (analysis, measured) = miga_gcsim::analysis::analyze(
             embedded(),
             &acc,
             &cache.entries,
             &gcsim,
             &work,
-            RANK_ITERATIONS,
-            RANK_WORKERS,
+            &opts,
             &|done, total| {
                 let _ = app2.emit("gcsim-progress", Progress { done, total });
             },
-        );
+        )
+        .ok_or(CmdError::Cancelled)?;
+        std::fs::write(
+            &measured_out,
+            serde_json::to_string(&measured).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
         let saved = SavedAnalysis {
             fingerprint: fingerprint(&acc, cache.fetched_at),
             created: now(),

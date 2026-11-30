@@ -10,10 +10,11 @@ export const Dot = ({ element }: { element: string | null }) => <span className=
  *  spaces: the display font has no glyph for them. */
 export const num = (n: number, lang: string) => Math.round(n).toLocaleString(lang).replace(/ /g, " ");
 
-function problemText(t: Strings, p: Problem, name: (k: string) => string): string {
+export function problemText(t: Strings, p: Problem, name: (k: string) => string): string {
   switch (p.kind) {
     case "notOwned": return fill(t.err_notOwned, { name: name(p.character) });
     case "characterUnknown": return fill(t.err_characterUnknown, { name: name(p.character) });
+    case "noWeapon": return fill(t.err_noWeapon, { name: name(p.character) });
     case "weaponUnknown": return fill(t.err_weaponUnknown, { name: name(p.character), item: name(p.weapon) });
     case "setUnknown": return fill(t.err_setUnknown, { name: name(p.character), item: name(p.set) });
     case "statUnknown": return fill(t.err_statUnknown, { name: name(p.character), item: p.stat });
@@ -29,6 +30,7 @@ export function errorText(t: Strings, e: unknown, name: (k: string) => string = 
     case "notInstalled": return t.err_notInstalled;
     case "noRotations": return t.err_noRotations;
     case "noAccount": return t.err_noAccount;
+    case "cancelled": return t.err_cancelled;
     case "notSimulable": return fill(t.err_notSimulable, { list: x.problems.map((p) => problemText(t, p, name)).join(" ; ") });
     case "gcsim": return fill(t.err_gcsim, { message: x.message });
     case "timeout": return fill(t.err_timeout, { s: x.seconds });

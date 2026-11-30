@@ -27,6 +27,17 @@ export interface BuildView {
     substats: [string, number][];
   }[];
 }
+/** A repair the import made to the export (crates/miga-account, `ImportWarning`). */
+export type ImportWarning =
+  | { code: "newerFormatVersion"; version: number }
+  | { code: "duplicateCharacter"; key: string }
+  | { code: "outOfRange"; entity: string; key: string; field: string; value: number }
+  | { code: "unknownSlot"; artifact_index: number; slot: string }
+  | { code: "unknownStat"; artifact_index: number; stat: string }
+  | { code: "unknownLocation"; entity: string; key: string; location: string }
+  | { code: "ambiguousTraveler"; candidates: string[]; chosen: string }
+  | { code: "extraWeaponEquipped"; character: string; weapon: string }
+  | { code: "duplicateArtifactSlot"; character: string; slot: string };
 export interface Progress { stars: number; maxStars: number; start: number | null; end: number | null }
 export interface Extras {
   exportedAt: number | null; resin: { value: number; nextAt: number | null } | null;
@@ -43,9 +54,12 @@ export type RankedAction = Action & { priority: number; active: boolean };
 export interface ImportView {
   source: string;
   summary: Record<string, number>;
-  warnings: unknown[];
+  warnings: ImportWarning[];
   audit: { characters: CharacterRow[]; issues: Issue[] };
   builds: Record<string, BuildView>;
+  /** What the pinned gcsim cannot simulate in this account. */
+  gcsimGaps: Problem[];
+  gcsimVersion: string;
   actions: RankedAction[];
   extras: Extras;
   names: Record<string, string>;
@@ -57,13 +71,14 @@ export interface GcsimStatus { installed: boolean; tag: string; size: number; ca
 /** What blocks a build from being simulated exactly (crates/miga-gcsim, `Problem`). */
 export type Problem =
   | { kind: "notOwned" | "characterUnknown"; character: string }
+  | { kind: "noWeapon"; character: string }
   | { kind: "weaponUnknown"; character: string; weapon: string }
   | { kind: "setUnknown"; character: string; set: string }
   | { kind: "action"; character: string; action: string }
   | { kind: "statUnknown"; character: string; stat: string };
 /** Error of a gcsim command (app/src-tauri/src/gcsim_cmd.rs, `CmdError`). */
 export type CmdError =
-  | { code: "notInstalled" | "noRotations" | "noAccount" }
+  | { code: "notInstalled" | "noRotations" | "noAccount" | "cancelled" }
   | { code: "notSimulable"; problems: Problem[] }
   | { code: "gcsim" | "other"; message: string }
   | { code: "timeout"; seconds: number };
@@ -72,12 +87,19 @@ export interface SimStat { mean: number; sd: number; min: number; max: number }
 export interface Profile { reactions: Record<string, number>; amplified: Record<string, number>; elements: Record<string, number>; auras: Record<string, number> }
 export interface SimView { result: { simVersion: string; iterations: number; duration: number; dps: SimStat; characterDps: Record<string, SimStat>; waits: Record<string, Record<string, number>>; profile: Profile } }
 export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number; profile: Profile }
-export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number } }
+export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number } }
 /** Final stats gcsim computed for one character (GOOD-style keys, % in percent points). */
 export interface CharacterStats { stats: Record<string, number>; simVersion: string }
 
+/** Versions of everything the app relies on (app/src-tauri/src/lib.rs, `About`). */
+export interface AboutInfo {
+  app: string; gcsimTag: string; gcsimCommit: string;
+  data: { gameVersion: string; source: { name: string; commit: string; license: string } };
+}
+
 export const api = {
   importGood: (json: string, lang: Lang) => invoke<ImportView>("import_good", { json, lang }),
+  about: () => invoke<AboutInfo>("about"),
   saveAccount: (json: string) => invoke<void>("save_account", { json }),
   loadAccount: () => invoke<string | null>("load_account"),
   forgetAccount: () => invoke<void>("forget_account"),
@@ -86,6 +108,8 @@ export const api = {
   kqmSync: () => invoke<number>("kqm_sync"),
   gcsimAnalysis: () => invoke<SavedAnalysis | null>("gcsim_analysis"),
   gcsimAnalyze: () => invoke<SavedAnalysis>("gcsim_analyze"),
+  gcsimCancel: () => invoke<void>("gcsim_cancel"),
+  gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
 };

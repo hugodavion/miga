@@ -14,6 +14,7 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Pourquoi : seul l'aperçu de l'interface a été vu, jamais l'appli construite.
   Comment : `cd app && npx tauri build`, installer, puis parcours complet sur un PC sans gcsim : import, installation de gcsim, récupération des rotations, analyse, fiches, simulation précise, changement de langue, redémarrage (compte et analyse retrouvés).
   Fini quand : chaque étape marche, le curseur et les polices s'affichent (politique de sécurité), aucune fenêtre de console ne s'ouvre.
+  _En cours (2026-11-30)_ : installateur construit (`target/release/bundle/nsis/MIGA_0.1.0_x64-setup.exe`, 3,2 Mo) ; l'appli démarre et ouvre sa fenêtre. Reste le parcours complet, à faire à la main.
 
 - [ ] **1.2 Relancer l'analyse de ton compte** (S)
   Pourquoi : le format d'analyse est passé à 3 (sets inconnus désormais bloquants).
@@ -29,27 +30,31 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Pourquoi : ce sont des images de HoYoverse, commitées dans un dépôt pour l'instant sans dépôt distant.
   Options : les garder si le dépôt reste privé ; sinon les sortir du dépôt et les charger depuis un dossier local, avec un logo de remplacement maison.
 
-- [ ] **1.5 Afficher les avertissements d'import** (S)
+- [x] **1.5 Afficher les avertissements d'import** (S)
   Pourquoi : l'import répare l'export (doublons, valeurs hors limites, emplacements, slots et stats inconnus, format plus récent) mais aucun écran ne le dit.
   Source : `ImportWarning` de `crates/miga-account`.
   Fini quand : la section « Détails de l'import » de l'accueil liste chaque réparation en clair (FR/EN).
+  _Fait (2026-11-30)_ : les corrections de l'import s'affichent sur l'accueil (résumé visible, détail dans « Détails de l'import »).
 
 ## 2. Défauts et manques connus
 
-- [ ] **2.1 Lister ce que gcsim ne sait pas simuler sur ton compte** (S)
+- [x] **2.1 Lister ce que gcsim ne sait pas simuler sur ton compte** (S)
   Pourquoi : un personnage absent de gcsim (ex. Vesna en v2.50.0) ne se découvre qu'en ouvrant sa fiche.
   Source : `gamedata/gcsim_keys.json` (catalogue de la version épinglée) comparé à l'export.
   Fini quand : l'accueil et « Mes personnages » signalent les personnages, armes et sets inconnus de gcsim, avec la version de gcsim.
+  _Fait (2026-11-30)_ : l'accueil liste ce que gcsim ne connaît pas (sur le compte de test : Vodyanitsa, Kachina, Vesna en v2.50.0) ; les cartes concernées sont marquées « non simulable ». Un personnage sans arme est désormais aussi un blocage explicite.
 
-- [ ] **2.2 Bouton « Annuler » pendant l'analyse** (M)
+- [x] **2.2 Bouton « Annuler » pendant l'analyse** (M)
   Pourquoi : environ une minute sans pouvoir arrêter ; les processus gcsim continuent si l'appli est fermée en cours.
   Comment : drapeau d'arrêt lu par les travailleurs de `analysis::analyze`, processus gcsim tués, analyse précédente conservée.
   Fini quand : l'annulation rend la main en moins de 2 s, sans fichier d'analyse à moitié écrit.
+  _Fait (2026-11-30)_ : bouton « Annuler » pendant l'analyse ; les processus gcsim en cours sont arrêtés et l'analyse précédente est gardée.
 
-- [ ] **2.3 Ne resimuler que ce qui a changé** (M)
+- [x] **2.3 Ne resimuler que ce qui a changé** (M)
   Pourquoi : après un nouvel export avec un seul personnage modifié, tout est rejoué (61 s).
   Comment : garder chaque résultat avec l'empreinte de sa configuration exacte (rotation + builds des 4 membres + version de gcsim) ; ne relancer que les configurations nouvelles.
   Fini quand : une nouvelle analyse sans changement prend quelques secondes, et donne les mêmes résultats qu'une analyse complète.
+  _Fait (2026-11-30)_ : chaque mesure est gardée par configuration gcsim exacte (`measured.json`), dépassements de temps compris. Vérifié sur le compte de test : deuxième analyse en 0 s au lieu de 61 s, 172 configurations reprises, classement identique.
 
 - [ ] **2.4 Confirmer automatiquement le haut du classement** (M)
   Pourquoi : le classement repose sur 30 combats ; deux équipes à moins d'une dispersion l'une de l'autre peuvent être inversées.
@@ -61,16 +66,18 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Source : `summary.target_count` de la base KQM, DPS par cible de gcsim.
   Fini quand : une section séparée les classe par DPS par cible, sans les mélanger aux mono-cible.
 
-- [ ] **2.6 Voir la configuration gcsim exacte** (S)
+- [x] **2.6 Voir la configuration gcsim exacte** (S)
   Pourquoi : transparence ; le joueur peut vérifier ce qui a été simulé.
   Fini quand : le détail d'une équipe permet de copier la configuration gcsim générée avec ses builds.
+  _Fait (2026-11-30)_ : bouton « Voir la configuration gcsim » dans le détail d'une équipe, avec « Copier ».
 
 - [ ] **2.7 Journal d'erreurs local** (S)
   Pourquoi : diagnostiquer un échec de gcsim ou d'import sans capture d'écran.
   Fini quand : les erreurs sont écrites dans un fichier du dossier de l'appli, avec un bouton « Ouvrir le dossier ».
 
-- [ ] **2.8 Écran « À propos »** (S)
+- [x] **2.8 Écran « À propos »** (S)
   Fini quand : il affiche les versions de l'appli, de gcsim, des données du jeu (commit Genshin Optimizer) et la date des rotations, avec les licences.
+  _Fait (2026-11-30)_ : boîte « À propos » (versions de l'appli, de gcsim, des données du jeu, date des rotations, licences).
 
 ## 3. Nouvelles fonctions (chaque conseil est un écart mesuré par gcsim)
 

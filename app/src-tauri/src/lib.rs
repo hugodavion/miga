@@ -18,6 +18,8 @@ struct AppState {
     gcsim_checked: Mutex<Option<(u64, std::time::SystemTime)>>,
     /// Community configurations, read once (33 MB) and replaced after a sync.
     rotations: Mutex<Option<std::sync::Arc<gcsim_cmd::Cache>>>,
+    /// Set to stop the running analysis.
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 use tauri::Manager;
 
@@ -30,6 +32,9 @@ struct ImportView {
     audit: Audit,
     /// What the export says about each owned character (GOOD key → build).
     builds: BTreeMap<String, BuildView>,
+    /// What the pinned gcsim cannot simulate in this account, and its version.
+    gcsim_gaps: Vec<miga_gcsim::Problem>,
+    gcsim_version: &'static str,
     actions: Vec<RankedAction>,
     extras: Extras,
     /// Localized names of every character, weapon and set key (for action texts).
@@ -147,6 +152,8 @@ fn view_of(json: &str, lang: &str) -> Result<(ImportView, miga_account::Account)
         summary: summary(a),
         audit: miga_audit::audit(a, gd, lang),
         builds: known.map(|c| (c.key.clone(), build_view(a, c))).collect(),
+        gcsim_gaps: miga_gcsim::account_gaps(gd, a),
+        gcsim_version: miga_gcsim::run::PINNED.tag,
         actions: actions(a, gd),
         extras: a.extras.clone(),
         names,
@@ -191,18 +198,41 @@ fn forget_account(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Versions of everything the app relies on, for the About box.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct About {
+    app: &'static str,
+    gcsim_tag: &'static str,
+    gcsim_commit: &'static str,
+    data: &'static Meta,
+}
+
+#[tauri::command]
+fn about() -> About {
+    About {
+        app: env!("CARGO_PKG_VERSION"),
+        gcsim_tag: miga_gcsim::run::PINNED.tag,
+        gcsim_commit: miga_gcsim::run::PINNED.commit,
+        data: &embedded().meta,
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             import_good,
+            about,
             gcsim_cmd::gcsim_status,
             gcsim_cmd::gcsim_install,
             gcsim_cmd::kqm_sync,
             gcsim_cmd::gcsim_simulate,
             gcsim_cmd::gcsim_analysis,
             gcsim_cmd::gcsim_analyze,
+            gcsim_cmd::gcsim_cancel,
+            gcsim_cmd::gcsim_config,
             gcsim_cmd::gcsim_character_stats,
             save_account,
             load_account,

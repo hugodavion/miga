@@ -49,3 +49,11 @@ fn keys_go_back_to_the_account() {
         "keys not in the map are kept"
     );
 }
+
+#[test]
+fn config_key_follows_the_exact_configuration() {
+    use miga_gcsim::analysis::config_key;
+    let a = "options iteration=30 duration=90;\nskirk char lvl=90/90;";
+    assert_eq!(config_key(a), config_key(a));
+    assert_ne!(config_key(a), config_key(&a.replace("lvl=90", "lvl=80")));
+}

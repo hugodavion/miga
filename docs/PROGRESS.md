@@ -172,6 +172,11 @@ _Dernière mise à jour : 2026-11-30_
 - Confort : un clic sur une équipe de l'accueil ouvre directement cette équipe ; Échap ferme la fiche ; une nouvelle analyse efface les simulations précises de l'ancienne.
 - Docs et règles du projet alignées (CLAUDE.md, SOURCES, UPDATING, PLAN, ROADMAP).
 
+## Liste de tâches, premier lot (2026-11-30)
+- Fait : 1.5 corrections d'import affichées, 2.1 ce que gcsim ne connaît pas, 2.2 annulation de l'analyse, 2.3 réutilisation des mesures inchangées (61 s → 0 s sans changement, classement identique), 2.6 configuration gcsim visible et copiable, 2.8 boîte « À propos ».
+- 1.1 en cours : installateur construit (3,2 Mo), démarrage vérifié ; parcours complet à faire à la main.
+- Détail dans `docs/TODO.md`.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
