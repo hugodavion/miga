@@ -37,6 +37,10 @@ export function About({ t, lang, onClose }: { t: Strings; lang: Lang; onClose: (
           <li>{t.ab_licKqm}</li>
           <li>{t.ab_licFonts}</li>
         </ul>
+        <div className="row">
+          <button className="btn ghost small" onClick={() => api.openLogFolder()}>{t.ab_openFolder}</button>
+          <span className="small muted">{t.ab_logNote}</span>
+        </div>
         <p className="small muted">{t.disclaimer}</p>
       </div>
     </div>

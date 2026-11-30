@@ -108,7 +108,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
         </div>
         {setupDone && (
           <div className="tm-head-side">
-            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRank, { it: saved!.iterations })}{saved!.analysis.reused ? " " + fill(t.gc_reused, { n: saved!.analysis.reused, total: saved!.analysis.simulated }) : ""}</span>
+            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRanking, { it: saved!.iterations, n: ranked.filter((r) => r.iterations > saved!.iterations).length })}{saved!.analysis.reused ? " " + fill(t.gc_reused, { n: saved!.analysis.reused, total: saved!.analysis.simulated }) : ""}</span>
             {analyzeButton}
           </div>
         )}

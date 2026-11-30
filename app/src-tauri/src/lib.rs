@@ -1,4 +1,5 @@
 mod gcsim_cmd;
+mod log;
 
 use miga_account::extras::Extras;
 use miga_account::{ImportWarning, import::summary, import_good_str};
@@ -113,7 +114,7 @@ fn import_good(
     json: String,
     lang: String,
 ) -> Result<ImportView, String> {
-    let (view, account) = view_of(&json, &lang)?;
+    let (view, account) = view_of(&json, &lang).inspect_err(|e| log::error("import", e))?;
     *state.account.lock().map_err(|e| e.to_string())? = Some(account);
     Ok(view)
 }
@@ -198,6 +199,19 @@ fn forget_account(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Opens the folder holding the error log (and the account and gcsim data).
+#[tauri::command]
+fn open_log_folder() -> Result<(), String> {
+    let dir = log::path()
+        .and_then(|p| p.parent())
+        .ok_or("no data folder")?;
+    std::process::Command::new("explorer")
+        .arg(dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// Versions of everything the app relies on, for the About box.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -222,9 +236,16 @@ fn about() -> About {
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
+        .setup(|app| {
+            if let Ok(dir) = app.path().app_data_dir() {
+                log::init(dir);
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             import_good,
             about,
+            open_log_folder,
             gcsim_cmd::gcsim_status,
             gcsim_cmd::gcsim_install,
             gcsim_cmd::kqm_sync,

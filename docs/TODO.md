@@ -56,10 +56,11 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Fini quand : une nouvelle analyse sans changement prend quelques secondes, et donne les mêmes résultats qu'une analyse complète.
   _Fait (2026-11-30)_ : chaque mesure est gardée par configuration gcsim exacte (`measured.json`), dépassements de temps compris. Vérifié sur le compte de test : deuxième analyse en 0 s au lieu de 61 s, 172 configurations reprises, classement identique.
 
-- [ ] **2.4 Confirmer automatiquement le haut du classement** (M)
+- [x] **2.4 Confirmer automatiquement le haut du classement** (M)
   Pourquoi : le classement repose sur 30 combats ; deux équipes à moins d'une dispersion l'une de l'autre peuvent être inversées.
   Source : gcsim, 1 000 combats.
   Fini quand : les équipes dont l'intervalle chevauche celui d'une voisine sont rejouées à 1 000 combats, et le classement l'indique (« confirmé à 1 000 combats »).
+  _Fait (2026-12-01)_ : sans seuil statistique : les 10 premières compositions sont toujours rejouées à 1 000 combats (réutilisées si inchangées). Compte de test : analyse 70 s au lieu de 61 s, ordre du haut du classement inchangé ; en-tête « les 10 premières sont confirmées à 1 000 combats ».
 
 - [ ] **2.5 Rotations multi-cibles** (M)
   Pourquoi : les configurations publiées à plusieurs cibles sont ignorées.
@@ -71,9 +72,10 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Fini quand : le détail d'une équipe permet de copier la configuration gcsim générée avec ses builds.
   _Fait (2026-11-30)_ : bouton « Voir la configuration gcsim » dans le détail d'une équipe, avec « Copier ».
 
-- [ ] **2.7 Journal d'erreurs local** (S)
+- [x] **2.7 Journal d'erreurs local** (S)
   Pourquoi : diagnostiquer un échec de gcsim ou d'import sans capture d'écran.
   Fini quand : les erreurs sont écrites dans un fichier du dossier de l'appli, avec un bouton « Ouvrir le dossier ».
+  _Fait (2026-12-01)_ : erreurs d'import et de gcsim notées dans miga.log (dossier de l'appli, repart à zéro après 1 Mo) ; bouton « Ouvrir le dossier de l'appli » dans « À propos ».
 
 - [x] **2.8 Écran « À propos »** (S)
   Fini quand : il affiche les versions de l'appli, de gcsim, des données du jeu (commit Genshin Optimizer) et la date des rotations, avec les licences.

@@ -177,6 +177,10 @@ _Dernière mise à jour : 2026-11-30_
 - 1.1 en cours : installateur construit (3,2 Mo), démarrage vérifié ; parcours complet à faire à la main.
 - Détail dans `docs/TODO.md`.
 
+## Liste de tâches, deuxième lot (2026-12-01)
+- 2.4 : les 10 meilleures compositions sont confirmées à 1 000 combats après le classement (format d'analyse 4).
+- 2.7 : journal d'erreurs local miga.log et bouton pour ouvrir le dossier de l'appli.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

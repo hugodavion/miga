@@ -23,6 +23,8 @@ fn main() {
             workers,
             cancel: None,
             known,
+            confirm: 10,
+            confirm_iterations: 1000,
         };
         let r = analyze(
             miga_gamedata::embedded(),

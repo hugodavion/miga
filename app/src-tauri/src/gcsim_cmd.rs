@@ -40,6 +40,7 @@ pub enum CmdError {
 
 impl From<String> for CmdError {
     fn from(message: String) -> Self {
+        crate::log::error("gcsim command", &message);
         CmdError::Other { message }
     }
 }
@@ -54,6 +55,9 @@ impl From<&str> for CmdError {
 
 impl From<RunError> for CmdError {
     fn from(e: RunError) -> Self {
+        if !matches!(e, RunError::Cancelled) {
+            crate::log::error("gcsim run", &format!("{e:?}"));
+        }
         match e {
             RunError::Gcsim(message) => CmdError::Gcsim { message },
             RunError::Timeout(seconds) => CmdError::Timeout { seconds },
@@ -344,6 +348,8 @@ pub async fn gcsim_simulate(
 
 /// Fights per variant when ranking (the best teams are then re-run precisely).
 const RANK_ITERATIONS: u32 = 30;
+/// Best compositions replayed at 1,000 fights after the ranking.
+const CONFIRM_TOP: usize = 10;
 /// gcsim processes at once (each already uses every core).
 const RANK_WORKERS: usize = 3;
 
@@ -380,8 +386,9 @@ fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
 }
 
 /// Bumped when a saved analysis lacks something the page needs or was made under
-/// other rules, so it shows as out of date (3: unknown sets now block a build).
-const ANALYSIS_FORMAT: u32 = 3;
+/// other rules, so it shows as out of date (3: unknown sets now block a build;
+/// 4: the best compositions are confirmed at 1,000 fights).
+const ANALYSIS_FORMAT: u32 = 4;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -448,6 +455,8 @@ pub async fn gcsim_analyze(
             workers: RANK_WORKERS,
             cancel: Some(&cancel),
             known: &known,
+            confirm: CONFIRM_TOP,
+            confirm_iterations: PRECISE_ITERATIONS,
         };
         let (analysis, measured) = miga_gcsim::analysis::analyze(
             embedded(),

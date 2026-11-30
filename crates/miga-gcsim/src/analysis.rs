@@ -166,6 +166,10 @@ pub struct Options<'a> {
     pub cancel: Option<&'a AtomicBool>,
     /// Earlier results by [`config_key`], reused when the configuration is the same.
     pub known: &'a BTreeMap<String, Measured>,
+    /// The best compositions (by ranking DPS) replayed at `confirm_iterations`
+    /// fights, so the top of the ranking rests on many fights.
+    pub confirm: usize,
+    pub confirm_iterations: u32,
 }
 
 /// Result of one variant: measured (and whether reused), or `true` if too long.
@@ -194,7 +198,7 @@ pub fn analyze(
         .enumerate()
         .flat_map(|(g, es)| es.iter().map(move |e| (g, *e)))
         .collect();
-    let total = jobs.len();
+    let total = jobs.len() + opts.confirm.min(groups.len());
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let results: Mutex<Vec<Outcome>> = Mutex::new(Vec::new());
@@ -204,29 +208,34 @@ pub fn analyze(
         .map(|c| (char_key(&c.key), c.key.clone()))
         .collect();
     let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
+    // The variant's exact gcsim configuration with the player's builds, as a
+    // fixed-length fight (published length, or 90 s when unknown).
+    let config_of = |e: &Entry, iterations: u32| -> Option<String> {
+        let mine: Vec<String> = e
+            .team
+            .iter()
+            .filter_map(|k| by_key.get(k).cloned())
+            .collect();
+        let secs = if e.sim_duration > 0.0 {
+            e.sim_duration
+        } else {
+            90.0
+        };
+        with_account_builds(gd, acc, e, &mine)
+            .ok()
+            .map(|cfg| with_iterations(&with_duration(&cfg, secs), iterations))
+    };
     std::thread::scope(|s| {
         for w in 0..opts.workers.max(1) {
-            let (jobs, next, done, results, by_key, stopped) =
-                (&jobs, &next, &done, &results, &by_key, &stopped);
+            let (jobs, next, done, results, stopped, config_of) =
+                (&jobs, &next, &done, &results, &stopped, &config_of);
             s.spawn(move || {
                 while !stopped() {
                     let i = next.fetch_add(1, Ordering::SeqCst);
                     let Some(&(g, e)) = jobs.get(i) else { break };
-                    let mine: Vec<String> = e
-                        .team
-                        .iter()
-                        .filter_map(|k| by_key.get(k).cloned())
-                        .collect();
-                    // Fixed-length fight: the published length, or 90 s when unknown.
-                    let secs = if e.sim_duration > 0.0 {
-                        e.sim_duration
-                    } else {
-                        90.0
-                    };
-                    let (key, r) = match with_account_builds(gd, acc, e, &mine) {
-                        Err(_) => (None, Err(false)),
-                        Ok(cfg) => {
-                            let cfg = with_iterations(&with_duration(&cfg, secs), opts.iterations);
+                    let (key, r) = match config_of(e, opts.iterations) {
+                        None => (None, Err(false)),
+                        Some(cfg) => {
                             let key = config_key(&cfg);
                             let r = match opts.known.get(&key) {
                                 Some(m) if m.timed_out => Err(true),
@@ -282,6 +291,47 @@ pub fn analyze(
                 best.insert(g, (e, m, n));
             }
         }
+    }
+    // Confirmation: the best compositions replayed at many fights (one gcsim at a
+    // time, each already uses every core); reused like any other measurement.
+    let mut order: Vec<usize> = best.keys().copied().collect();
+    order.sort_by(|a, b| best[b].1.dps.mean.total_cmp(&best[a].1.dps.mean));
+    for g in order.into_iter().take(opts.confirm) {
+        if stopped() {
+            return None;
+        }
+        let e = best[&g].0;
+        if let Some(cfg) = config_of(e, opts.confirm_iterations) {
+            let key = config_key(&cfg);
+            let m = match opts.known.get(&key) {
+                Some(m) if !m.timed_out => Some(m.clone()),
+                Some(_) => None,
+                None => match crate::run::run_cancellable(
+                    gcsim,
+                    &cfg,
+                    &workdir.join("confirm"),
+                    std::time::Duration::from_secs(120),
+                    opts.cancel,
+                ) {
+                    Ok(r) => Some(Measured::from(r)),
+                    Err(crate::run::RunError::Timeout(_)) => {
+                        measured.insert(key.clone(), Measured::timeout());
+                        None
+                    }
+                    Err(_) => None,
+                },
+            };
+            if let Some(m) = m {
+                measured.insert(key, m.clone());
+                if let Some(b) = best.get_mut(&g) {
+                    b.1 = m;
+                }
+            }
+        }
+        progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
+    }
+    if stopped() {
+        return None;
     }
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
