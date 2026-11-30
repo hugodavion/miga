@@ -22,7 +22,7 @@ export interface Nav {
   go: (p: Page) => void;
   openCharacter: (k: string) => void;
   /** "My teams", optionally filtered on teams with this character. */
-  openTeams: (withCharacter?: string | null) => void;
+  openTeams: (withCharacter?: string | null, entryId?: string | null) => void;
 }
 
 export function App() {
@@ -34,6 +34,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [teamsWith, setTeamsWith] = useState<string | null>(null);
+  const [teamsEntry, setTeamsEntry] = useState<string | null>(null);
   const t = strings[lang];
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
@@ -64,7 +65,7 @@ export function App() {
   const nav: Nav = {
     go: setPage,
     openCharacter: (k) => { setSelected(k); setPage("roster"); },
-    openTeams: (k = null) => { setTeamsWith(k); setPage("gcsim"); },
+    openTeams: (k = null, entry = null) => { setTeamsWith(k); setTeamsEntry(entry); setPage("gcsim"); },
   };
 
   return (
@@ -91,7 +92,7 @@ export function App() {
             <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} nav={nav}
               onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
           )}
-          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} />}
+          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} />}
           {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} nav={nav} />}
           <p className="disclaimer">{t.disclaimer}</p>
         </div>

@@ -1,15 +1,65 @@
-//! gcsim in the app (docs/PLAN.md, phase 1): pinned official gcsim installed with the
-//! player's consent, community configurations (KQM Sim Database) cached locally,
-//! simulations of those rotations with the player's own builds.
+//! gcsim in the app: the pinned official gcsim installed with the player's consent,
+//! community configurations (KQM Sim Database) cached locally, simulations of those
+//! rotations with the player's own builds, and one character's final stats.
 
 use crate::{AppState, account_path};
 use miga_gamedata::embedded;
 use miga_gcsim::kqm::Entry;
-use miga_gcsim::run::PINNED;
-use miga_gcsim::{SimResult, char_key, net, with_account_builds};
+use miga_gcsim::run::{PINNED, RunError};
+use miga_gcsim::{Problem, SimResult, char_key, net, with_account_builds};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
+
+/// What went wrong, for the page to explain in the player's language.
+#[derive(Debug, Serialize)]
+#[serde(tag = "code", rename_all = "camelCase")]
+pub enum CmdError {
+    NotInstalled,
+    NoRotations,
+    NoAccount,
+    /// The build cannot be simulated exactly (missing weapon, piece gcsim does not know…).
+    NotSimulable {
+        problems: Vec<Problem>,
+    },
+    /// gcsim refused or failed; its own message.
+    Gcsim {
+        message: String,
+    },
+    Timeout {
+        seconds: u64,
+    },
+    Other {
+        message: String,
+    },
+}
+
+impl From<String> for CmdError {
+    fn from(message: String) -> Self {
+        CmdError::Other { message }
+    }
+}
+
+impl From<&str> for CmdError {
+    fn from(message: &str) -> Self {
+        CmdError::Other {
+            message: message.to_string(),
+        }
+    }
+}
+
+impl From<RunError> for CmdError {
+    fn from(e: RunError) -> Self {
+        match e {
+            RunError::Gcsim(message) => CmdError::Gcsim { message },
+            RunError::Timeout(seconds) => CmdError::Timeout { seconds },
+            RunError::Io(message) | RunError::Result(message) => CmdError::Other { message },
+        }
+    }
+}
+
+type CmdResult<T> = Result<T, CmdError>;
 
 fn data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(account_path(app)?
@@ -30,15 +80,58 @@ fn cache_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Cache {
+pub struct Cache {
     /// Unix seconds.
     fetched_at: u64,
     entries: Vec<Entry>,
 }
 
-fn load_cache(app: &tauri::AppHandle) -> Option<Cache> {
-    let t = std::fs::read_to_string(cache_path(app).ok()?).ok()?;
-    serde_json::from_str(&t).ok()
+/// File identity used to keep a check valid until the file changes.
+fn stamp(p: &std::path::Path) -> Option<(u64, std::time::SystemTime)> {
+    let m = std::fs::metadata(p).ok()?;
+    Some((m.len(), m.modified().ok()?))
+}
+
+/// The pinned gcsim, checked (size and SHA-256) once and again whenever the file
+/// changes; `None` when it is missing or does not match.
+fn checked_gcsim(app: &tauri::AppHandle, state: &AppState) -> Result<Option<PathBuf>, String> {
+    let p = gcsim_path(app)?;
+    let Some(now) = stamp(&p) else {
+        return Ok(None);
+    };
+    let mut ok = state.gcsim_checked.lock().map_err(|e| e.to_string())?;
+    if *ok != Some(now) {
+        *ok = net::verify(&p).then_some(now);
+    }
+    Ok(ok.is_some().then_some(p))
+}
+
+fn gcsim(app: &tauri::AppHandle, state: &AppState) -> CmdResult<PathBuf> {
+    checked_gcsim(app, state)?.ok_or(CmdError::NotInstalled)
+}
+
+/// The community configurations, read from disk once and kept in memory.
+fn rotations(app: &tauri::AppHandle, state: &AppState) -> Result<Option<Arc<Cache>>, String> {
+    let mut slot = state.rotations.lock().map_err(|e| e.to_string())?;
+    if slot.is_none() {
+        *slot = std::fs::read_to_string(cache_path(app)?)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Cache>(&t).ok())
+            .map(Arc::new);
+    }
+    Ok(slot.clone())
+}
+
+fn account(state: &AppState) -> CmdResult<miga_account::Account> {
+    let guard = state.account.lock().map_err(|e| e.to_string())?;
+    guard.as_ref().cloned().ok_or(CmdError::NoAccount)
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 #[derive(Serialize)]
@@ -47,23 +140,21 @@ pub struct GcsimStatus {
     installed: bool,
     tag: &'static str,
     size: u64,
-    url: &'static str,
-    sha256: &'static str,
     /// Configurations in the local cache, and when they were fetched.
     cached: usize,
     fetched_at: Option<u64>,
 }
 
 #[tauri::command]
-pub fn gcsim_status(app: tauri::AppHandle) -> Result<GcsimStatus, String> {
-    let p = gcsim_path(&app)?;
-    let cache = load_cache(&app);
+pub fn gcsim_status(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+) -> CmdResult<GcsimStatus> {
+    let cache = rotations(&app, &state)?;
     Ok(GcsimStatus {
-        installed: p.exists() && net::verify(&p),
+        installed: checked_gcsim(&app, &state)?.is_some(),
         tag: PINNED.tag,
         size: PINNED.size,
-        url: PINNED.url,
-        sha256: PINNED.sha256,
         cached: cache.as_ref().map(|c| c.entries.len()).unwrap_or(0),
         fetched_at: cache.map(|c| c.fetched_at),
     })
@@ -71,37 +162,42 @@ pub fn gcsim_status(app: tauri::AppHandle) -> Result<GcsimStatus, String> {
 
 /// Downloads the official gcsim release (called only after the player agreed).
 #[tauri::command]
-pub async fn gcsim_install(app: tauri::AppHandle) -> Result<(), String> {
+pub async fn gcsim_install(app: tauri::AppHandle) -> CmdResult<()> {
     let p = gcsim_path(&app)?;
     tauri::async_runtime::spawn_blocking(move || net::install(&p))
         .await
         .map_err(|e| e.to_string())?
+        .map_err(CmdError::from)
 }
 
 /// Fetches the community configurations (called only after the player agreed).
 #[tauri::command]
-pub async fn kqm_sync(app: tauri::AppHandle) -> Result<usize, String> {
+pub async fn kqm_sync(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> CmdResult<usize> {
     let path = cache_path(&app)?;
-    tauri::async_runtime::spawn_blocking(move || {
+    let cache = tauri::async_runtime::spawn_blocking(move || -> Result<Cache, String> {
         let entries: Vec<Entry> = net::fetch_all(100, 200)?
             .into_iter()
             .filter(|e| e.valid)
             .collect();
-        let n = entries.len();
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        let json = serde_json::to_string(&Cache {
-            fetched_at: now,
+        let cache = Cache {
+            fetched_at: now(),
             entries,
-        })
+        };
+        std::fs::write(
+            path,
+            serde_json::to_string(&cache).map_err(|e| e.to_string())?,
+        )
         .map_err(|e| e.to_string())?;
-        std::fs::write(path, json).map_err(|e| e.to_string())?;
-        Ok(n)
+        Ok(cache)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())??;
+    let n = cache.entries.len();
+    *state.rotations.lock().map_err(|e| e.to_string())? = Some(Arc::new(cache));
+    Ok(n)
 }
 
 /// gcsim key → the account's GOOD key, for the characters it owns.
@@ -128,15 +224,9 @@ pub async fn gcsim_character_stats(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     key: String,
-) -> Result<CharacterStats, String> {
-    let gcsim = gcsim_path(&app)?;
-    if !net::verify(&gcsim) {
-        return Err("gcsim is not installed".into());
-    }
-    let acc = {
-        let guard = state.account.lock().map_err(|e| e.to_string())?;
-        guard.as_ref().ok_or("no account loaded")?.clone()
-    };
+) -> CmdResult<CharacterStats> {
+    let gcsim = gcsim(&app, &state)?;
+    let acc = account(&state)?;
     // One folder per character, so two sheets opened in a row never share a result file.
     let work = data_dir(&app)?
         .join("gcsim")
@@ -156,8 +246,8 @@ pub async fn gcsim_character_stats(
             &format!("{ck} attack;\n"),
             &settings,
         )
-        .map_err(|p| serde_json::to_string(&p).unwrap_or_default())?;
-        let r = miga_gcsim::run::run(&gcsim, &cfg, &work).map_err(|e| format!("{e:?}"))?;
+        .map_err(|problems| CmdError::NotSimulable { problems })?;
+        let r = miga_gcsim::run::run(&gcsim, &cfg, &work)?;
         let stats = r
             .final_stats
             .into_values()
@@ -178,27 +268,25 @@ pub struct SimView {
     result: SimResult,
 }
 
-/// Runs a published configuration with the player's builds for the members owned.
+/// Fights of the precise run.
+const PRECISE_ITERATIONS: u32 = 1000;
+
+/// Runs a published configuration with the player's builds, 1,000 fights.
 #[tauri::command]
 pub async fn gcsim_simulate(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
-) -> Result<SimView, String> {
-    let gcsim = gcsim_path(&app)?;
-    if !net::verify(&gcsim) {
-        return Err("gcsim is not installed".into());
-    }
-    let cache = load_cache(&app).ok_or("no community configurations yet")?;
+) -> CmdResult<SimView> {
+    let gcsim = gcsim(&app, &state)?;
+    let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let entry = cache
         .entries
-        .into_iter()
+        .iter()
         .find(|e| e.id == entry_id)
+        .cloned()
         .ok_or("configuration not found")?;
-    let acc = {
-        let guard = state.account.lock().map_err(|e| e.to_string())?;
-        guard.as_ref().ok_or("no account loaded")?.clone()
-    };
+    let acc = account(&state)?;
     // One folder per rotation: two precise runs never share a result file.
     let work = data_dir(&app)?.join("gcsim").join("runs").join(format!(
         "sim-{}",
@@ -212,17 +300,16 @@ pub async fn gcsim_simulate(
             .filter_map(|k| owned.get(k).cloned())
             .collect();
         let cfg = with_account_builds(embedded(), &acc, &entry, &yours)
-            .map_err(|p| serde_json::to_string(&p).unwrap_or_default())?;
-        // Same fight as the ranking (published length, fixed), 1,000 fights.
+            .map_err(|problems| CmdError::NotSimulable { problems })?;
+        // Same fight as the ranking (published length, fixed).
         let secs = if entry.sim_duration > 0.0 {
             entry.sim_duration
         } else {
             90.0
         };
-        let cfg = miga_gcsim::with_iterations(&miga_gcsim::with_duration(&cfg, secs), 1000);
-        let result = miga_gcsim::run::run(&gcsim, &cfg, &work)
-            .map_err(|e| format!("{e:?}"))?
-            .keyed_by(&owned);
+        let cfg =
+            miga_gcsim::with_iterations(&miga_gcsim::with_duration(&cfg, secs), PRECISE_ITERATIONS);
+        let result = miga_gcsim::run::run(&gcsim, &cfg, &work)?.keyed_by(&owned);
         Ok(SimView { result })
     })
     .await
@@ -255,9 +342,9 @@ fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
     format!("{h:016x}-{fetched_at}-{}-{ANALYSIS_FORMAT}", PINNED.tag)
 }
 
-/// Bumped when a saved analysis lacks something the page needs, so it shows as
-/// out of date (2: team profile measured by gcsim).
-const ANALYSIS_FORMAT: u32 = 2;
+/// Bumped when a saved analysis lacks something the page needs or was made under
+/// other rules, so it shows as out of date (3: unknown sets now block a build).
+const ANALYSIS_FORMAT: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -279,45 +366,39 @@ struct Progress {
     total: usize,
 }
 
-/// The last analysis, if any (flagged when the account or rotations changed since).
+/// The last analysis, if any (flagged when the builds or rotations changed since).
 #[tauri::command]
 pub fn gcsim_analysis(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
-) -> Result<Option<SavedAnalysis>, String> {
+) -> CmdResult<Option<SavedAnalysis>> {
     let Ok(t) = std::fs::read_to_string(analysis_path(&app)?) else {
         return Ok(None);
     };
     let mut saved: SavedAnalysis = serde_json::from_str(&t).map_err(|e| e.to_string())?;
+    let fetched = rotations(&app, &state)?.map(|c| c.fetched_at).unwrap_or(0);
     let guard = state.account.lock().map_err(|e| e.to_string())?;
-    let fetched = load_cache(&app).map(|c| c.fetched_at).unwrap_or(0);
     saved.current = guard
         .as_ref()
         .is_some_and(|a| fingerprint(a, fetched) == saved.fingerprint);
     Ok(Some(saved))
 }
 
-/// Replays every published composition the player fully owns with the player's
+/// Replays every published composition the player can field with the player's
 /// builds and ranks them by the player's DPS (progress sent as "gcsim-progress").
 #[tauri::command]
 pub async fn gcsim_analyze(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
-) -> Result<SavedAnalysis, String> {
+) -> CmdResult<SavedAnalysis> {
     use tauri::Emitter;
-    let gcsim = gcsim_path(&app)?;
-    if !net::verify(&gcsim) {
-        return Err("gcsim is not installed".into());
-    }
-    let cache = load_cache(&app).ok_or("no community configurations yet")?;
-    let acc = {
-        let guard = state.account.lock().map_err(|e| e.to_string())?;
-        guard.as_ref().ok_or("no account loaded")?.clone()
-    };
+    let gcsim = gcsim(&app, &state)?;
+    let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
+    let acc = account(&state)?;
     let work = data_dir(&app)?.join("gcsim").join("runs");
     let out = analysis_path(&app)?;
     let app2 = app.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
         let analysis = miga_gcsim::analysis::analyze(
             embedded(),
             &acc,
@@ -332,10 +413,7 @@ pub async fn gcsim_analyze(
         );
         let saved = SavedAnalysis {
             fingerprint: fingerprint(&acc, cache.fetched_at),
-            created: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0),
+            created: now(),
             iterations: RANK_ITERATIONS,
             analysis,
             current: true,

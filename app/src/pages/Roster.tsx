@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Dot, Stars, num } from "../ui";
+import { Dot, Stars, errorText, num } from "../ui";
 import { IconClose } from "../Icons";
 import type { Nav } from "../App";
 
@@ -81,6 +81,11 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
   const row = view.audit.characters.find((c) => c.key === k);
   const b = view.builds[k];
   const name = (x: string) => view.names[x] ?? x;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   return (
     <aside className="sheet">
@@ -94,7 +99,7 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
       {b && (
         <div className="drawer-body">
           <button className="btn" onClick={() => nav.openTeams(k)}>{fill(t.sg_teamsWith, { name: row?.name ?? k })}</button>
-          <GcsimStats t={t} lang={lang} k={k} build={b} />
+          <GcsimStats t={t} lang={lang} k={k} build={b} name={name} />
           <h3>{t.ro_fromExport}</h3>
           <div className="facts">
             <Fact label={t.ro_levelLabel} value={`${b.level} (${fill(t.ro_ascension, { n: b.ascension })})`} />
@@ -127,9 +132,9 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
 }
 
 /** Final stats as gcsim computes them for this build (one-character fight). */
-function GcsimStats({ t, lang, k, build }: { t: Strings; lang: Lang; k: string; build: BuildView }) {
+function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: string; build: BuildView; name: (k: string) => string }) {
   const [res, setRes] = useState<CharacterStats | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setRes(null);
@@ -140,7 +145,7 @@ function GcsimStats({ t, lang, k, build }: { t: Strings; lang: Lang; k: string; 
     let live = true;
     api.gcsimCharacterStats(k)
       .then((r) => live && setRes(r))
-      .catch((e) => live && setErr(String(e)))
+      .catch((e) => live && setErr(e ?? "?"))
       .finally(() => live && setBusy(false));
     return () => { live = false; };
   }, [k, build]);
@@ -154,7 +159,7 @@ function GcsimStats({ t, lang, k, build }: { t: Strings; lang: Lang; k: string; 
       <h4>{t.ro_gcsimStats}</h4>
       {!build.weapon ? <p className="small warn">{t.ro_noWeaponGcsim}</p>
         : busy ? <p className="small muted">{t.gc_running}</p>
-        : err ? <p className="small warn">{err.includes("not installed") ? t.ro_gcsimMissing : fill(t.ro_gcsimError, { err })}</p>
+        : err ? <p className="small warn">{(err as { code?: string }).code === "notInstalled" ? t.ro_gcsimMissing : errorText(t, err, name)}</p>
         : res && (
           <>
             <div className="facts">

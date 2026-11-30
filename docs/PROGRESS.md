@@ -165,6 +165,13 @@ _Dernière mise à jour : 2026-11-30_
 - Interface vérifiée sur un aperçu avec les données du compte de test : logo sur fond gris, libellés du dock superposés, séparateur de milliers invisible dans la police des titres, compteur « Nombre », position de défilement gardée d'une page à l'autre, titres en double : corrigés.
 - Code : construction de la vue d'import séparée et testée ; format des nombres commun (`ui.tsx`).
 
+## Deuxième passe (2026-11-30)
+- Règle « certain ou rien » : un set, une arme ou une stat que gcsim ne connaît pas bloque désormais la simulation (avant, le bonus du set était ignoré sans le dire) ; format d'analyse 3.
+- Performances : empreinte SHA-256 de gcsim (37 Mo) vérifiée une fois puis seulement si le fichier change ; base des rotations KQM (33 Mo) lue une fois et gardée en mémoire (avant : à chaque page et chaque simulation).
+- Erreurs : codes structurés (gcsim absent, rotations absentes, build non simulable avec la raison, refus ou dépassement de temps de gcsim), traduits dans l'interface au lieu de messages techniques.
+- Confort : un clic sur une équipe de l'accueil ouvre directement cette équipe ; Échap ferme la fiche ; une nouvelle analyse efface les simulations précises de l'ancienne.
+- Docs et règles du projet alignées (CLAUDE.md, SOURCES, UPDATING, PLAN, ROADMAP).
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

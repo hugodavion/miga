@@ -15,4 +15,4 @@ M.I.G.A. relie l'export JSON du joueur à gcsim et traduit les résultats. Tout 
 7. **Mises à jour** — données du jeu, gcsim, configurations publiées.
 
 ## En place
-Import GOOD/Leyline et compte mémorisé · Accueil (état du compte, meilleures équipes, à faire) · Mes équipes (classement gcsim, mesures) · Mes personnages (export + stats gcsim, textes officiels) · thème Itto · pont gcsim (`crates/miga-gcsim`).
+Import GOOD/Leyline et compte mémorisé · Accueil (état du compte, meilleures équipes, à faire) · Mes équipes (classement gcsim, mesures) · Mes personnages (export + stats gcsim) · thème Itto · pont gcsim (`crates/miga-gcsim`).

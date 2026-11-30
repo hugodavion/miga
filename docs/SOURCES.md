@@ -20,13 +20,12 @@ Règle « certain ou rien » (voir `PLAN.md`) : chaque donnée vient de l'export
 | Donnée | Source | Fichier |
 |---|---|---|
 | Noms, éléments, raretés, types d'arme ; valeur des stats principales d'artefact par rareté et niveau (l'export ne donne que la stat, gcsim a besoin de la valeur) | Genshin Optimizer (MIT), commit épinglé, issu des données du jeu | `gamedata/gamedata.json` |
-| Textes FR/EN (description, aptitudes, constellations) | Textes du jeu via Genshin Optimizer `dm-localization` | `gamedata/texts/` |
 | Contenu sorti (liste blanche) | Communiqués, historique de publication de GO | `gamedata/released.json` |
 | Clés gcsim des personnages, armes et sets | Catalogue de la version épinglée de gcsim | `gamedata/gcsim_keys.json` |
 
 ## Vocabulaire
 | Terme | Source |
 |---|---|
-| Noms officiels FR/EN des réactions, stats, types d'attaque, contenus | Textes du jeu (`gamedata/manual/terms.json`, chaque entrée cite sa source) |
+| Noms officiels FR/EN des réactions, stats et contenus | Textes du jeu (`gamedata/manual/terms.json`, chaque entrée cite sa source) |
 | Termes sans source française vérifiée (Imaginarium Theater, Blessing of the Welkin Moon) | Laissés en anglais plutôt qu'inventés |
 | Réaction absente du vocabulaire | Nom donné par gcsim |

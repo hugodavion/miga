@@ -14,6 +14,10 @@ use std::sync::Mutex;
 #[derive(Default)]
 struct AppState {
     account: Mutex<Option<miga_account::Account>>,
+    /// Size and date of the gcsim file when it last passed the SHA-256 check.
+    gcsim_checked: Mutex<Option<(u64, std::time::SystemTime)>>,
+    /// Community configurations, read once (33 MB) and replaced after a sync.
+    rotations: Mutex<Option<std::sync::Arc<gcsim_cmd::Cache>>>,
 }
 use tauri::Manager;
 

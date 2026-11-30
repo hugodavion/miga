@@ -36,7 +36,7 @@ pub enum Problem {
         character: String,
         weapon: String,
     },
-    /// A set that gcsim does not know: its bonus is left out (stats still count).
+    /// A set that gcsim does not know (the build cannot be simulated exactly).
     SetUnknown {
         character: String,
         set: String,
@@ -246,11 +246,10 @@ pub fn char_block(gd: &GameData, acc: &Account, key: &str, name: &str) -> (Strin
     (out, problems)
 }
 
-/// Whether these problems prevent the simulation (an unknown set does not).
+/// Whether these problems prevent the simulation: all do. A set, weapon or stat
+/// gcsim does not know would leave part of the build out and give a wrong number.
 pub fn blocking(problems: &[Problem]) -> bool {
-    problems
-        .iter()
-        .any(|p| !matches!(p, Problem::SetUnknown { .. }))
+    !problems.is_empty()
 }
 
 /// gcsim configuration for a team of the player's account and an action script.

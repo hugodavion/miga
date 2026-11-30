@@ -53,7 +53,20 @@ export interface ImportView {
 }
 
 // gcsim (mirrors app/src-tauri/src/gcsim_cmd.rs and crates/miga-gcsim).
-export interface GcsimStatus { installed: boolean; tag: string; size: number; url: string; sha256: string; cached: number; fetchedAt: number | null }
+export interface GcsimStatus { installed: boolean; tag: string; size: number; cached: number; fetchedAt: number | null }
+/** What blocks a build from being simulated exactly (crates/miga-gcsim, `Problem`). */
+export type Problem =
+  | { kind: "notOwned" | "characterUnknown"; character: string }
+  | { kind: "weaponUnknown"; character: string; weapon: string }
+  | { kind: "setUnknown"; character: string; set: string }
+  | { kind: "action"; character: string; action: string }
+  | { kind: "statUnknown"; character: string; stat: string };
+/** Error of a gcsim command (app/src-tauri/src/gcsim_cmd.rs, `CmdError`). */
+export type CmdError =
+  | { code: "notInstalled" | "noRotations" | "noAccount" }
+  | { code: "notSimulable"; problems: Problem[] }
+  | { code: "gcsim" | "other"; message: string }
+  | { code: "timeout"; seconds: number };
 export interface SimStat { mean: number; sd: number; min: number; max: number }
 /** What gcsim measured for a team: reactions per fight; share of damage amplified, by element; aura uptime (0–1). */
 export interface Profile { reactions: Record<string, number>; amplified: Record<string, number>; elements: Record<string, number>; auras: Record<string, number> }

@@ -17,7 +17,7 @@ Interdit : étiquette, seuil, score ou heuristique maison (ex. « but d'équipe 
 ## L'appli aujourd'hui (3 écrans)
 - **Accueil** : état du compte tel qu'exporté, meilleure équipe et top 5 gcsim, à faire (faits du JSON), personnages à équiper pour débloquer des équipes, équipes enregistrées en jeu avec leur DPS gcsim quand une rotation publiée existe.
 - **Mes équipes** : toutes les rotations publiées que le joueur peut jouer, rejouées par gcsim avec ses builds, classées par son DPS ; mesures gcsim de chaque équipe ; écart avec les builds de l'auteur ; simulation précise (1 000 combats).
-- **Mes personnages** : chaque personnage tel qu'exporté (niveau, aptitudes, arme, artefacts) et ses stats finales selon gcsim ; textes officiels du jeu.
+- **Mes personnages** : chaque personnage tel qu'exporté (niveau, aptitudes, arme, artefacts) et ses stats finales selon gcsim.
 
 ## Phases
 ### Phase 1 — gcsim dans l'appli (faite)

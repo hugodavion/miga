@@ -15,7 +15,6 @@ jamais livrer de fuite.
      moins deux sources** (annonce officielle, communiqué de presse, wiki, joueur), puis
      l'ajouter à `gamedata/released.json` avec sa preuve dans `evidence`.
    - `diff` : personnages, armes ou sets modifiés (noms, rareté).
-   - `missing texts` : entrées sans texte localisé ; à signaler dans l'interface.
 4. Relancer l'ingestion, puis `cargo test` (les tests vérifient qu'aucune clé hors liste
    blanche n'est livrée).
 

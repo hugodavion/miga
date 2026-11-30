@@ -47,7 +47,7 @@ export function Home(p: Props) {
               <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
               <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
               {saved && !saved.current && <span className="small warn">{t.gc_analysisStale}</span>}
-              <button className="btn" onClick={() => p.nav.openTeams()}>{t.hm_openTeams}</button>
+              <button className="btn" onClick={() => p.nav.openTeams(null, best.entryId)}>{t.hm_openTeams}</button>
             </div>
           </>
         ) : (
@@ -66,7 +66,7 @@ export function Home(p: Props) {
             <ol className="hm-top">
               {ranked.slice(0, 5).map((r, i) => (
                 <li key={r.entryId}>
-                  <button className="hm-top-row" onClick={() => p.nav.openTeams()}>
+                  <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId)}>
                     <span className={`tm-medal m${i + 1}`}>{i + 1}</span>
                     <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
                     <span className="tm-dps">{fmt(r.dps, lang)}</span>
@@ -135,10 +135,10 @@ export function Home(p: Props) {
  *  a published rotation of exactly these characters. */
 function SavedTeams({ t, lang, view, ranked, nav }: { t: Strings; lang: Lang; view: ImportView; ranked: SavedAnalysis["analysis"]["ranked"]; nav: Nav }) {
   const byComposition = useMemo(() => {
-    const m = new Map<string, { dps: number; rank: number }>();
+    const m = new Map<string, { dps: number; rank: number; entryId: string }>();
     ranked.forEach((r, i) => {
       const k = [...r.team].sort().join("|");
-      if (!m.has(k)) m.set(k, { dps: r.dps, rank: i + 1 });
+      if (!m.has(k)) m.set(k, { dps: r.dps, rank: i + 1, entryId: r.entryId });
     });
     return m;
   }, [ranked]);
@@ -160,7 +160,7 @@ function SavedTeams({ t, lang, view, ranked, nav }: { t: Strings; lang: Lang; vi
                 ))}
               </div>
               {hit
-                ? <button className="small link ok" onClick={() => nav.openTeams(team.characters[0])}>{fill(t.hm_savedRanked, { dps: fmt(hit.dps, lang), rank: hit.rank })}</button>
+                ? <button className="small link ok" onClick={() => nav.openTeams(null, hit.entryId)}>{fill(t.hm_savedRanked, { dps: fmt(hit.dps, lang), rank: hit.rank })}</button>
                 : ranked.length > 0 && <span className="small muted">{t.hm_savedNotRanked}</span>}
             </div>
           );

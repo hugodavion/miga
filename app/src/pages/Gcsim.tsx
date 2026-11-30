@@ -2,7 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useState } from "react";
 import { api, type GcsimStatus, type ImportView, type Profile, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { fill, tr, type Strings } from "../i18n";
-import { num } from "../ui";
+import { errorText, num } from "../ui";
 
 interface Props {
   t: Strings;
@@ -10,6 +10,8 @@ interface Props {
   view: ImportView | null;
   /** Show only teams with this character (from a character sheet). */
   withCharacter?: string | null;
+  /** Team to show first (from the home page). */
+  entryId?: string | null;
 }
 
 const fmt = num;
@@ -39,7 +41,7 @@ const reactionsOf = (p: Profile) => sorted(p.reactions);
 
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
-export function Gcsim({ t, lang, view, withCharacter = null }: Props) {
+export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: Props) {
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [busy, setBusy] = useState<"install" | "sync" | "analyze" | null>(null);
@@ -48,14 +50,15 @@ export function Gcsim({ t, lang, view, withCharacter = null }: Props) {
   const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
   useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
   const [shownCount, setShownCount] = useState(PAGE);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(entryId);
+  useEffect(() => { setSelected(entryId); }, [entryId]);
   const [precise, setPrecise] = useState<Record<string, SimView>>({});
   const [running, setRunning] = useState<string | null>(null);
 
   const refresh = () => Promise.all([
     api.gcsimStatus().then(setStatus),
     api.gcsimAnalysis().then(setSaved),
-  ]).catch((e) => setError(String(e)));
+  ]).catch((e) => setError(errorText(t, e)));
   useEffect(() => { refresh(); }, [view]);
   useEffect(() => {
     const un = listen<{ done: number; total: number }>("gcsim-progress", (e) => setProgress(e.payload));
@@ -66,13 +69,15 @@ export function Gcsim({ t, lang, view, withCharacter = null }: Props) {
   const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
     setBusy(what);
+    // A new analysis replaces the precise runs of the old one.
+    if (what === "analyze") setPrecise({});
     setError(null);
     setProgress(null);
-    f().then(refresh).catch((e) => setError(String(e))).finally(() => { setBusy(null); setProgress(null); });
+    f().then(refresh).catch((e) => setError(errorText(t, e, name))).finally(() => { setBusy(null); setProgress(null); });
   };
   const runPrecise = (id: string) => {
     setRunning(id);
-    api.gcsimSimulate(id).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setError(String(e))).finally(() => setRunning(null));
+    api.gcsimSimulate(id).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setError(errorText(t, e, name))).finally(() => setRunning(null));
   };
 
   const ranked = saved?.analysis.ranked ?? [];
