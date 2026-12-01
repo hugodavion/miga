@@ -124,6 +124,10 @@ pub struct Measured {
     /// gcsim did not finish this configuration in time: kept so it is not retried.
     #[serde(default)]
     pub timed_out: bool,
+    /// gcsim key → final stats (see [`crate::SimResult::final_stats`]); empty in
+    /// measurements kept by older versions.
+    #[serde(default)]
+    pub final_stats: BTreeMap<String, BTreeMap<String, f64>>,
 }
 
 impl Measured {
@@ -136,6 +140,7 @@ impl Measured {
             iterations: 0,
             profile: Default::default(),
             timed_out: true,
+            final_stats: BTreeMap::new(),
         }
     }
 }
@@ -153,6 +158,7 @@ impl From<SimResult> for Measured {
             iterations: r.iterations,
             profile: r.profile,
             timed_out: false,
+            final_stats: r.final_stats,
         }
     }
 }

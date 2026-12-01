@@ -22,6 +22,8 @@ struct AppState {
     rotations: Mutex<Option<std::sync::Arc<gcsim_cmd::Cache>>>,
     /// Set to stop the running analysis.
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// gcsim serving a result to its viewer, if one is running.
+    viewer: Mutex<Option<gcsim_cmd::simulate::ViewerRun>>,
 }
 use tauri::Manager;
 
@@ -265,6 +267,8 @@ pub fn run() {
             gcsim_cmd::analysis::gcsim_analyze,
             gcsim_cmd::analysis::gcsim_cancel,
             gcsim_cmd::simulate::gcsim_config,
+            gcsim_cmd::simulate::gcsim_view,
+            gcsim_cmd::simulate::kqm_open,
             gcsim_cmd::advice::gcsim_weapons,
             gcsim_cmd::advice::gcsim_artifacts,
             gcsim_cmd::advice::gcsim_sets,

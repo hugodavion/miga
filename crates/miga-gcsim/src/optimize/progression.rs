@@ -40,6 +40,11 @@ pub struct StepGain {
     pub base_dps: f64,
     pub base_sd: f64,
     pub iterations: u64,
+    /// What gcsim measured before and after this step.
+    #[serde(default)]
+    pub before: Option<super::Why>,
+    #[serde(default)]
+    pub after: Option<super::Why>,
 }
 
 /// The account with `step` applied to `character`, or `None` when it is already at
@@ -153,6 +158,8 @@ pub fn progression(
                             base_dps: base.dps.mean,
                             base_sd: base.dps.sd,
                             iterations: m.iterations,
+                            before: Some(super::Why::of(base, acc, c)),
+                            after: Some(super::Why::of(&m, a, c)),
                         });
                     }
                     tick();

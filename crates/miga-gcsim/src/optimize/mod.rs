@@ -12,6 +12,7 @@ use crate::kqm::Entry;
 use crate::{Problem, char_key, with_account_builds, with_duration, with_iterations};
 use miga_account::Account;
 use miga_gamedata::GameData;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
@@ -90,6 +91,40 @@ fn measure(
     };
     new.lock().ok()?.insert(key, m.clone());
     Some(m)
+}
+
+/// What gcsim measured on one side of a comparison, to show why a change gains or
+/// loses: DPS of each member, seconds each one waited and why, and the final stats
+/// of the member changed. GOOD keys.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Why {
+    pub character_dps: BTreeMap<String, f64>,
+    pub waits: BTreeMap<String, BTreeMap<String, f64>>,
+    /// Final stats of the member changed; empty when the measurement was kept by an
+    /// older version.
+    pub stats: BTreeMap<String, f64>,
+}
+
+impl Why {
+    /// `member`: GOOD key of the member changed; `acc`: the account (for keys).
+    pub fn of(m: &Measured, acc: &Account, member: &str) -> Why {
+        let good: BTreeMap<String, String> = acc
+            .characters
+            .iter()
+            .map(|c| (char_key(&c.key), c.key.clone()))
+            .collect();
+        let key = |k: &String| good.get(k).cloned().unwrap_or_else(|| k.clone());
+        Why {
+            character_dps: m.character_dps.iter().map(|(k, v)| (key(k), *v)).collect(),
+            waits: m.waits.iter().map(|(k, v)| (key(k), v.clone())).collect(),
+            stats: m
+                .final_stats
+                .get(&char_key(member))
+                .cloned()
+                .unwrap_or_default(),
+        }
+    }
 }
 
 /// 95 % interval of the difference of two means measured over fights.

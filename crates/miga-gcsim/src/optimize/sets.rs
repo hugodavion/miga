@@ -79,6 +79,11 @@ pub struct SetTrial {
     pub base_dps: f64,
     pub base_sd: f64,
     pub iterations: u64,
+    /// What gcsim measured with the build as exported and with this one.
+    #[serde(default)]
+    pub before: Option<super::Why>,
+    #[serde(default)]
+    pub after: Option<super::Why>,
 }
 
 /// The sets one member can wear, best measured first.
@@ -504,6 +509,8 @@ pub fn sets(
                     base_dps: b.dps.mean,
                     base_sd: b.dps.sd,
                     iterations: m.iterations,
+                    before: Some(super::Why::of(b, acc, c)),
+                    after: Some(super::Why::of(&m, acc, c)),
                 });
             }
         }

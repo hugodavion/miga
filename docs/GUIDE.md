@@ -43,9 +43,16 @@ Entrée pour ouvrir, Échap pour fermer une fiche.
 - Le détail d'une équipe : qui fait les dégâts, réactions, auras, ce qui freine l'équipe
   (énergie, temps de recharge…), comparaison avec les builds de l'auteur de la rotation ou
   avec une autre de tes équipes, et la configuration gcsim exacte, à copier.
+- En tête du détail, la **source** : version de gcsim, nombre de combats, lien vers la rotation
+  sur la base KQM, et « Voir dans le visualiseur gcsim » : gcsim rejoue l'équipe avec tes
+  builds et ouvre sa page gcsim.app/local, qui lit le résultat sur ton PC (chronologie, chaque
+  coup d'un combat).
 - Des **tests mesurés** sur cette équipe : meilleure arme possédée, artefacts pièce par
   pièce, sets complets (4 pièces, 2 + 2), et ce qu'apporte chaque amélioration (une aptitude
-  +1, le niveau 90).
+  +1, le niveau 90). Sous chaque conseil, « Pourquoi ? » montre ce que gcsim mesure avant et
+  après : DPS de chacun, attentes (énergie, temps de recharge), stats finales.
+- Une arme sous le niveau 90 est testée telle que dans ton inventaire ; sa mesure montée au
+  niveau 90 est affichée à part.
 
 **Mes personnages**
 - Chaque personnage tel qu'exporté, ses stats finales calculées par gcsim et le test de ses
@@ -59,7 +66,7 @@ l'appli (le journal d'erreurs `miga.log` s'y trouve).
 |---|---|
 | Niveaux, constellations, aptitudes, armes, artefacts, compteurs du compte | Ton export, tel quel |
 | Noms officiels, éléments, raretés, stats principales d'artefact | Données du jeu (Genshin Optimizer, version indiquée dans « À propos ») |
-| Rotations, auteur, DPS publié | KQM Sim Database |
+| Rotations, DPS publié | KQM Sim Database (bouton « Rotation sur la base KQM ») |
 | DPS, dégâts par personnage, réactions, auras, attentes, stats finales | gcsim, avec tes builds |
 | Gains d'une arme, d'un artefact, d'un set, d'une amélioration | Différence entre deux mesures gcsim |
 

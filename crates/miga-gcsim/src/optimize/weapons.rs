@@ -35,6 +35,27 @@ pub struct WeaponTrial {
     /// Why it was not simulated, when it was not.
     #[serde(default)]
     pub problems: Vec<Problem>,
+    /// The same copy raised to level 90 (ascension 6), measured apart, when it is
+    /// below 90 in the export. Never used to rank or to choose.
+    #[serde(default)]
+    pub at90: Option<Level90>,
+}
+
+/// Team DPS with a weapon copy raised to level 90.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Level90 {
+    pub dps: f64,
+    pub sd: f64,
+    pub iterations: u64,
+}
+
+/// The account with weapon copy `weapon` raised to level 90 (ascension 6).
+pub fn at_level_90(acc: &Account, weapon: usize) -> Account {
+    let mut a = acc.clone();
+    a.weapons[weapon].level = 90;
+    a.weapons[weapon].ascension = 6;
+    a
 }
 
 /// Every weapon tried on one member, best first.
@@ -47,6 +68,11 @@ pub struct MemberWeapons {
     /// Confirmed gain of the best other weapon over the current one (team DPS, at
     /// the confirmation fights); `None` when no other weapon measured higher.
     pub gain: Option<f64>,
+    /// What gcsim measured with the current weapon and with the best other one.
+    #[serde(default)]
+    pub before: Option<super::Why>,
+    #[serde(default)]
+    pub after: Option<super::Why>,
 }
 
 /// The owned copies worth trying on `character`: one per weapon key (highest
@@ -102,8 +128,9 @@ pub fn with_weapon(acc: &Account, character: &str, weapon: usize) -> Account {
     a
 }
 
-/// One weapon tried: member, weapon copy, measurement or why it could not be simulated.
-type Trial = (String, usize, Result<Measured, Vec<Problem>>);
+/// One weapon tried: member, weapon copy, raised to 90 or as exported, measurement
+/// or why it could not be simulated.
+type Trial = (String, usize, bool, Result<Measured, Vec<Problem>>);
 
 /// Tries every candidate weapon on every owned member of `entry`'s team. `None`
 /// when cancelled; otherwise one result per member, and the new measurements.
@@ -126,13 +153,17 @@ pub fn weapons(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
-    // Every (member, weapon copy) to try.
-    let jobs: Vec<(String, usize)> = team
+    // Every (member, weapon copy) to try, as exported and, below level 90, raised to 90.
+    let jobs: Vec<(String, usize, bool)> = team
         .iter()
         .flat_map(|c| {
             candidates(gd, acc, c, &team)
                 .into_iter()
-                .map(move |w| (c.clone(), w))
+                .flat_map(move |w| {
+                    let raise = acc.weapons[w].level < 90;
+                    std::iter::once((c.clone(), w, false))
+                        .chain(raise.then(|| (c.clone(), w, true)))
+                })
         })
         .collect();
     let total = jobs.len() + 2 * team.len();
@@ -148,14 +179,20 @@ pub fn weapons(
             s.spawn(move || {
                 while !stopped() {
                     let i = next.fetch_add(1, Ordering::SeqCst);
-                    let Some((c, wi)) = jobs.get(i) else { break };
+                    let Some((c, wi, raised)) = jobs.get(i) else {
+                        break;
+                    };
                     let a = with_weapon(acc, c, *wi);
+                    let a = if *raised { at_level_90(&a, *wi) } else { a };
                     let r = match fight_config(gd, &a, entry, opts.iterations) {
                         Err(p) => Err(p),
                         Ok(cfg) => measure(gcsim, &cfg, &workdir.join(format!("w{w}")), opts, new)
                             .ok_or_else(Vec::new),
                     };
-                    trials.lock().expect("trials").push((c.clone(), *wi, r));
+                    trials
+                        .lock()
+                        .expect("trials")
+                        .push((c.clone(), *wi, *raised, r));
                     progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
                 }
             });
@@ -170,8 +207,8 @@ pub fn weapons(
     for c in &team {
         let mut list: Vec<WeaponTrial> = trials
             .iter()
-            .filter(|(m, _, _)| m == c)
-            .map(|(_, wi, r)| {
+            .filter(|(m, _, raised, _)| m == c && !raised)
+            .map(|(_, wi, _, r)| {
                 let w = &acc.weapons[*wi];
                 let (dps, sd, iterations, problems) = match r {
                     Ok(m) => (Some(m.dps.mean), Some(m.dps.sd), m.iterations, Vec::new()),
@@ -187,6 +224,15 @@ pub fn weapons(
                     sd,
                     iterations,
                     problems,
+                    at90: trials
+                        .iter()
+                        .find(|(m, j, raised, _)| m == c && j == wi && *raised)
+                        .and_then(|(_, _, _, r)| r.as_ref().ok())
+                        .map(|m| Level90 {
+                            dps: m.dps.mean,
+                            sd: m.dps.sd,
+                            iterations: m.iterations,
+                        }),
                 }
             })
             .collect();
@@ -194,6 +240,7 @@ pub fn weapons(
         // Confirmation: the current weapon and the best other one, many fights.
         let best_other = list.iter().position(|t| !t.current && t.dps.is_some());
         let mut gain = None;
+        let (mut before, mut after) = (None, None);
         if let (Some(cur_i), Some(bi)) = (current(c), best_other) {
             let cur_dps = list.iter().find(|t| t.current).and_then(|t| t.dps);
             if cur_dps.is_some_and(|d| list[bi].dps.unwrap_or(0.0) > d) {
@@ -220,6 +267,8 @@ pub fn weapons(
                 }
                 if let [Some(cur), Some(alt)] = &confirmed[..] {
                     gain = Some(alt.dps.mean - cur.dps.mean);
+                    before = Some(super::Why::of(cur, acc, c));
+                    after = Some(super::Why::of(alt, &with_weapon(acc, c, other), c));
                     if let Some(t) = list.iter_mut().find(|t| t.current) {
                         t.dps = Some(cur.dps.mean);
                         t.sd = Some(cur.dps.sd);
@@ -237,6 +286,8 @@ pub fn weapons(
             character: c.clone(),
             trials: list,
             gain,
+            before,
+            after,
         });
     }
     if stopped() {

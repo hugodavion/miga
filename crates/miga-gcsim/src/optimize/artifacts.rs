@@ -36,6 +36,11 @@ pub struct ArtifactSwap {
     pub base_dps: f64,
     pub base_sd: f64,
     pub iterations: u64,
+    /// What gcsim measured before and after this change.
+    #[serde(default)]
+    pub before: Option<super::Why>,
+    #[serde(default)]
+    pub after: Option<super::Why>,
 }
 
 /// All kept swaps measured together, at the confirmation fights.
@@ -241,6 +246,8 @@ pub fn artifacts(
                 base_dps: now_m.dps.mean,
                 base_sd: now_m.dps.sd,
                 iterations: m.iterations,
+                before: Some(super::Why::of(&now_m, acc, &c)),
+                after: Some(super::Why::of(&m, acc, &c)),
             });
             used.insert(ai);
             now = trial;

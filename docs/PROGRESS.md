@@ -42,9 +42,11 @@ combats et sa version ; règle « certain ou rien » (`PLAN.md`).
 - Artefacts pièce par pièce : +6 124 DPS avec 4 pièces.
 - Sets : Skirk en Ancien rituel royal (2) + Preuve écarlate (2), +9 716 ± 187 DPS ;
   2 211 builds en 124 s.
+- Pourquoi ? (Skirk / Furina / Xingqiu / Escoffier) : Lance de Favonius sur Escoffier,
+  +29 869 DPS ; attente d'énergie 25,8 s → 1 s par combat, Recharge 131 % → 162 %.
 
 ## Vérifications
-- Tests : `cargo test --workspace` (Rust) et `cd app && npm test` (18 tests d'interface) ;
+- Tests : `cargo test --workspace` (Rust) et `cd app && npm test` (19 tests d'interface) ;
   clippy sans avertissement.
 - Interface vérifiée dans l'aperçu local (`app/preview.html`, données du compte de test hors
   dépôt) et à la taille minimale 1000 × 640, en français et en anglais.

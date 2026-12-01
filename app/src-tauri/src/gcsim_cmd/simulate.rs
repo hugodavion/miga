@@ -2,6 +2,7 @@
 //! run of one rotation with the player's builds.
 
 use super::*;
+use std::sync::Mutex;
 
 /// Final stats of one owned character as gcsim computes them: a one-character
 /// fight with the account's build (level, talents, weapon, artifacts and their set),
@@ -126,4 +127,74 @@ pub async fn gcsim_simulate(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Opens one rotation's page on the KQM Sim Database (https://db.kqm.gg/db/<id>) in
+/// the default browser. Nothing from the account is sent: only the public id.
+#[tauri::command]
+pub fn kqm_open(entry_id: String) -> CmdResult<()> {
+    if entry_id.is_empty()
+        || !entry_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        return Err("bad rotation id".into());
+    }
+    std::process::Command::new("explorer")
+        .arg(format!("{}/db/{entry_id}", miga_gcsim::kqm::DB_URL))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string().into())
+}
+
+/// Longest gcsim waits for its viewer to read a result before it is stopped.
+const VIEWER_WAIT: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Shows a rotation played with the player's builds in gcsim's own viewer
+/// (`gcsim -s`, see [`miga_gcsim::run::serve`]): gcsim runs the fights, opens
+/// https://gcsim.app/local and serves the result from this PC. Returns once gcsim
+/// is started; a previous viewer run is stopped first (same port).
+#[tauri::command]
+pub fn gcsim_view(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+    entry_id: String,
+) -> CmdResult<()> {
+    let gcsim = gcsim(&app, &state)?;
+    let (cfg, _) = entry_config(&app, &state, &entry_id, PRECISE_ITERATIONS)?;
+    let work = data_dir(&app)?.join("gcsim").join("runs").join("view");
+    let mut slot = state.viewer.lock().map_err(|e| e.to_string())?;
+    if let Some(mut old) = slot.take() {
+        let _ = old.kill();
+        let _ = old.wait();
+    }
+    let child = std::sync::Arc::new(Mutex::new(miga_gcsim::run::serve(&gcsim, &cfg, &work)?));
+    *slot = Some(ViewerRun(child.clone()));
+    // Never left running: stopped if the viewer has not read the result in time.
+    std::thread::spawn(move || {
+        std::thread::sleep(VIEWER_WAIT);
+        if let Ok(mut c) = child.lock() {
+            let _ = c.kill();
+            let _ = c.wait();
+        }
+    });
+    Ok(())
+}
+
+/// The gcsim process serving the viewer, shared with its stop timer.
+pub struct ViewerRun(std::sync::Arc<Mutex<std::process::Child>>);
+
+impl ViewerRun {
+    fn kill(&mut self) -> std::io::Result<()> {
+        self.0
+            .lock()
+            .map_err(|e| std::io::Error::other(e.to_string()))?
+            .kill()
+    }
+    fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+        self.0
+            .lock()
+            .map_err(|e| std::io::Error::other(e.to_string()))?
+            .wait()
+    }
 }

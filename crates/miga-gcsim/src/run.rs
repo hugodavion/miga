@@ -127,3 +127,33 @@ pub fn run_cancellable(
     let json = std::fs::read_to_string(&out).map_err(|e| RunError::Io(e.to_string()))?;
     read_result(&json).map_err(RunError::Result)
 }
+
+/// Port on which gcsim serves a result to its viewer (`-s`).
+pub const VIEWER_PORT: u16 = 8381;
+
+/// Runs gcsim on `config` in `workdir` with `-s`, gcsim's own way of showing a
+/// result in its viewer: once the fights are done, gcsim opens
+/// <https://gcsim.app/local> in the default browser and serves the result and one
+/// sample fight from this PC on [`VIEWER_PORT`], then exits once they have been read.
+/// Returns the running process (the caller stops it if it is never read).
+pub fn serve(gcsim: &Path, config: &str, workdir: &Path) -> Result<std::process::Child, RunError> {
+    std::fs::create_dir_all(workdir).map_err(|e| RunError::Io(e.to_string()))?;
+    let cfg: PathBuf = workdir.join("config.txt");
+    std::fs::write(&cfg, config).map_err(|e| RunError::Io(e.to_string()))?;
+    let log = std::fs::File::create(workdir.join("gcsim.log"))
+        .map_err(|e| RunError::Io(e.to_string()))?;
+    let mut cmd = Command::new(gcsim);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    cmd.arg("-c")
+        .arg(&cfg)
+        .arg("-s")
+        .current_dir(workdir)
+        .stdout(log.try_clone().map_err(|e| RunError::Io(e.to_string()))?)
+        .stderr(log)
+        .spawn()
+        .map_err(|e| RunError::Io(e.to_string()))
+}

@@ -99,13 +99,17 @@ export interface SavedAnalysis { fingerprint: string; created: number; iteration
 export interface WeaponTrial {
   weapon: string; refinement: number; level: number; current: boolean; heldBy: string | null;
   dps: number | null; sd: number | null; iterations: number; problems: Problem[];
+  /** The same copy raised to level 90, measured apart (below 90 only). */
+  at90?: { dps: number; sd: number; iterations: number } | null;
 }
-export interface MemberWeapons { character: string; trials: WeaponTrial[]; gain: number | null }
+/** What gcsim measured on one side of a comparison (crates/miga-gcsim, `optimize::Why`). */
+export interface Why { characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; stats: Record<string, number> }
+export interface MemberWeapons { character: string; trials: WeaponTrial[]; gain: number | null; before?: Why | null; after?: Why | null; }
 /** One artifact change kept, measured on top of the ones before it. */
 export interface ArtifactSwap {
   character: string; slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number;
   set: string; mainStat: string; level: number; rarity: number; substats: [string, number][]; heldBy: string | null;
-  dps: number; sd: number; baseDps: number; baseSd: number; iterations: number;
+  dps: number; sd: number; baseDps: number; baseSd: number; iterations: number; before?: Why | null; after?: Why | null;
 }
 export interface ArtifactAdvice {
   tried: number; swaps: ArtifactSwap[];
@@ -113,12 +117,13 @@ export interface ArtifactAdvice {
 }
 /** One member wearing four pieces of one set, or 2 + 2 of two sets (crates/miga-gcsim, `optimize::sets`). */
 export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; set?: string; mainStat: string; level: number; current: boolean; heldBy: string | null }
-export interface SetTrial { set: string; second?: string | null; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number }
+export interface SetTrial { set: string; second?: string | null; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number; before?: Why | null; after?: Why | null; }
 export interface SetAdvice { measured: number; members: { character: string; sets: SetTrial[] }[] }
 /** One step of a member measured alone (talent, level, weapon level). */
 export interface StepGain {
   character: string; step: "attack" | "skill" | "burst" | "level90" | "weaponLevel90"; from: number; to: number;
   dps: number; sd: number; baseDps: number; baseSd: number; iterations: number;
+  before?: Why | null; after?: Why | null;
 }
 /** Final stats gcsim computed for one character (GOOD-style keys, % in percent points). */
 export interface CharacterStats { stats: Record<string, number>; simVersion: string }
@@ -148,6 +153,8 @@ export const api = {
   gcsimAnalyze: () => invoke<SavedAnalysis>("gcsim_analyze"),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
+  gcsimView: (entryId: string) => invoke<void>("gcsim_view", { entryId }),
+  kqmOpen: (entryId: string) => invoke<void>("kqm_open", { entryId }),
   gcsimWeapons: (entryId: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId }),
   gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
   gcsimSets: (entryId: string) => invoke<SetAdvice>("gcsim_sets", { entryId }),

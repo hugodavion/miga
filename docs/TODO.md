@@ -139,8 +139,9 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
 - [ ] **4.2 Vœux** (étude S)
   Pas de source certaine pour l'instant. Seule piste admise : la valeur d'un personnage ou d'une constellation pour ton compte, mesurée par gcsim, et les probabilités officielles publiées par HoYoverse.
 
-- [ ] **4.3 Ouvrir une simulation dans le visualiseur gcsim.app** (étude S)
+- [x] **4.3 Ouvrir une simulation dans le visualiseur gcsim.app** (étude S)
   Attention : envoie la configuration (tes builds) à un service externe. À ne proposer qu'avec ton accord explicite à chaque envoi.
+  Fait (voir 8.13) : par le mode local officiel de gcsim (`-s`), rien n'est envoyé par M.I.G.A. ; confirmation à chaque lancement.
 
 ## 5. Qualité du code
 
@@ -255,20 +256,34 @@ pour de l'intox faute de source ou d'explication visibles.
   quelle licence). Sans source sûre, on n'en met pas.
 
 ### D. Confiance : montrer d'où vient chaque chiffre et pourquoi
-- [ ] **8.11 « Pourquoi ce gain ? »** (M)
+- [x] **8.11 « Pourquoi ce gain ? »** (M)
   Pour chaque conseil, montrer ce que gcsim mesure de différent avant / après : DPS par
   personnage, attentes (énergie, temps de recharge), stats finales du membre (ex. Recharge
   d'énergie). Cas à vérifier en premier : Escoffier, Lance de Favonius R5 au lieu de
   Symphoniste des senteurs R1, +29 871 ± 178 DPS (capture du 2026-12-01). Probablement le
   déchaînement qui ne se lance plus faute d'énergie : à confirmer par les attentes mesurées,
   puis l'afficher.
-- [ ] **8.12 Source sur chaque chiffre** (S)
+  Fait : volet « Pourquoi ? » sous chaque conseil (armes, artefacts, sets, progression) :
+  DPS par personnage, attentes et stats finales du membre, avant / après, des mêmes combats.
+  Escoffier confirmé : 25,8 s d'attente d'énergie par combat → 1 s, Recharge 131 % → 162 %,
+  Skirk 56 496 → 79 334 DPS.
+- [x] **8.12 Source sur chaque chiffre** (S)
   Petite étiquette cliquable : « gcsim v2.50.0 · 1 000 combats · rotation de <auteur> ».
   Lien vers la rotation sur la base KQM.
-- [ ] **8.13 Ouvrir dans le visualiseur gcsim** (M, voir 4.3)
+  Fait : étiquette « Source : gcsim v… · N combats · rotation publiée sur la KQM Sim Database »
+  en tête du détail d'équipe (valable pour tous les onglets) et bouton vers
+  `db.kqm.gg/db/<id>`. Pas d'auteur : le champ `submitter` de la base est un identifiant
+  Discord (ou « migrated »), et la page KQM n'affiche aucun nom.
+- [x] **8.13 Ouvrir dans le visualiseur gcsim** (M, voir 4.3)
   Voir la simulation complète (chronologie, chaque coup) dans l'outil officiel de gcsim,
   pour vérifier soi-même.
-- [ ] **8.14 Armes non montées dites clairement** (S)
+  Fait : gcsim lancé avec `-s` (1 000 combats, tes builds) ; il ouvre gcsim.app/local qui lit
+  le résultat sur le PC (port 8381), puis s'arrête (au plus tard après 10 min). Explication et
+  confirmation avant chaque lancement. Non vérifié dans l'appli installée.
+- [x] **8.14 Armes non montées dites clairement** (S)
   « Épée de Favonius R2 · niv. 1 » surprend : afficher « niv. 1, comme dans ton inventaire »
   et, à part et étiquetée comme telle, la mesure de la même arme montée niveau 90
   (simulation gcsim d'une montée, comme la progression).
+  Fait : « niv. 1, comme dans ton inventaire » ; chaque arme sous le niveau 90 est aussi
+  mesurée montée au 90 (ascension 6), affichée à part et jamais utilisée pour classer ou
+  conseiller. Xingqiu : Épée de Favonius niv. 1 93 447, montée au 90 97 180 DPS d'équipe.

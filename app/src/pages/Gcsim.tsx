@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { runAdvice, useAdvice, type AdviceKind, type AdviceState } from "../advice";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type SetAdvice, type SetTrial, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
+import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type SetAdvice, type Why, type SetTrial, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
 import { errorText, Loading, margin, Margin, num, onArrows, problemText, Step, Verdict } from "../ui";
 import { auraName, elementName, reactionName } from "../names";
@@ -209,7 +209,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
             {current && (
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
-                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} />
+                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag} />
             )}
             </div>
           </div>
@@ -271,7 +271,11 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => { setOpen(null); }, [entryId]);
   const members = a.result?.filter((m) => !only || m.character === only);
-  const label = (w: WeaponTrial) => `${name(w.weapon)} R${w.refinement} · ${fill(t.ro_level, { n: w.level })}`;
+  const label = (w: WeaponTrial) => `${name(w.weapon)} R${w.refinement} · ${fill(w.level < 90 ? t.wp_levelOwned : t.ro_level, { n: w.level })}`;
+  // The same copy raised to level 90: a separate measurement, said as such.
+  const at90 = (w?: WeaponTrial) => w?.at90 && (
+    <p className="small wp-at90">{fill(t.wp_at90, { weapon: name(w.weapon), dps: num(w.at90.dps, lang), pm: num(1.96 * se(w.at90.sd, w.at90.iterations), lang), it: num(w.at90.iterations, lang) })}</p>
+  );
   return (
     <section className="tm-box">
       <h4>{t.wp_title}</h4>
@@ -298,6 +302,8 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
                 ) : (
                   <p className="small muted">{cur ? fill(t.wp_keep, { weapon: label(cur), n: tried }) : t.wp_noCurrent}</p>
                 )}
+                {m.gain !== null && best && cur ? at90(best) : at90(cur)}
+                <WhyView t={t} lang={lang} name={name} before={m.before} after={m.after} />
                 <button className="btn ghost small" onClick={() => setOpen(open === m.character ? null : m.character)} aria-expanded={open === m.character}>
                   {open === m.character ? t.wp_hideAll : fill(t.wp_showAll, { n: m.trials.length })}
                 </button>
@@ -309,6 +315,7 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
                         <span>{w.dps !== null
                           ? `${num(w.dps, lang)} · ${fill(t.margin, { pm: num(1.96 * se(w.sd, w.iterations), lang) })} · ${fill(t.wp_fights, { n: num(w.iterations, lang) })}`
                           : w.problems.length ? w.problems.map((p) => problemText(t, p, name)).join(" ; ") : t.wp_notSimulated}</span>
+                        {w.at90 && <span className="wp-at90-row muted">{fill(t.wp_at90Short, { dps: num(w.at90.dps, lang), pm: num(1.96 * se(w.at90.sd, w.at90.iterations), lang), it: num(w.at90.iterations, lang) })}</span>}
                       </li>
                     ))}
                   </ol>
@@ -346,6 +353,7 @@ function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; en
                 </div>
                 <div className="small muted">{s.substats.map(([k, v]) => `${stat(k)} ${value(k, v)}`).join(" · ")}</div>
                 <div className="small"><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> {fill(t.ar_step, { gain: num(s.dps - s.baseDps, lang), pm: num(1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)), lang) })}</div>
+                <WhyView t={t} lang={lang} name={name} before={s.before} after={s.after} />
               </li>
             ))}
           </ol>
@@ -378,6 +386,7 @@ function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId
     <li key={s.set + (s.second ?? "")}>
       <div><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> <strong>{s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
       <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${s.second && p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}</div>
+      <WhyView t={t} lang={lang} name={name} before={s.before} after={s.after} />
     </li>
   );
   return (
@@ -434,12 +443,73 @@ function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string;
                 <span className={Math.abs(gain) <= pm ? "muted" : gain > 0 ? "" : "warn"}>
                   <Verdict t={t} gain={gain} pm={pm} /> {fill(t.pg_tie, { gain: `${gain >= 0 ? "+" : "−"}${num(Math.abs(gain), lang)}`, pm: num(pm, lang) })}
                 </span>
+                <WhyView t={t} lang={lang} name={name} before={g.before} after={g.after} />
               </li>
             );
           })}
         </ol>
       ))}
     </section>
+  );
+}
+
+/** What gcsim measured before and after a change: DPS of each member, waits, and the
+ *  final stats of the member changed. Values only, as gcsim gives them. */
+function WhyView({ t, lang, name, before, after }: { t: Strings; lang: string; name: (k: string) => string; before?: Why | null; after?: Why | null }) {
+  if (!before || !after) return null;
+  const chars = [...new Set([...Object.keys(before.characterDps), ...Object.keys(after.characterDps)])]
+    .sort((a, b) => (after.characterDps[b] ?? 0) - (after.characterDps[a] ?? 0));
+  const waits: [string, string, number, number][] = [];
+  for (const c of new Set([...Object.keys(before.waits), ...Object.keys(after.waits)])) {
+    for (const r of new Set([...Object.keys(before.waits[c] ?? {}), ...Object.keys(after.waits[c] ?? {})])) {
+      const a = before.waits[c]?.[r] ?? 0, b = after.waits[c]?.[r] ?? 0;
+      if (Math.max(a, b) >= 0.1) waits.push([c, r, a, b]);
+    }
+  }
+  waits.sort((x, y) => Math.abs(y[3] - y[2]) - Math.abs(x[3] - x[2]));
+  const stats = Object.keys({ ...before.stats, ...after.stats })
+    .filter((k) => !k.startsWith("base_") && Math.abs((after.stats[k] ?? 0) - (before.stats[k] ?? 0)) >= 0.05);
+  const val = (k: string, v: number) => (k.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %` : num(v, lang));
+  const secs = (v: number) => `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} s`;
+  const diff = (a: number, b: number, f: (v: number) => string) => {
+    const d = b - a;
+    return <span className={d > 0 ? "up" : d < 0 ? "down" : "muted"}>{d >= 0 ? "+" : "−"}{f(Math.abs(d))}</span>;
+  };
+  return (
+    <details className="why">
+      <summary>{t.why_title}</summary>
+      <table className="why-table small">
+        <thead><tr><th>{t.why_dps}</th><th>{t.why_before}</th><th>{t.why_after}</th><th /></tr></thead>
+        <tbody>
+          {chars.map((c) => {
+            const a = before.characterDps[c] ?? 0, b = after.characterDps[c] ?? 0;
+            return <tr key={c}><td>{name(c)}</td><td>{num(a, lang)}</td><td>{num(b, lang)}</td><td>{diff(a, b, (v) => num(v, lang))}</td></tr>;
+          })}
+        </tbody>
+        {waits.length > 0 && (
+          <>
+            <thead><tr><th>{t.why_waits}</th><th /><th /><th /></tr></thead>
+            <tbody>
+              {waits.map(([c, r, a, b]) => (
+                <tr key={c + r}><td>{name(c)} · {tr(t, `why_wait_${r}`)}</td><td>{secs(a)}</td><td>{secs(b)}</td><td>{diff(a, b, secs)}</td></tr>
+              ))}
+            </tbody>
+          </>
+        )}
+        {stats.length > 0 && (
+          <>
+            <thead><tr><th>{t.why_stats}</th><th /><th /><th /></tr></thead>
+            <tbody>
+              {stats.map((k) => {
+                const a = before.stats[k] ?? 0, b = after.stats[k] ?? 0;
+                return <tr key={k}><td>{tr(t, `stat_${k}`)}</td><td>{val(k, a)}</td><td>{val(k, b)}</td><td>{diff(a, b, (v) => val(k, v))}</td></tr>;
+              })}
+            </tbody>
+          </>
+        )}
+      </table>
+      <p className="small muted">{t.why_note}</p>
+    </details>
   );
 }
 
@@ -545,6 +615,37 @@ function ConfigView({ t, entryId, name }: { t: Strings; entryId: string; name: (
   );
 }
 
+/** Where this team's figures come from: gcsim release, fights, the published rotation
+ *  (link to its page on the KQM Sim Database) and gcsim's own viewer. */
+function SourceBar({ t, lang, entryId, fights, tag }: { t: Strings; lang: string; entryId: string; fights: number; tag: string }) {
+  const [ask, setAsk] = useState(false);
+  const [view, setView] = useState<"idle" | "starting" | "started">("idle");
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { setAsk(false); setView("idle"); setError(null); }, [entryId]);
+  const start = () => {
+    setView("starting"); setError(null);
+    api.gcsimView(entryId).then(() => setView("started"), (e) => { setView("idle"); setError(errorText(t, e)); });
+  };
+  return (
+    <div className="tm-source">
+      <span className="tm-source-tag small" title={fill(t.src_help, { v: tag })}>
+        {fill(t.src_tag, { v: tag, it: fmt(fights, lang) })}
+      </span>
+      <button className="btn ghost small" onClick={() => api.kqmOpen(entryId).catch((e) => setError(errorText(t, e)))}>{t.src_kqm} ↗</button>
+      <button className="btn ghost small" onClick={() => setAsk(!ask)} aria-expanded={ask}>{t.src_view}</button>
+      {ask && (
+        <div className="tm-source-ask small">
+          <p>{t.src_viewAsk}</p>
+          {view === "started"
+            ? <p className="ok">{t.src_viewStarted}</p>
+            : <button className="btn small" disabled={view === "starting"} onClick={start}>{view === "starting" ? t.gc_running : t.src_viewGo}</button>}
+        </div>
+      )}
+      {error && <p className="small warn">{error}</p>}
+    </div>
+  );
+}
+
 interface DetailProps {
   r: Ranked; rank: number; t: Strings; lang: string; name: (k: string) => string; element: Record<string, string>;
   precise?: SimView; running: boolean; onPrecise: () => void;
@@ -552,9 +653,11 @@ interface DetailProps {
   others: Ranked[]; rankOf: Map<string, number>;
   tab: Tab;
   setTab: (t: Tab) => void;
+  /** gcsim release the ranking was measured with. */
+  simTag?: string;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise, others, rankOf, tab, setTab }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise, others, rankOf, tab, setTab, simTag }: DetailProps) {
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
   const profile = precise?.result.profile ?? r.profile;
@@ -584,6 +687,9 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
           <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(sd, fights) / tg, lang), total: fmt(dps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(sd, fights)} it={fights} /> · {fill(t.wp_fights, { n: fmt(fights, lang) })}</>}</div>
         </div>
       </div>
+
+      <SourceBar t={t} lang={lang} entryId={r.entryId} fights={fights}
+        tag={precise?.result.simVersion ?? simTag ?? ""} />
 
       <div className="tm-tabs" role="tablist" aria-label={t.tab_label} onKeyDown={(e) => onArrows(e, "[role=tab]")}>
         {TABS.map((k) => (
@@ -661,7 +767,7 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
           <span className="small">{fill(reach >= 1 ? t.gc_reachMore : t.gc_reach, { pct: pct(reach) })}</span>
         </div>
         <div className="tm-box">
-          <span className="small muted">{fill(t.gc_rotationBy, { who: r.submitter, n: r.variants })}</span>
+          <span className="small muted">{fill(t.gc_rotationBy, { n: r.variants })}</span>
           {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
         </div>
       </section>
