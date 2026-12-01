@@ -23,6 +23,7 @@ describe("errorText", () => {
     expect(errorText(en, { code: "cancelled" })).toBe(en.err_cancelled);
     expect(errorText(fr, { code: "timeout", seconds: 120 })).toContain("120");
     expect(errorText(fr, { code: "gcsim", message: "bad config" })).toContain("bad config");
+    expect(errorText(fr, { code: "incompatible", tag: "v9", mismatches: ["eleMas: None"] })).toContain("eleMas: None");
     expect(errorText(fr, { code: "notSimulable", problems: [{ kind: "characterUnknown", character: "Vesna" }] }, name))
       .toContain("Vesna");
   });

@@ -6,12 +6,14 @@
 //!
 //! - [`config`]: the player's real characters, weapons and artifacts → gcsim config.
 //! - [`result`]: the parts of gcsim's result M.I.G.A. shows.
-//! - [`run`], [`net`]: the pinned gcsim release, downloaded, checked and run.
+//! - [`run`], [`net`]: gcsim releases, downloaded, checked and run.
+//! - [`compat`]: whether a newer gcsim release still gives what M.I.G.A. reads.
 //! - [`kqm`]: published rotations (KQM Sim Database).
 //! - [`analysis`]: every rotation the player can field, ranked by the player's DPS.
 //! - [`optimize`]: advice measured by gcsim (weapons, artifacts, progression).
 
 pub mod analysis;
+pub mod compat;
 pub mod config;
 pub mod kqm;
 pub mod net;

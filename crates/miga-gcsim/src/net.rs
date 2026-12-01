@@ -1,8 +1,8 @@
-//! Network access of the gcsim bridge: the pinned gcsim release and the public KQM
-//! Sim Database. Nothing about the player is ever sent (no account data, no UID).
+//! Network access of the gcsim bridge: gcsim's official releases (GitHub) and the
+//! public KQM Sim Database. Nothing about the player is ever sent (no account data, no UID).
 
 use crate::kqm::{self, Entry};
-use crate::run::PINNED;
+use crate::run::Release;
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::Path;
@@ -15,36 +15,95 @@ pub fn sha256_file(path: &Path) -> Result<String, String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Whether `path` is the pinned gcsim release (size and SHA-256).
-pub fn verify(path: &Path) -> bool {
-    std::fs::metadata(path).is_ok_and(|m| m.len() == PINNED.size)
-        && sha256_file(path).is_ok_and(|h| h == PINNED.sha256)
+/// Whether `path` is `release` (size and SHA-256).
+pub fn verify(path: &Path, release: &Release) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| m.len() == release.size)
+        && sha256_file(path).is_ok_and(|h| h == release.sha256)
 }
 
-/// Downloads the pinned gcsim release to `dest`, checking size and SHA-256 before
-/// it is kept. A file that does not match is deleted and never run.
-pub fn install(dest: &Path) -> Result<(), String> {
+/// Downloads `release` to `dest`, checking size and SHA-256 before it is kept.
+/// A file that does not match is deleted and never run.
+pub fn install(dest: &Path, release: &Release) -> Result<(), String> {
+    if !release.url.starts_with(RELEASES) {
+        return Err(format!("not a gcsim release address: {}", release.url));
+    }
     if let Some(dir) = dest.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     let tmp = dest.with_extension("download");
-    let mut resp = ureq::get(PINNED.url).call().map_err(|e| e.to_string())?;
-    let mut bytes = Vec::with_capacity(PINNED.size as usize);
+    let mut resp = ureq::get(release.url.as_ref())
+        .call()
+        .map_err(|e| e.to_string())?;
+    let mut bytes = Vec::with_capacity(release.size.min(MAX_SIZE) as usize);
     resp.body_mut()
         .with_config()
-        .limit(PINNED.size + 1)
+        .limit(release.size + 1)
         .reader()
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
     std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
-    if !verify(&tmp) {
+    if !verify(&tmp, release) {
         let _ = std::fs::remove_file(&tmp);
         return Err(format!(
             "downloaded file does not match gcsim {} (size or SHA-256): removed",
-            PINNED.tag
+            release.tag
         ));
     }
     std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
+}
+
+/// Where gcsim's official releases are downloaded from.
+const RELEASES: &str = "https://github.com/genshinsim/gcsim/releases/download/";
+/// Largest program accepted (v2.50.0 is 36 MB).
+const MAX_SIZE: u64 = 200 * 1024 * 1024;
+const ASSET: &str = "gcsim_windows_amd64.exe";
+
+/// Reads GitHub's description of a gcsim release (`/repos/genshinsim/gcsim/releases/latest`):
+/// its tag and the Windows x64 program's address, size and SHA-256 as GitHub
+/// publishes them. A release without a published SHA-256 is refused.
+pub fn parse_release(json: &str) -> Result<Release, String> {
+    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    let tag = v["tag_name"].as_str().ok_or("no tag_name")?;
+    if v["draft"].as_bool() == Some(true) || v["prerelease"].as_bool() == Some(true) {
+        return Err(format!("{tag} is not a final release"));
+    }
+    let asset = v["assets"]
+        .as_array()
+        .and_then(|a| a.iter().find(|x| x["name"].as_str() == Some(ASSET)))
+        .ok_or_else(|| format!("{tag} has no {ASSET}"))?;
+    let url = asset["browser_download_url"].as_str().ok_or("no address")?;
+    if !url.starts_with(RELEASES) {
+        return Err(format!("not a gcsim release address: {url}"));
+    }
+    let size = asset["size"].as_u64().ok_or("no size")?;
+    if size == 0 || size > MAX_SIZE {
+        return Err(format!("unexpected size: {size}"));
+    }
+    let sha256 = asset["digest"]
+        .as_str()
+        .and_then(|d| d.strip_prefix("sha256:"))
+        .filter(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(|| format!("GitHub publishes no SHA-256 for {tag}"))?;
+    Ok(Release {
+        tag: tag.to_string().into(),
+        url: url.to_string().into(),
+        size,
+        sha256: sha256.to_ascii_lowercase().into(),
+    })
+}
+
+/// gcsim's latest final release, as GitHub describes it.
+pub fn latest_release() -> Result<Release, String> {
+    let body = ureq::get("https://api.github.com/repos/genshinsim/gcsim/releases/latest")
+        .header("Accept", "application/vnd.github+json")
+        .call()
+        .map_err(|e| e.to_string())?
+        .body_mut()
+        .with_config()
+        .limit(5 * 1024 * 1024)
+        .read_to_string()
+        .map_err(|e| e.to_string())?;
+    parse_release(&body)
 }
 
 /// All entries of the KQM Sim Database, page by page.

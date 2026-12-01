@@ -5,3 +5,6 @@
 .ab-list dt { color: var(--muted); }
 .ab-list dd { margin: 0; }
 .ab-licences { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.ab-updates { display: flex; flex-direction: column; gap: 10px; }
+.ab-update { display: flex; flex-direction: column; gap: 6px; padding: 10px 14px; border-radius: 14px; border: var(--outline); background: var(--panel); }
+.ab-update p { margin: 0; }

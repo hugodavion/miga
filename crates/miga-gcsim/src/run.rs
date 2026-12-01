@@ -1,28 +1,40 @@
 //! Running the official gcsim program as a separate process.
 //!
-//! The release is pinned: version, download address, size and SHA-256 are checked
-//! before the program is ever run (docs/PLAN.md, phase 1).
+//! Version, download address, size and SHA-256 of a release are checked before
+//! the program is ever run (docs/PLAN.md, phase 1).
 
 use crate::{SimResult, read_result};
+use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The gcsim release M.I.G.A. uses (Windows x64).
+/// A gcsim release for Windows x64: where it comes from and the size and SHA-256
+/// it must have before it is ever run.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Release {
-    pub tag: &'static str,
-    pub commit: &'static str,
-    pub url: &'static str,
+    pub tag: Cow<'static, str>,
+    pub url: Cow<'static, str>,
     pub size: u64,
-    pub sha256: &'static str,
+    pub sha256: Cow<'static, str>,
 }
 
+/// The release M.I.G.A. ships with: every table that reads gcsim's result was
+/// checked against it.
 pub const PINNED: Release = Release {
-    tag: "v2.50.0",
-    commit: "b107b5dc5cb88977bed5270e5d83e64934730d4d",
-    url: "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_windows_amd64.exe",
+    tag: Cow::Borrowed(PINNED_TAG),
+    url: Cow::Borrowed(
+        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_windows_amd64.exe",
+    ),
     size: 37_637_120,
-    sha256: "7e56578ab46799107563399f919dd9758f25f7fbb31b3de7fed758b5a81c203a",
+    sha256: Cow::Borrowed("7e56578ab46799107563399f919dd9758f25f7fbb31b3de7fed758b5a81c203a"),
 };
+
+/// Tag of [`PINNED`].
+pub const PINNED_TAG: &str = "v2.50.0";
+
+/// Commit of [`PINNED`] in gcsim's repository.
+pub const PINNED_COMMIT: &str = "b107b5dc5cb88977bed5270e5d83e64934730d4d";
 
 #[derive(Debug)]
 pub enum RunError {

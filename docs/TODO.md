@@ -120,10 +120,12 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
   Fini quand : deux équipes du classement s'affichent côte à côte (DPS, dégâts par personnage, mesures gcsim).
   _Fait (2026-12-01)_ : section « Comparer avec une autre équipe » du détail : deux équipes du même classement côte à côte (DPS, part de chaque personnage, réactions, éléments) et l'écart avec son intervalle à 95 %.
 
-- [ ] **3.7 Mises à jour en un clic** (L)
+- [x] **3.7 Mises à jour en un clic** (L)
   Pourquoi : chaque version du jeu change les données ; gcsim et la base KQM évoluent.
   Comment : rotations (base KQM) d'un bouton ; nouvelle version de gcsim proposée, avec sa taille et son empreinte affichées et vérifiées ; données du jeu par paquet signé.
   Fini quand : tout se met à jour sans réinstaller, avec les versions affichées.
+  Fait : « À propos » → Mises à jour. Rotations d'un bouton. gcsim : dernière version lue sur GitHub (taille et SHA-256 publiés), installée puis adoptée seulement si le combat de référence (`compat.rs`) redonne exactement ce que M.I.G.A. lit ; retour à v2.50.0 possible ; mesures rangées par version. Appli + données : updater Tauri signé, actif dès que la clé et l'adresse sont fournies à la construction (`docs/RELEASING.md`).
+  Reste (toi) : créer le dépôt GitHub et la clé de signature, puis publier une première version selon `docs/RELEASING.md`.
 
 ## 4. À étudier avant de coder (décision de ta part)
 

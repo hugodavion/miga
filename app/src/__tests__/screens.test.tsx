@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ImportView, Ranked, SavedAnalysis } from "../api";
 import { strings } from "../i18n";
@@ -52,7 +52,9 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}
 vi.mock("../api", () => ({
   api: {
     gcsimAnalysis: () => Promise.resolve(saved),
-    gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
+    gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
+    about: () => Promise.resolve({ app: "0.1.0", gcsimTag: "v2.50.0", gcsimCommit: "b107b5dc", data: view.data }),
+    gcsimLatest: () => Promise.resolve({ tag: "v2.51.0", url: "", size: 37748736, sha256: "ab".repeat(32) }),
     gcsimCharacterStats: () => Promise.resolve({ stats: { hp: 20000, atk: 1500, critRate_: 60 }, simVersion: "v2.50.0" }),
   },
 }));
@@ -60,6 +62,7 @@ vi.mock("../api", () => ({
 const { Home } = await import("../pages/Home");
 const { Gcsim } = await import("../pages/Gcsim");
 const { Roster } = await import("../pages/Roster");
+const { About } = await import("../About");
 const t = strings.fr;
 const nav = { go: () => {}, openCharacter: () => {}, openTeams: () => {} };
 
@@ -89,5 +92,13 @@ describe("screens", () => {
     expect(await screen.findByText("20 000")).toBeTruthy();
     expect(screen.getByText("1 / 8 / 9")).toBeTruthy();
     expect(screen.getAllByText(t.ro_gap).length).toBe(1);
+  });
+
+  it("about: a newer gcsim is shown with its size and published fingerprint before install", async () => {
+    render(<About t={t} lang="fr" onClose={() => {}} />);
+    fireEvent.click(await screen.findByText(t.up_check));
+    expect(await screen.findByText(/gcsim v2\.51\.0 est disponible \(36\.0 Mo\).*abababababababab/)).toBeTruthy();
+    expect(screen.getByText(t.up_install)).toBeTruthy();
+    expect(screen.queryByText(/Revenir à/)).toBeNull();
   });
 });

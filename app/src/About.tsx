@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
-import { api, type AboutInfo, type GcsimStatus } from "./api";
+import { api, type AboutInfo, type AppUpdate, type GcsimRelease, type GcsimStatus } from "./api";
+import { errorText } from "./ui";
 import { fill, type Lang, type Strings } from "./i18n";
 import { IconClose } from "./Icons";
 
 /** Versions of everything the app relies on, and the licences. */
-export function About({ t, lang, onClose }: { t: Strings; lang: Lang; onClose: () => void }) {
+export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang; onClose: () => void; onChanged?: () => void }) {
   const [info, setInfo] = useState<AboutInfo | null>(null);
   const [status, setStatus] = useState<GcsimStatus | null>(null);
+  const refresh = () => api.gcsimStatus().then(setStatus).catch(() => {});
   useEffect(() => {
     api.about().then(setInfo).catch(() => {});
-    api.gcsimStatus().then(setStatus).catch(() => {});
+    refresh();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -25,11 +27,12 @@ export function About({ t, lang, onClose }: { t: Strings; lang: Lang; onClose: (
         {info && (
           <dl className="ab-list">
             <dt>M.I.G.A.</dt><dd>{info.app}</dd>
-            <dt>gcsim</dt><dd>{info.gcsimTag} ({info.gcsimCommit.slice(0, 7)}) · {status?.installed ? t.ab_installed : t.ab_notInstalled}</dd>
+            <dt>gcsim</dt><dd>{status && status.tag !== info.gcsimTag ? status.tag : `${info.gcsimTag} (${info.gcsimCommit.slice(0, 7)})`} · {status?.installed ? t.ab_installed : t.ab_notInstalled}</dd>
             <dt>{t.ab_rotations}</dt><dd>{status?.cached ? fill(t.ab_rotationsValue, { n: status.cached.toLocaleString(lang), date: date(status.fetchedAt ?? 0) }) : t.ab_none}</dd>
             <dt>{t.ab_data}</dt><dd>{fill(t.ab_dataValue, { v: info.data.gameVersion, name: info.data.source.name, commit: info.data.source.commit.slice(0, 7) })}</dd>
           </dl>
         )}
+        {status && info && <Updates t={t} lang={lang} app={info.app} status={status} onChanged={() => { refresh(); onChanged?.(); }} />}
         <h3>{t.ab_licences}</h3>
         <ul className="small ab-licences">
           <li>{t.ab_licGo}</li>
@@ -44,5 +47,85 @@ export function About({ t, lang, onClose }: { t: Strings; lang: Lang; onClose: (
         <p className="small muted">{t.disclaimer}</p>
       </div>
     </div>
+  );
+}
+
+/** gcsim's newer releases (checked before use) and the published rotations. */
+function Updates({ t, lang, app, status, onChanged }: { t: Strings; lang: Lang; app: string; status: GcsimStatus; onChanged: () => void }) {
+  const [busy, setBusy] = useState<"check" | "install" | "back" | "sync" | "appCheck" | "appInstall" | null>(null);
+  const [appUpdate, setAppUpdate] = useState<AppUpdate | null | undefined>(undefined);
+  const [latest, setLatest] = useState<GcsimRelease | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const run = <T,>(what: NonNullable<typeof busy>, f: () => Promise<T>, then: (x: T) => void) => {
+    setBusy(what);
+    setError(null);
+    setNote(null);
+    f().then(then).then(() => { if (what !== "check" && what !== "appCheck") onChanged(); }).catch((e) => setError(errorText(t, e))).finally(() => setBusy(null));
+  };
+  const pinned = status.tag === status.pinnedTag;
+  const newer = latest && latest.tag !== status.tag ? latest : null;
+  return (
+    <section className="ab-updates">
+      <h3>{t.up_title}</h3>
+      <div className="ab-update">
+        <p>
+          <strong>{fill(t.up_app, { v: app })}</strong>
+          <span className="small muted"> · {t.up_appNote}</span>
+        </p>
+        {appUpdate === null && <p className="small muted">{t.up_appCurrent}</p>}
+        {appUpdate && <p className="small">{fill(t.up_appAvailable, { v: appUpdate.version, date: appUpdate.date ? ` (${appUpdate.date.slice(0, 10)})` : "" })}</p>}
+        {appUpdate && <p className="small muted">{t.up_appHow}</p>}
+        <div className="row">
+          {appUpdate ? (
+            <button className="btn small" disabled={!!busy} onClick={() => run("appInstall", api.appUpdateInstall, () => {})}>
+              {busy === "appInstall" ? t.up_appInstalling : t.up_appInstall}
+            </button>
+          ) : (
+            <button className="btn ghost small" disabled={!!busy} onClick={() => run("appCheck", api.appUpdateCheck, setAppUpdate)}>
+              {busy === "appCheck" ? t.up_checking : t.up_appCheck}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="ab-update">
+        <p>
+          <strong>{fill(t.up_gcsimInUse, { tag: status.tag })}</strong>
+          <span className="small muted"> · {pinned ? t.up_gcsimPinned : t.up_gcsimAdopted}</span>
+        </p>
+        {latest && !newer && <p className="small muted">{t.up_current}</p>}
+        {newer && <p className="small">{fill(t.up_available, { tag: newer.tag, mb: (newer.size / 1048576).toFixed(1), sha: newer.sha256.slice(0, 16) })}</p>}
+        {newer && <p className="small muted">{t.up_how}</p>}
+        <div className="row">
+          {newer ? (
+            <button className="btn small" disabled={!!busy} onClick={() => run("install", api.gcsimUpdate, (tag) => { setLatest(null); setNote(fill(t.up_done, { tag })); })}>
+              {busy === "install" ? t.up_installing : t.up_install}
+            </button>
+          ) : (
+            <button className="btn ghost small" disabled={!!busy} onClick={() => run("check", api.gcsimLatest, setLatest)}>
+              {busy === "check" ? t.up_checking : t.up_check}
+            </button>
+          )}
+          {!pinned && (
+            <button className="btn ghost small" disabled={!!busy} onClick={() => run("back", api.gcsimUsePinned, () => setNote(fill(t.up_done, { tag: status.pinnedTag })))}>
+              {fill(t.up_backTo, { tag: status.pinnedTag })}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="ab-update">
+        <p>
+          <strong>{t.ab_rotations}</strong>
+          <span className="small muted"> · {status.cached ? fill(t.ab_rotationsValue, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.ab_none}</span>
+        </p>
+        <div className="row">
+          <button className="btn ghost small" disabled={!!busy} onClick={() => run("sync", api.kqmSync, () => {})}>
+            {busy === "sync" ? t.gc_syncing : t.up_rotationsSync}
+          </button>
+        </div>
+      </div>
+      {note && <p className="small" role="status">{note}</p>}
+      {error && <p className="small error" role="alert">{error}</p>}
+    </section>
   );
 }

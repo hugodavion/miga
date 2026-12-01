@@ -67,7 +67,7 @@ export interface ImportView {
 }
 
 // gcsim (mirrors app/src-tauri/src/gcsim_cmd.rs and crates/miga-gcsim).
-export interface GcsimStatus { installed: boolean; tag: string; size: number; cached: number; fetchedAt: number | null; durationsKnown: boolean }
+export interface GcsimStatus { installed: boolean; tag: string; pinnedTag: string; size: number; cached: number; fetchedAt: number | null; durationsKnown: boolean }
 /** What blocks a build from being simulated exactly (crates/miga-gcsim, `Problem`). */
 export type Problem =
   | { kind: "notOwned" | "characterUnknown"; character: string }
@@ -78,10 +78,15 @@ export type Problem =
   | { kind: "statUnknown"; character: string; stat: string };
 /** Error of a gcsim command (app/src-tauri/src/gcsim_cmd.rs, `CmdError`). */
 export type CmdError =
-  | { code: "notInstalled" | "noRotations" | "noAccount" | "cancelled" }
+  | { code: "notInstalled" | "noRotations" | "noAccount" | "cancelled" | "updatesNotConfigured" }
   | { code: "notSimulable"; problems: Problem[] }
   | { code: "gcsim" | "other"; message: string }
-  | { code: "timeout"; seconds: number };
+  | { code: "timeout"; seconds: number }
+  | { code: "incompatible"; tag: string; mismatches: string[] };
+/** A gcsim release as GitHub publishes it (crates/miga-gcsim, `run::Release`). */
+/** A newer M.I.G.A. offered by the signed release feed. */
+export interface AppUpdate { version: string; current: string; date: string | null }
+export interface GcsimRelease { tag: string; url: string; size: number; sha256: string }
 export interface SimStat { mean: number; sd: number; min: number; max: number }
 /** What gcsim measured for a team: reactions per fight; share of damage amplified, by element; aura uptime (0–1). */
 export interface Profile { reactions: Record<string, number>; amplified: Record<string, number>; elements: Record<string, number>; auras: Record<string, number> }
@@ -129,6 +134,11 @@ export const api = {
   forgetAccount: () => invoke<void>("forget_account"),
   gcsimStatus: () => invoke<GcsimStatus>("gcsim_status"),
   gcsimInstall: () => invoke<void>("gcsim_install"),
+  gcsimLatest: () => invoke<GcsimRelease>("gcsim_latest"),
+  gcsimUpdate: () => invoke<string>("gcsim_update"),
+  gcsimUsePinned: () => invoke<void>("gcsim_use_pinned"),
+  appUpdateCheck: () => invoke<AppUpdate | null>("app_update_check"),
+  appUpdateInstall: () => invoke<void>("app_update_install"),
   kqmSync: () => invoke<number>("kqm_sync"),
   gcsimAnalysis: () => invoke<SavedAnalysis | null>("gcsim_analysis"),
   gcsimAnalyze: () => invoke<SavedAnalysis>("gcsim_analyze"),

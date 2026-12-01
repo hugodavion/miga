@@ -31,9 +31,11 @@ export function errorText(t: Strings, e: unknown, name: (k: string) => string = 
     case "noRotations": return t.err_noRotations;
     case "noAccount": return t.err_noAccount;
     case "cancelled": return t.err_cancelled;
+    case "updatesNotConfigured": return t.err_updatesNotConfigured;
     case "notSimulable": return fill(t.err_notSimulable, { list: x.problems.map((p) => problemText(t, p, name)).join(" ; ") });
     case "gcsim": return fill(t.err_gcsim, { message: x.message });
     case "timeout": return fill(t.err_timeout, { s: x.seconds });
+    case "incompatible": return fill(t.err_incompatible, { tag: x.tag, list: x.mismatches.join(" ; ") });
     case "other": return x.message;
     default: return String(e);
   }

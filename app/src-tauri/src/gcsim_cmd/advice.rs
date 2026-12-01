@@ -8,7 +8,7 @@ use super::*;
 fn advice_measured_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, String> {
     Ok(data_dir(app)?
         .join("gcsim")
-        .join(format!("measured-{kind}.json")))
+        .join(format!("measured-{kind}-{}.json", active_release(app)?.tag)))
 }
 
 #[derive(Serialize, Clone)]

@@ -157,10 +157,11 @@ impl From<SimResult> for Measured {
     }
 }
 
-/// Stable identity of an exact gcsim configuration (with the gcsim release).
+/// Stable identity of an exact gcsim configuration. Measurements are kept apart
+/// for each gcsim release (one file each), so the release is not part of it.
 pub fn config_key(config: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in crate::run::PINNED.tag.bytes().chain(config.bytes()) {
+    for b in config.bytes() {
         h ^= b as u64;
         h = h.wrapping_mul(0x0100_0000_01b3);
     }

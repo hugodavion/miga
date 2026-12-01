@@ -12,7 +12,7 @@ pub fn gcsim_cancel(state: tauri::State<AppState>) {
 
 /// A short fingerprint of what the analysis depends on: the builds, the
 /// configurations fetched, the gcsim release and what an analysis records.
-fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
+fn fingerprint(acc: &miga_account::Account, fetched_at: u64, tag: &str) -> String {
     // Only what gcsim uses: a new export of the same builds (new resin, new Abyss
     // period…) keeps the analysis current.
     let text =
@@ -22,7 +22,7 @@ fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
         h ^= b as u64;
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
-    format!("{h:016x}-{fetched_at}-{}-{ANALYSIS_FORMAT}", PINNED.tag)
+    format!("{h:016x}-{fetched_at}-{tag}-{ANALYSIS_FORMAT}")
 }
 
 /// Bumped when a saved analysis lacks something the page needs or was made under
@@ -61,10 +61,11 @@ pub fn gcsim_analysis(
     };
     let mut saved: SavedAnalysis = serde_json::from_str(&t).map_err(|e| e.to_string())?;
     let fetched = rotations(&app, &state)?.map(|c| c.fetched_at).unwrap_or(0);
+    let tag = active_release(&app)?.tag;
     let guard = state.account.lock().map_err(|e| e.to_string())?;
     saved.current = guard
         .as_ref()
-        .is_some_and(|a| fingerprint(a, fetched) == saved.fingerprint);
+        .is_some_and(|a| fingerprint(a, fetched, &tag) == saved.fingerprint);
     Ok(Some(saved))
 }
 
@@ -82,6 +83,7 @@ pub async fn gcsim_analyze(
     let work = data_dir(&app)?.join("gcsim").join("runs");
     let out = analysis_path(&app)?;
     let measured_out = measured_path(&app)?;
+    let tag = active_release(&app)?.tag;
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
@@ -114,7 +116,7 @@ pub async fn gcsim_analyze(
         )
         .map_err(|e| e.to_string())?;
         let saved = SavedAnalysis {
-            fingerprint: fingerprint(&acc, cache.fetched_at),
+            fingerprint: fingerprint(&acc, cache.fetched_at, &tag),
             created: now(),
             iterations: RANK_ITERATIONS,
             analysis,

@@ -1,5 +1,6 @@
-mod gcsim_cmd;
+pub(crate) mod gcsim_cmd;
 mod log;
+mod updates;
 
 use miga_account::extras::Extras;
 use miga_account::{ImportWarning, import::summary, import_good_str};
@@ -15,8 +16,8 @@ use std::sync::Mutex;
 #[derive(Default)]
 struct AppState {
     account: Mutex<Option<miga_account::Account>>,
-    /// Size and date of the gcsim file when it last passed the SHA-256 check.
-    gcsim_checked: Mutex<Option<(u64, std::time::SystemTime)>>,
+    /// Path, size and date of the gcsim file when it last passed the SHA-256 check.
+    gcsim_checked: Mutex<Option<(std::path::PathBuf, u64, std::time::SystemTime)>>,
     /// Community configurations, read once (33 MB) and replaced after a sync.
     rotations: Mutex<Option<std::sync::Arc<gcsim_cmd::Cache>>>,
     /// Set to stop the running analysis.
@@ -154,7 +155,7 @@ fn view_of(json: &str, lang: &str) -> Result<(ImportView, miga_account::Account)
         audit: miga_audit::audit(a, gd, lang),
         builds: known.map(|c| (c.key.clone(), build_view(a, c))).collect(),
         gcsim_gaps: miga_gcsim::account_gaps(gd, a),
-        gcsim_version: miga_gcsim::run::PINNED.tag,
+        gcsim_version: miga_gcsim::run::PINNED_TAG,
         actions: actions(a, gd),
         extras: a.extras.clone(),
         names,
@@ -226,15 +227,20 @@ struct About {
 fn about() -> About {
     About {
         app: env!("CARGO_PKG_VERSION"),
-        gcsim_tag: miga_gcsim::run::PINNED.tag,
-        gcsim_commit: miga_gcsim::run::PINNED.commit,
+        gcsim_tag: miga_gcsim::run::PINNED_TAG,
+        gcsim_commit: miga_gcsim::run::PINNED_COMMIT,
         data: &embedded().meta,
     }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let mut updater = tauri_plugin_updater::Builder::new();
+    if let Some(key) = updates::PUBKEY {
+        updater = updater.pubkey(key);
+    }
     tauri::Builder::default()
+        .plugin(updater.build())
         .manage(AppState::default())
         .setup(|app| {
             if let Ok(dir) = app.path().app_data_dir() {
@@ -248,6 +254,11 @@ pub fn run() {
             open_log_folder,
             gcsim_cmd::gcsim_status,
             gcsim_cmd::gcsim_install,
+            gcsim_cmd::gcsim_latest,
+            gcsim_cmd::gcsim_update,
+            gcsim_cmd::gcsim_use_pinned,
+            updates::app_update_check,
+            updates::app_update_install,
             gcsim_cmd::kqm_sync,
             gcsim_cmd::simulate::gcsim_simulate,
             gcsim_cmd::analysis::gcsim_analysis,

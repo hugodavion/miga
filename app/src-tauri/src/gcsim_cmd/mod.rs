@@ -10,7 +10,7 @@ use crate::{AppState, account_path};
 use miga_gamedata::embedded;
 use miga_gcsim::analysis::{Measured, Options};
 use miga_gcsim::kqm::Entry;
-use miga_gcsim::run::{PINNED, RunError};
+use miga_gcsim::run::{PINNED, Release, RunError};
 use miga_gcsim::{Problem, SimResult, char_key, net, with_account_builds};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -41,6 +41,13 @@ pub enum CmdError {
         seconds: u64,
     },
     Cancelled,
+    /// This build of M.I.G.A. was made without an update feed and key.
+    UpdatesNotConfigured,
+    /// A newer gcsim release does not give what M.I.G.A. reads: it was removed.
+    Incompatible {
+        tag: String,
+        mismatches: Vec<String>,
+    },
     Other {
         message: String,
     },
@@ -84,10 +91,25 @@ fn data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .to_path_buf())
 }
 
-fn gcsim_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(data_dir(app)?
-        .join("gcsim")
-        .join(format!("gcsim_{}.exe", PINNED.tag)))
+fn gcsim_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join("gcsim"))
+}
+
+fn gcsim_path(app: &tauri::AppHandle, release: &Release) -> Result<PathBuf, String> {
+    Ok(gcsim_dir(app)?.join(format!("gcsim_{}.exe", release.tag)))
+}
+
+/// The newer release the player adopted after it passed the compatibility check.
+fn adopted_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(gcsim_dir(app)?.join("release.json"))
+}
+
+/// The release in use: the one the player adopted, else the pinned one.
+fn active_release(app: &tauri::AppHandle) -> Result<Release, String> {
+    Ok(std::fs::read_to_string(adopted_path(app)?)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(PINNED))
 }
 
 fn cache_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -108,16 +130,18 @@ fn stamp(p: &std::path::Path) -> Option<(u64, std::time::SystemTime)> {
     Some((m.len(), m.modified().ok()?))
 }
 
-/// The pinned gcsim, checked (size and SHA-256) once and again whenever the file
+/// The gcsim in use, checked (size and SHA-256) once and again whenever the file
 /// changes; `None` when it is missing or does not match.
 fn checked_gcsim(app: &tauri::AppHandle, state: &AppState) -> Result<Option<PathBuf>, String> {
-    let p = gcsim_path(app)?;
-    let Some(now) = stamp(&p) else {
+    let release = active_release(app)?;
+    let p = gcsim_path(app, &release)?;
+    let Some((size, time)) = stamp(&p) else {
         return Ok(None);
     };
+    let now = (p.clone(), size, time);
     let mut ok = state.gcsim_checked.lock().map_err(|e| e.to_string())?;
-    if *ok != Some(now) {
-        *ok = net::verify(&p).then_some(now);
+    if ok.as_ref() != Some(&now) {
+        *ok = net::verify(&p, &release).then_some(now);
     }
     Ok(ok.is_some().then_some(p))
 }
@@ -154,7 +178,9 @@ fn now() -> u64 {
 #[serde(rename_all = "camelCase")]
 pub struct GcsimStatus {
     installed: bool,
-    tag: &'static str,
+    /// The release in use, and the one M.I.G.A. ships with.
+    tag: String,
+    pinned_tag: &'static str,
     size: u64,
     /// Configurations in the local cache, and when they were fetched.
     cached: usize,
@@ -170,10 +196,12 @@ pub fn gcsim_status(
     state: tauri::State<AppState>,
 ) -> CmdResult<GcsimStatus> {
     let cache = rotations(&app, &state)?;
+    let release = active_release(&app)?;
     Ok(GcsimStatus {
         installed: checked_gcsim(&app, &state)?.is_some(),
-        tag: PINNED.tag,
-        size: PINNED.size,
+        tag: release.tag.to_string(),
+        pinned_tag: miga_gcsim::run::PINNED_TAG,
+        size: release.size,
         cached: cache.as_ref().map(|c| c.entries.len()).unwrap_or(0),
         durations_known: cache
             .as_ref()
@@ -182,14 +210,80 @@ pub fn gcsim_status(
     })
 }
 
-/// Downloads the official gcsim release (called only after the player agreed).
+/// Downloads the gcsim release in use (called only after the player agreed).
 #[tauri::command]
 pub async fn gcsim_install(app: tauri::AppHandle) -> CmdResult<()> {
-    let p = gcsim_path(&app)?;
-    tauri::async_runtime::spawn_blocking(move || net::install(&p))
+    let release = active_release(&app)?;
+    let p = gcsim_path(&app, &release)?;
+    tauri::async_runtime::spawn_blocking(move || net::install(&p, &release))
         .await
         .map_err(|e| e.to_string())?
         .map_err(CmdError::from)
+}
+
+/// gcsim's latest final release as GitHub describes it (tag, size, SHA-256).
+#[tauri::command]
+pub async fn gcsim_latest() -> CmdResult<Release> {
+    tauri::async_runtime::spawn_blocking(net::latest_release)
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(CmdError::from)
+}
+
+/// Downloads gcsim's latest release, checks its size and SHA-256 against what
+/// GitHub publishes, then runs the compatibility check (`miga_gcsim::compat`).
+/// Only a release that passes both is used from then on; any other is removed.
+/// Returns the tag in use.
+#[tauri::command]
+pub async fn gcsim_update(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> CmdResult<String> {
+    let current = active_release(&app)?;
+    let dir = gcsim_dir(&app)?;
+    let adopted = adopted_path(&app)?;
+    let release = tauri::async_runtime::spawn_blocking(move || -> CmdResult<Release> {
+        let latest = net::latest_release()?;
+        if latest.tag == current.tag {
+            return Ok(latest);
+        }
+        let exe = dir.join(format!("gcsim_{}.exe", latest.tag));
+        net::install(&exe, &latest)?;
+        let found = match miga_gcsim::compat::check(&exe, &dir.join("work").join("compat")) {
+            Ok(found) => found,
+            Err(e) => vec![format!("{e:?}")],
+        };
+        if !found.is_empty() {
+            let _ = std::fs::remove_file(&exe);
+            crate::log::error("gcsim update", &format!("{}: {found:?}", latest.tag));
+            return Err(CmdError::Incompatible {
+                tag: latest.tag.to_string(),
+                mismatches: found,
+            });
+        }
+        if latest.tag == PINNED.tag {
+            let _ = std::fs::remove_file(&adopted);
+        } else {
+            let text = serde_json::to_string(&latest).map_err(|e| e.to_string())?;
+            std::fs::write(&adopted, text).map_err(|e| e.to_string())?;
+        }
+        Ok(latest)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    *state.gcsim_checked.lock().map_err(|e| e.to_string())? = None;
+    Ok(release.tag.to_string())
+}
+
+/// Goes back to the release M.I.G.A. ships with (installed again if missing).
+#[tauri::command]
+pub fn gcsim_use_pinned(app: tauri::AppHandle, state: tauri::State<AppState>) -> CmdResult<()> {
+    let p = adopted_path(&app)?;
+    if p.exists() {
+        std::fs::remove_file(p).map_err(|e| e.to_string())?;
+    }
+    *state.gcsim_checked.lock().map_err(|e| e.to_string())? = None;
+    Ok(())
 }
 
 /// Fetches the community configurations (called only after the player agreed).
@@ -245,13 +339,14 @@ const RANK_WORKERS: usize = 3;
 const PRECISE_ITERATIONS: u32 = 1000;
 
 fn analysis_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(data_dir(app)?.join("gcsim").join("analysis.json"))
+    Ok(gcsim_dir(app)?.join("analysis.json"))
 }
 
 /// Measurements of the last analysis by exact gcsim configuration: an unchanged
-/// configuration is reused instead of simulated again.
+/// configuration is reused instead of simulated again. One file per gcsim release.
 fn measured_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(data_dir(app)?.join("gcsim").join("measured.json"))
+    let tag = active_release(app)?.tag;
+    Ok(gcsim_dir(app)?.join(format!("measured-{tag}.json")))
 }
 
 /// Saved measurements by exact configuration (empty when missing or unreadable).

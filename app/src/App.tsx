@@ -38,6 +38,8 @@ export function App() {
   const [teamsEntry, setTeamsEntry] = useState<string | null>(null);
   const t = strings[lang];
   const [aboutOpen, setAboutOpen] = useState(false);
+  // Bumped when gcsim or the rotations change from the About box: the page reloads.
+  const [epoch, setEpoch] = useState(0);
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => { api.loadAccount().then((j) => j && setJson(j)).catch(() => {}); }, []);
@@ -89,7 +91,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="viewport" key={page}>
+      <main className="viewport" key={`${page}-${epoch}`}>
         <div className="page-enter" key={page}>
           {page === "home" && (
             <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} nav={nav}
@@ -101,7 +103,7 @@ export function App() {
         </div>
       </main>
 
-      {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} />}
+      {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} onChanged={() => setEpoch((e) => e + 1)} />}
 
       <nav className="dock" aria-label={t.navLabel}>
         <div className="dock-items">
