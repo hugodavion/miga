@@ -140,20 +140,25 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
 
 ## 5. Qualité du code
 
-- [ ] **5.1 Tests de l'interface** (M)
+- [x] **5.1 Tests de l'interface** (M)
   Aujourd'hui aucun test côté interface. Ajouter Vitest pour `errorText`, `num`, les correspondances de noms, et un test de rendu des 3 écrans avec un export synthétique.
+  Fait : Vitest + jsdom, 15 tests (aides, textes, rendu des 3 écrans avec un export synthétique).
 
-- [ ] **5.2 Découper le pont gcsim** (S)
+- [x] **5.2 Découper le pont gcsim** (S)
   `app/src-tauri/src/gcsim_cmd.rs` (430 lignes) et `crates/miga-gcsim/src/lib.rs` (550 lignes) : séparer configuration, résultats et commandes en modules plus petits.
+  Fait : `gcsim_cmd/` (mod, simulate, advice, analysis) et `miga-gcsim` (config, result, profile, analysis, run, optimize/).
 
-- [ ] **5.3 Organiser les styles** (S)
+- [x] **5.3 Organiser les styles** (S)
   `app/src/style.css` (400 lignes) : regrouper par écran, retirer les animations jamais utilisées, nommer les couleurs restantes en variables.
+  Fait : `app/src/styles/` (base, teams, home, roster, about), règles et animations inutilisées retirées.
 
-- [ ] **5.4 Typage des textes** (S)
+- [x] **5.4 Typage des textes** (S)
   Les clés dynamiques (`rx_`, `stat_`, `ele_`, `slot_`…) ne sont pas vérifiées à la compilation : les typer ou les tester, pour qu'aucune clé manquante n'affiche un identifiant brut.
+  Fait : `strings.test.ts` vérifie chaque clé construite à l'exécution dans les deux langues.
 
-- [ ] **5.5 Tests sur d'autres exports** (S)
+- [x] **5.5 Tests sur d'autres exports** (S)
   Exports synthétiques au format d'Inventory Kamera, d'Irminsul et de GOOD v1/v2, avec leurs particularités (Voyageur, personnages sans arme, artefacts non équipés).
+  Fait : `crates/miga-account/tests/exporters.rs` (GOOD v1, v3 avec champs en plus et sous-stats inactives, champs absents, en-tête seul).
 
 - [ ] **5.6 Données du jeu 7.3** (S, à la sortie)
   Suivre `docs/UPDATING.md` dès que Genshin Optimizer publie la 7.3 ; mettre à jour `released.json` avec ses preuves.
