@@ -418,3 +418,9 @@ th, td { text-align: left; padding: 7px 8px; border-bottom: 1.5px solid var(--li
 .ar-list { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
 .ar-list li { display: flex; flex-direction: column; gap: 2px; }
 .ar-total { margin: 4px 0 0; font-weight: 700; color: var(--gold); }
+.hm-pairs { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.hm-pair { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 16px; border: var(--outline); background: var(--panel); }
+.hm-pair .hm-top-row { grid-template-columns: minmax(0, 1fr) auto; background: var(--panel-2); }
+.cmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cmp-col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: var(--outline); background: var(--panel-2); }
+.cmp-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }

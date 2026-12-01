@@ -82,6 +82,9 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Fini quand : il affiche les versions de l'appli, de gcsim, des données du jeu (commit Genshin Optimizer) et la date des rotations, avec les licences.
   _Fait (2026-11-30)_ : boîte « À propos » (versions de l'appli, de gcsim, des données du jeu, date des rotations, licences).
 
+- [x] **2.9 Signaler les rotations sans durée publiée** (S)
+  _Fait (2026-12-01)_ : les rotations récupérées par une ancienne version n'ont pas la durée de combat publiée (combats de 90 s partout) ; « Mes équipes » le signale avec un bouton de mise à jour.
+
 ## 3. Nouvelles fonctions (chaque conseil est un écart mesuré par gcsim)
 
 Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chose changée (arme, artefacts, set, niveau), tri à 30 combats, confirmation à 1 000. Le gain affiché est la différence mesurée, avec sa dispersion. Aucun poids ni score maison.
@@ -103,16 +106,19 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
   Source : pièces possédées, gcsim.
   Fini quand : pour chaque personnage, les sets réalisables avec l'inventaire sont classés par gain mesuré.
 
-- [ ] **3.4 Paires d'équipes pour l'Abîme** (M)
+- [x] **3.4 Paires d'équipes pour l'Abîme** (M)
   Source : classement gcsim.
   Fini quand : les meilleures paires sans personnage commun sont proposées, triées par le plus faible des deux DPS (les deux moitiés doivent tenir).
+  _Fait (2026-12-01)_ : section « Deux équipes pour l'Abîme » de l'accueil : paires du classement mono-cible sans personnage commun (les Voyageurs comptent pour un seul personnage), triées par la plus faible des deux ; tri exact des mesures gcsim, avec la mention qu'elles sont faites contre une cible niveau 100, pas sur les ennemis de la période. Compte de test : Skirk · Furina · Mona · Escoffier + Mavuika · Bennett · Neuvillette · Xilonen, la plus faible à 89 705 DPS.
 
-- [ ] **3.5 Progression** (M)
+- [x] **3.5 Progression** (M)
   Source : export, gcsim.
   Fini quand : pour chaque membre des meilleures équipes, le gain mesuré d'un niveau d'aptitude ou de personnage de plus est listé. Le coût en ressources n'est ajouté que s'il a une source certaine.
+  _Fait (2026-12-01)_ : section « Progression » du détail d'une équipe : chaque membre, une amélioration à la fois (aptitude +1 jusqu'à 10, personnage niveau 90, arme niveau 90), mesurée à 1 000 combats face au build actuel, avec son intervalle à 95 % (« pas de différence mesurable » sinon). Sans coût en ressources (pas de source certaine). Compte de test, meilleure équipe : seul le déchaînement de Neuvillette 7 → 8 rapporte un gain mesurable (+311 ± 217).
 
-- [ ] **3.6 Comparer deux équipes** (S)
+- [x] **3.6 Comparer deux équipes** (S)
   Fini quand : deux équipes du classement s'affichent côte à côte (DPS, dégâts par personnage, mesures gcsim).
+  _Fait (2026-12-01)_ : section « Comparer avec une autre équipe » du détail : deux équipes du même classement côte à côte (DPS, part de chaque personnage, réactions, éléments) et l'écart avec son intervalle à 95 %.
 
 - [ ] **3.7 Mises à jour en un clic** (L)
   Pourquoi : chaque version du jeu change les données ; gcsim et la base KQM évoluent.

@@ -1,7 +1,9 @@
 use miga_account::import_good_str;
 use miga_account::model::Slot;
 use miga_gamedata::embedded;
-use miga_gcsim::optimize::{artifact_candidates, candidates, interval, with_artifact, with_weapon};
+use miga_gcsim::optimize::{
+    Step, artifact_candidates, candidates, interval, with_artifact, with_step, with_weapon,
+};
 
 /// Bennett (sword) holds Skyward Blade; owns two Aquila Favonia (R1 lv 90, R3 lv 80),
 /// a bow, and Kaeya (sword) holds Primordial Jade Cutter.
@@ -122,4 +124,31 @@ fn trying_an_artifact_changes_only_that_slot() {
 fn interval_shrinks_with_fights() {
     assert!(interval(3000.0, 1000, 3000.0, 1000) < interval(3000.0, 30, 3000.0, 30));
     assert!((interval(1000.0, 100, 0.0, 100) - 196.0).abs() < 1e-9);
+}
+
+#[test]
+fn progression_steps_raise_one_thing_and_stop_at_the_top() {
+    let acc = account();
+    let (a, from, to) = with_step(&acc, "Bennett", Step::Skill).unwrap();
+    assert_eq!((from, to), (1, 2));
+    assert_eq!(a.character("Bennett").unwrap().talents.skill, 2);
+    assert_eq!(
+        a.character("Bennett").unwrap().talents.burst,
+        1,
+        "other talents untouched"
+    );
+    assert!(
+        with_step(&acc, "Bennett", Step::Level90).is_none(),
+        "already level 90"
+    );
+    assert!(
+        with_step(&acc, "Bennett", Step::WeaponLevel90).is_none(),
+        "weapon already 90"
+    );
+    let mut maxed = acc.clone();
+    maxed.characters[0].talents.auto = 10;
+    assert!(
+        with_step(&maxed, "Bennett", Step::Attack).is_none(),
+        "talent 10 is the top"
+    );
 }

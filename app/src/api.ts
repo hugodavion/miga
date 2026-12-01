@@ -67,7 +67,7 @@ export interface ImportView {
 }
 
 // gcsim (mirrors app/src-tauri/src/gcsim_cmd.rs and crates/miga-gcsim).
-export interface GcsimStatus { installed: boolean; tag: string; size: number; cached: number; fetchedAt: number | null }
+export interface GcsimStatus { installed: boolean; tag: string; size: number; cached: number; fetchedAt: number | null; durationsKnown: boolean }
 /** What blocks a build from being simulated exactly (crates/miga-gcsim, `Problem`). */
 export type Problem =
   | { kind: "notOwned" | "characterUnknown"; character: string }
@@ -106,6 +106,11 @@ export interface ArtifactAdvice {
   tried: number; swaps: ArtifactSwap[];
   combined: { baseDps: number; baseSd: number; dps: number; sd: number; iterations: number } | null;
 }
+/** One step of a member measured alone (talent, level, weapon level). */
+export interface StepGain {
+  character: string; step: "attack" | "skill" | "burst" | "level90" | "weaponLevel90"; from: number; to: number;
+  dps: number; sd: number; baseDps: number; baseSd: number; iterations: number;
+}
 /** Final stats gcsim computed for one character (GOOD-style keys, % in percent points). */
 export interface CharacterStats { stats: Record<string, number>; simVersion: string }
 
@@ -131,6 +136,7 @@ export const api = {
   gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
   gcsimWeapons: (entryId: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId }),
   gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
+  gcsimProgression: (entryId: string) => invoke<StepGain[]>("gcsim_progression", { entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
 };

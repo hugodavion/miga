@@ -4,6 +4,7 @@ import { api, type ImportView, type ImportWarning, type RankedAction, type Saved
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import ittoChibi from "../assets/itto-chibi.png";
 import { num, problemText } from "../ui";
+import { abyssPairs } from "../pairs";
 
 interface Props {
   t: Strings;
@@ -109,6 +110,8 @@ export function Home(p: Props) {
         </section>
       </div>
 
+      {ranked.length > 1 && <AbyssPairs t={t} lang={lang} ranked={ranked} name={name} element={element} nav={p.nav} />}
+
       {view.gcsimGaps.length > 0 && (
         <section className="tm-unlock">
           <strong>{fill(t.gap_title, { v: view.gcsimVersion })}</strong>
@@ -144,6 +147,36 @@ export function Home(p: Props) {
         </div>
       </details>
     </div>
+  );
+}
+
+/** Two teams with no character in common, best weaker half first (gcsim ranking). */
+function AbyssPairs({ t, lang, ranked, name, element, nav }: {
+  t: Strings; lang: Lang; ranked: SavedAnalysis["analysis"]["ranked"]; name: (k: string) => string;
+  element: Map<string, string | null>; nav: Nav;
+}) {
+  const pairs = useMemo(() => abyssPairs(ranked, 5), [ranked]);
+  if (pairs.length === 0) return null;
+  const team = (r: (typeof pairs)[number]["a"]) => (
+    <button className="hm-top-row" onClick={() => nav.openTeams(null, r.entryId)}>
+      <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
+      <span className="tm-dps">{fmt(r.dps, lang)}</span>
+    </button>
+  );
+  return (
+    <section>
+      <h2 className="section-title">{t.ab_pairsTitle}</h2>
+      <p className="muted small">{t.ab_pairsText}</p>
+      <ol className="hm-pairs">
+        {pairs.map((p, i) => (
+          <li key={i} className="hm-pair">
+            <span className="small muted">{fill(t.ab_pairWeaker, { dps: fmt(p.weaker, lang) })}</span>
+            {team(p.a)}
+            {team(p.b)}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

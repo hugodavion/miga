@@ -151,6 +151,9 @@ pub struct GcsimStatus {
     /// Configurations in the local cache, and when they were fetched.
     cached: usize,
     fetched_at: Option<u64>,
+    /// The cached rotations carry their published fight length (copies fetched by
+    /// older versions do not: fights then last 90 s).
+    durations_known: bool,
 }
 
 #[tauri::command]
@@ -164,6 +167,9 @@ pub fn gcsim_status(
         tag: PINNED.tag,
         size: PINNED.size,
         cached: cache.as_ref().map(|c| c.entries.len()).unwrap_or(0),
+        durations_known: cache
+            .as_ref()
+            .is_some_and(|c| c.entries.iter().any(|e| e.sim_duration > 0.0)),
         fetched_at: cache.map(|c| c.fetched_at),
     })
 }
@@ -481,6 +487,23 @@ pub async fn gcsim_weapons(
         entry_id,
         "weapons",
         miga_gcsim::optimize::weapons,
+    )
+    .await
+}
+
+/// Each member of a ranked team raised one step at a time (talent, level, weapon level).
+#[tauri::command]
+pub async fn gcsim_progression(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+) -> CmdResult<Vec<miga_gcsim::optimize::StepGain>> {
+    advice(
+        app,
+        state,
+        entry_id,
+        "progression",
+        miga_gcsim::optimize::progression,
     )
     .await
 }

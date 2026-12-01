@@ -193,6 +193,9 @@ _Dernière mise à jour : 2026-11-30_
 ## Multi-cibles (2026-12-01)
 - Rotations à plusieurs cibles analysées, classées par nombre de cibles, DPS par cible affiché (total gcsim ÷ cibles) ; format d'analyse 5.
 
+## Abîme, comparaison, progression (2026-12-01)
+- Paires pour l'Abîme (accueil), comparaison de deux équipes et progression mesurée (détail d'une équipe) ; rotations sans durée publiée signalées.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

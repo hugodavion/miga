@@ -256,6 +256,7 @@ pub fn run() {
             gcsim_cmd::gcsim_config,
             gcsim_cmd::gcsim_weapons,
             gcsim_cmd::gcsim_artifacts,
+            gcsim_cmd::gcsim_progression,
             gcsim_cmd::gcsim_character_stats,
             save_account,
             load_account,
