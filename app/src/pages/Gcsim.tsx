@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useState } from "react";
-import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
+import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type SetAdvice, type SetTrial, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
 import { errorText, num, problemText } from "../ui";
 import { auraName, elementName, reactionName } from "../names";
@@ -414,6 +414,81 @@ function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; en
   );
 }
 
+/** Every 4-piece set each member can wear, measured with the set worn (gcsim). */
+function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const [result, setResult] = useState<Record<string, SetAdvice>>({});
+  const [running, setRunning] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    const un = listen<{ kind: string; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => e.payload.kind === "sets" && setProgress(e.payload));
+    return () => { un.then((f) => f()); };
+  }, []);
+  useEffect(() => { setError(null); }, [entryId]);
+  const run = () => {
+    setRunning(entryId);
+    setError(null);
+    setProgress(null);
+    api.gcsimSets(entryId)
+      .then((a) => setResult((x) => ({ ...x, [entryId]: a })))
+      .catch((e) => setError(errorText(t, e, name)))
+      .finally(() => { setRunning(null); setProgress(null); });
+  };
+  const advice = result[entryId];
+  const line = (s: SetTrial) => {
+    const gain = s.dps - s.baseDps;
+    const pm = 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations));
+    const sign = (gain >= 0 ? "+" : "−") + num(Math.abs(gain), lang);
+    return fill(Math.abs(gain) <= pm ? t.st_tie : t.st_gain, { gain: sign, pm: num(pm, lang), it: num(s.iterations, lang) });
+  };
+  const row = (s: SetTrial) => (
+    <li key={s.set}>
+      <div><strong>{name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
+      <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}</div>
+    </li>
+  );
+  return (
+    <section className="tm-box">
+      <h4>{t.st_title}</h4>
+      <p className="small muted">{t.st_text}</p>
+      {!advice && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.st_run}</button>}
+      {running === entryId && (
+        <div className="gc-progress">
+          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
+          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
+          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+        </div>
+      )}
+      {error && <p className="small warn">{error}</p>}
+      {advice && (
+        <div className="wp-members">
+          {advice.members.map((m) => {
+            const confirmed = m.sets.filter((s) => s.iterations > 30);
+            const rest = m.sets.filter((s) => s.iterations <= 30);
+            return (
+              <div className="wp-member" key={m.character}>
+                <p><strong>{name(m.character)}</strong></p>
+                {m.sets.length === 0 ? <p className="small muted">{t.st_none}</p> : (
+                  <ol className="ar-list">{confirmed.map(row)}</ol>
+                )}
+                {rest.length > 0 && (
+                  <>
+                    <button className="btn ghost small" onClick={() => setOpen((o) => ({ ...o, [m.character]: !o[m.character] }))}>
+                      {open[m.character] ? t.st_less : fill(t.st_more, { n: rest.length })}
+                    </button>
+                    {open[m.character] && <ol className="ar-list" start={confirmed.length + 1}>{rest.map(row)}</ol>}
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** Each member raised one step at a time, measured alone (gcsim). */
 function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
   const [result, setResult] = useState<Record<string, StepGain[]>>({});
@@ -657,6 +732,7 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
       <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />
 
       <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} />
+      <SetTest t={t} lang={lang} entryId={r.entryId} name={name} />
 
       <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} />
 

@@ -111,6 +111,10 @@ export interface ArtifactAdvice {
   tried: number; swaps: ArtifactSwap[];
   combined: { baseDps: number; baseSd: number; dps: number; sd: number; iterations: number } | null;
 }
+/** One member wearing four pieces of one set (crates/miga-gcsim, `optimize::sets`). */
+export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; mainStat: string; level: number; current: boolean; heldBy: string | null }
+export interface SetTrial { set: string; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number }
+export interface SetAdvice { measured: number; members: { character: string; sets: SetTrial[] }[] }
 /** One step of a member measured alone (talent, level, weapon level). */
 export interface StepGain {
   character: string; step: "attack" | "skill" | "burst" | "level90" | "weaponLevel90"; from: number; to: number;
@@ -146,6 +150,7 @@ export const api = {
   gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
   gcsimWeapons: (entryId: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId }),
   gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
+  gcsimSets: (entryId: string) => invoke<SetAdvice>("gcsim_sets", { entryId }),
   gcsimProgression: (entryId: string) => invoke<StepGain[]>("gcsim_progression", { entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),

@@ -202,6 +202,9 @@ _Dernière mise à jour : 2026-11-30_
 ## Mises à jour en un clic (2026-12-01)
 - « À propos » → Mises à jour : M.I.G.A. (updater signé, à activer selon `docs/RELEASING.md`), gcsim (nouvelle version vérifiée puis contrôlée sur un combat de référence), rotations.
 
+## Sets complets (2026-12-01)
+- Chaque set 4 pièces que chaque membre peut assembler est mesuré porté par gcsim ; les meilleurs confirmés à 1 000 combats.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

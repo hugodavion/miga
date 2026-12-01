@@ -152,3 +152,55 @@ fn progression_steps_raise_one_thing_and_stop_at_the_top() {
         "talent 10 is the top"
     );
 }
+
+/// Bennett wears 3 Noblesse pieces; 2 more Noblesse pieces are free, one is on a
+/// teammate, and a 4★ Noblesse piece and a 5★ set gcsim does not know are ignored.
+fn set_account() -> miga_account::Account {
+    let a = |set: &str, slot: &str, rarity: u32, loc: &str| {
+        format!(
+            r#"{{"setKey":"{set}","slotKey":"{slot}","level":20,"rarity":{rarity},"mainStatKey":"hp","location":"{loc}","substats":[]}}"#
+        )
+    };
+    let arts = [
+        a("NoblesseOblige", "flower", 5, "Bennett"),
+        a("NoblesseOblige", "plume", 5, "Bennett"),
+        a("NoblesseOblige", "sands", 5, "Bennett"),
+        a("NoblesseOblige", "goblet", 5, ""),
+        a("NoblesseOblige", "goblet", 5, ""),
+        a("NoblesseOblige", "circlet", 5, "Xiangling"),
+        a("NoblesseOblige", "circlet", 4, ""),
+        a("EmblemOfSeveredFate", "flower", 5, ""),
+        a("EmblemOfSeveredFate", "plume", 5, ""),
+        a("EmblemOfSeveredFate", "sands", 5, ""),
+        a("NotARealSet", "flower", 5, ""),
+        a("NotARealSet", "plume", 5, ""),
+        a("NotARealSet", "sands", 5, ""),
+        a("NotARealSet", "goblet", 5, ""),
+    ]
+    .join(",");
+    let json = format!(
+        r#"{{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[{{"key":"Bennett","level":90,"constellation":6,"ascension":6,"talent":{{"auto":1,"skill":1,"burst":1}}}},
+                      {{"key":"Xiangling","level":90,"constellation":6,"ascension":6,"talent":{{"auto":1,"skill":1,"burst":1}}}}],
+        "artifacts":[{arts}]}}"#
+    );
+    import_good_str(&json).unwrap().account
+}
+
+#[test]
+fn wearable_sets_need_four_slots_of_owned_5_star_pieces() {
+    use miga_gcsim::optimize::wearable_sets;
+    let acc = set_account();
+    let team = ["Bennett".to_string(), "Xiangling".to_string()];
+    let sets = wearable_sets(&acc, "Bennett", &team);
+    // Noblesse: flower, plume, sands worn + 2 free goblets; the circlet is on a
+    // teammate and the other one is 4★. Emblem covers 3 slots; the unknown set is out.
+    assert_eq!(sets.keys().collect::<Vec<_>>(), ["NoblesseOblige"]);
+    let no = &sets["NoblesseOblige"];
+    assert_eq!(no.len(), 4);
+    assert_eq!(no[&Slot::Goblet], vec![3, 4]);
+    assert!(!no.contains_key(&Slot::Circlet));
+    // Outside the team, Xiangling's circlet may be taken.
+    let alone = wearable_sets(&acc, "Bennett", &["Bennett".to_string()]);
+    assert_eq!(alone["NoblesseOblige"][&Slot::Circlet], vec![5]);
+}

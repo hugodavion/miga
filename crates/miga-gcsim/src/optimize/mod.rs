@@ -5,6 +5,7 @@
 //! - [`weapons`]: every owned weapon on each member.
 //! - [`artifacts`]: every owned 5★ piece in each slot, kept one at a time.
 //! - [`progression`]: one talent, level or weapon level at a time.
+//! - [`sets`]: every 4-piece set a member can wear from owned pieces.
 
 use crate::analysis::{Measured, config_key};
 use crate::kqm::Entry;
@@ -18,10 +19,12 @@ use std::sync::atomic::AtomicBool;
 
 mod artifacts;
 mod progression;
+mod sets;
 mod weapons;
 
 pub use artifacts::*;
 pub use progression::*;
+pub use sets::*;
 pub use weapons::*;
 
 /// How a weapon test runs.

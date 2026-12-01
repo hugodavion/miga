@@ -149,3 +149,13 @@ pub async fn gcsim_artifacts(
     )
     .await
 }
+
+/// Every 4-piece set each member of a ranked team can wear from owned pieces.
+#[tauri::command]
+pub async fn gcsim_sets(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+) -> CmdResult<miga_gcsim::optimize::SetAdvice> {
+    advice(app, state, entry_id, "sets", miga_gcsim::optimize::sets).await
+}
