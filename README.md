@@ -19,7 +19,7 @@ gcsim n'est pas fourni : l'appli télécharge la version officielle épinglée a
 - `app/` : application Tauri (Rust + React/TypeScript).
 
 ## Commandes
-- Tests : `cargo test --workspace`
+- Tests : `cargo test --workspace` (cœur Rust) et `cd app && npm test` (interface)
 - Développement : `cd app && npx tauri dev`
 - Build : `cd app && npx tauri build`
 

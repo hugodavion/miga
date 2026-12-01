@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
 import { errorText, num, problemText } from "../ui";
+import { auraName, elementName, reactionName } from "../names";
 
 interface Props {
   t: Strings;
@@ -23,17 +24,6 @@ const WAIT_LABEL: Record<string, string> = {
   insufficient_energy: "gc_waitEnergy", skill_cd: "gc_waitSkill", burst_cd: "gc_waitBurst",
   swap_cd: "gc_waitSwap", dash_cd: "gc_waitDash", insufficient_stamina: "gc_waitStamina",
 };
-
-/** gcsim reaction or aura name → key of its official name in gamedata/manual/terms.json. */
-const TERM: Record<string, string> = {
-  overload: "overloaded", shatter: "shattered", "stellar-conduct": "stellarconduct", "stellar-swirl": "stellarswirl", frozen: "freeze",
-};
-const lookup = (t: Strings, key: string) => (t as unknown as Record<string, string | undefined>)[key];
-/** Official name of a gcsim reaction, else gcsim's own name. */
-const reactionName = (t: Strings, r: string) => lookup(t, `rx_${TERM[r] ?? r}`) ?? r;
-const elementName = (t: Strings, e: string) => lookup(t, `ele_${e}`) ?? (e === "physical" ? t.gc_physical : e);
-/** Auras are elements, or reaction states (frozen, quicken…). */
-const auraName = (t: Strings, a: string) => lookup(t, `ele_${a}`) ?? reactionName(t, a);
 
 /** Every value gcsim measured, largest first. */
 const sorted = (m: Record<string, number>) => Object.entries(m).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);

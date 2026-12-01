@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import type { Ranked } from "../api";
+import { strings } from "../i18n";
+import { reactionName, elementName, auraName } from "../names";
+import { abyssPairs } from "../pairs";
+import { errorText, num, problemText } from "../ui";
+
+const fr = strings.fr;
+const en = strings.en;
+const name = (k: string) => ({ Vesna: "Vesna", NoblesseOblige: "Noblesse Oblige" })[k] ?? k;
+
+describe("num", () => {
+  it("keeps thousands apart with a space the display font has", () => {
+    expect(num(106181.4, "fr")).toBe("106 181");
+    expect(num(106181.4, "fr")).not.toContain(" ");
+    expect(num(1234.5, "en")).toBe("1,235");
+  });
+});
+
+describe("errorText", () => {
+  it("explains each command error in the player's language", () => {
+    expect(errorText(fr, { code: "notInstalled" })).toBe(fr.err_notInstalled);
+    expect(errorText(en, { code: "cancelled" })).toBe(en.err_cancelled);
+    expect(errorText(fr, { code: "timeout", seconds: 120 })).toContain("120");
+    expect(errorText(fr, { code: "gcsim", message: "bad config" })).toContain("bad config");
+    expect(errorText(fr, { code: "notSimulable", problems: [{ kind: "characterUnknown", character: "Vesna" }] }, name))
+      .toContain("Vesna");
+  });
+  it("shows unknown shapes as they are", () => {
+    expect(errorText(fr, "plain text")).toBe("plain text");
+    expect(errorText(fr, { code: "other", message: "x" })).toBe("x");
+  });
+  it("names the piece gcsim does not know", () => {
+    expect(problemText(fr, { kind: "setUnknown", character: "Bennett", set: "NoblesseOblige" }, name)).toContain("Noblesse Oblige");
+    expect(problemText(en, { kind: "noWeapon", character: "Bennett" }, name)).toContain("Bennett");
+  });
+});
+
+describe("names", () => {
+  it("uses the official names, else gcsim's", () => {
+    expect(reactionName(fr, "vaporize")).toBe("Évaporation");
+    expect(reactionName(fr, "freeze")).toBe("Gel");
+    expect(reactionName(en, "freeze")).toBe("Frozen");
+    expect(reactionName(fr, "lunarcharged")).toBe("Sélénocution");
+    expect(reactionName(fr, "something-new")).toBe("something-new");
+    expect(elementName(fr, "physical")).toBe(fr.gc_physical);
+    expect(auraName(fr, "frozen")).toBe("Gel");
+    expect(auraName(fr, "hydro")).toBe(fr.ele_hydro);
+  });
+});
+
+const team = (id: string, members: string[], dps: number, targets = 1): Ranked => ({
+  team: members, entryId: id, description: "", submitter: "", created: 0, publishedDps: 0, variants: 1,
+  dps, sd: 0, characterDps: {}, waits: {}, iterations: 30,
+  profile: { reactions: {}, amplified: {}, elements: {}, auras: {} }, targets,
+});
+
+describe("abyssPairs", () => {
+  it("pairs teams with no character in common, best weaker half first", () => {
+    const pairs = abyssPairs([
+      team("a", ["Furina", "Skirk"], 100),
+      team("b", ["Mavuika", "Bennett"], 90),
+      team("c", ["Furina", "Mavuika"], 95),
+      team("d", ["Xiao", "Faruzan"], 80),
+    ], 10);
+    expect(pairs[0].a.entryId + pairs[0].b.entryId).toBe("ab");
+    expect(pairs[0].weaker).toBe(90);
+    expect(pairs.some((p) => [p.a.entryId, p.b.entryId].includes("c") && [p.a.entryId, p.b.entryId].includes("a"))).toBe(false);
+  });
+  it("counts every Traveler as one character, and ignores multi-target teams", () => {
+    const pairs = abyssPairs([
+      team("a", ["TravelerAnemo", "Bennett"], 100),
+      team("b", ["TravelerGeo", "Xiao"], 90),
+      team("c", ["Furina", "Skirk"], 80, 2),
+    ], 10);
+    expect(pairs).toHaveLength(0);
+  });
+});
