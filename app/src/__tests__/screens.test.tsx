@@ -57,6 +57,8 @@ vi.mock("../api", () => ({
     gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
     about: () => Promise.resolve({ app: "0.1.0", gcsimTag: "v2.50.0", gcsimCommit: "b107b5dc", data: view.data }),
     gcsimLatest: () => Promise.resolve({ tag: "v2.51.0", url: "", size: 37748736, sha256: "ab".repeat(32) }),
+    gcsimSavedAdvice: () => Promise.resolve(null),
+    gcsimWeapons: () => Promise.resolve([{ character: "Bennett", gain: null, trials: [{ weapon: "DullBlade", refinement: 1, level: 90, current: true, heldBy: null, dps: 50000, sd: 1000, iterations: 1000, problems: [] }] }]),
     gcsimCharacterStats: () => Promise.resolve({ stats: { hp: 20000, atk: 1500, critRate_: 60 }, simVersion: "v2.50.0" }),
   },
 }));
@@ -86,7 +88,8 @@ describe("screens", () => {
     expect(await screen.findByText(t.gc_measuresTitle)).toBeTruthy();
     expect(screen.getAllByText("Évaporation").length).toBeGreaterThan(0);
     expect(screen.getByText(/Bennett attend son énergie 2.5 s/)).toBeTruthy();
-    expect(screen.getByText(t.wp_run)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: t.tab_weapons }));
+    expect(await screen.findByText(t.wp_run)).toBeTruthy();
   });
 
   it("my characters: export as is, and gcsim's final stats", async () => {
@@ -138,5 +141,20 @@ describe("first run", () => {
     } finally {
       mock.saved = saved;
     }
+  });
+});
+
+describe("advice results", () => {
+  it("survive a change of tab", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} />);
+    fireEvent.click(await screen.findByRole("tab", { name: t.tab_weapons }));
+    fireEvent.click(await screen.findByText(t.wp_run));
+    expect(await screen.findByText(/Ton arme actuelle/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: t.tab_overview }));
+    expect(screen.queryByText(/Ton arme actuelle/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: t.tab_weapons }));
+    expect(screen.getByText(/Ton arme actuelle/)).toBeTruthy();
+    expect(screen.queryByText(t.wp_run)).toBeNull();
+    expect(screen.getByText(t.adv_rerun)).toBeTruthy();
   });
 });

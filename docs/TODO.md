@@ -198,3 +198,74 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
 - [x] **7.2 Guide du joueur** (S)
   Une page courte : exporter son compte, ce que montre chaque écran, d'où vient chaque chiffre.
   Fait : `docs/GUIDE.md` (export, préparation de gcsim, écrans et touches, source de chaque chiffre, lire une mesure), relié depuis le README.
+
+## 8. Lisibilité, visuels et confiance (retour du 2026-12-01 sur l'appli installée)
+
+Constat du joueur : page peu lisible (trop petit, éparpillé, « ± » incompris), liste de
+gauche qui défile avec toute la page, pas assez visuel, et des chiffres qui peuvent passer
+pour de l'intox faute de source ou d'explication visibles.
+
+### A. Structure et fluidité
+- [x] **8.1 Zones qui défilent séparément** (M)
+  « Mes équipes » : en-tête et filtres fixes, liste à gauche avec son propre défilement,
+  détail à droite avec le sien (aujourd'hui tout défile dans un seul conteneur). Liste
+  virtualisée (seules les lignes visibles sont dessinées) pour rester fluide à 100+ équipes.
+  Même principe pour « Mes personnages » (grille | fiche).
+  Fait : « Mes équipes » remplit la fenêtre ; la liste (largeur fixe) et le détail défilent chacun de leur côté, la page ne défile plus ; toutes les équipes dans la liste, dessinées par le navigateur seulement quand elles deviennent visibles (content-visibility) au lieu de pages de 25. La fiche personnage avait déjà son propre défilement.
+- [x] **8.2 Détail d'une équipe en onglets** (M)
+  Aujourd'hui 8 sections empilées. Onglets : Vue d'ensemble · Armes · Artefacts · Sets ·
+  Progression · Comparer · Configuration gcsim. L'onglet garde sa place quand on change
+  d'équipe.
+  Fait : onglets Vue d'ensemble · Armes · Artefacts · Sets · Progression · Comparer · Config gcsim, barre collée en haut du détail, flèches du clavier ; l'onglet ouvert reste le même d'une équipe à l'autre et d'une page à l'autre (session).
+- [x] **8.3 Résultats des tests gardés** (S)
+  Armes, artefacts, sets, progression : aujourd'hui perdus dès qu'on change de page (état
+  de l'écran). Les garder sur disque par équipe et par version de gcsim, et les réafficher
+  avec leur date ; périmés si le compte ou gcsim change.
+  Fait : magasin commun (app/src/advice.ts) : résultat, test en cours et progression gardés en changeant d'onglet ou de page ; chaque résultat est aussi enregistré sur disque (advice-<test>-<version gcsim>.json) avec l'empreinte des builds et des rotations, relu au retour et affiché avec sa date ; ignoré si le compte, les rotations ou gcsim ont changé. Bouton « Refaire la mesure ».
+
+### B. Lisibilité
+- [ ] **8.4 Taille et contraste du texte** (S)
+  Petit texte à 0,82 rem souvent en gris cendre : passer à 0,9 rem minimum, contraste
+  vérifié (WCAG AA) pour tout texte utile ; le gris réservé aux précisions secondaires.
+- [ ] **8.5 Lignes du classement plus nettes** (S)
+  « Cristallisation 26 / par combat » sur trois lignes : une seule ligne « Cristallisation
+  26/combat » ; noms sur une ligne quand la place le permet ; DPS et rang alignés.
+- [ ] **8.6 Le « ± » expliqué** (S)
+  Écrire « marge ± 417 » avec une infobulle (« 95 % de chances que la vraie valeur soit dans
+  cette marge, d'après N combats ») et un rappel dans le guide. Verdict en tête de chaque
+  résultat : « Gain mesuré » / « Pas de différence mesurable » / « Perte mesurée »
+  (déjà décidé par l'intervalle, seulement mieux montré).
+
+### C. Visuels
+- [ ] **8.7 Graphiques des mesures gcsim** (M)
+  DPS par personnage (barres), dégâts par élément (anneau), réactions et auras (barres),
+  attentes par personnage (barres). Chiffres exacts au survol ; aucune donnée ajoutée.
+- [ ] **8.8 Gains des tests en barres** (M)
+  Armes, artefacts, sets, progression : barres horizontales du DPS d'équipe, avec la marge
+  dessinée (barre d'erreur) et l'actuel repéré ; on voit d'un coup d'œil ce qui dépasse la
+  marge.
+- [ ] **8.9 Comparaison de deux équipes côte à côte** (S)
+  Barres jumelles (DPS, par personnage, réactions) au lieu d'une phrase.
+- [ ] **8.10 Images du jeu** (étude S, décision)
+  Portraits, icônes d'armes et de sets rendraient l'appli plus parlante. Avant tout : source
+  et droits (images de HoYoverse ; voir ce que les outils de la communauté font et sous
+  quelle licence). Sans source sûre, on n'en met pas.
+
+### D. Confiance : montrer d'où vient chaque chiffre et pourquoi
+- [ ] **8.11 « Pourquoi ce gain ? »** (M)
+  Pour chaque conseil, montrer ce que gcsim mesure de différent avant / après : DPS par
+  personnage, attentes (énergie, temps de recharge), stats finales du membre (ex. Recharge
+  d'énergie). Cas à vérifier en premier : Escoffier, Lance de Favonius R5 au lieu de
+  Symphoniste des senteurs R1, +29 871 ± 178 DPS (capture du 2026-12-01). Probablement le
+  déchaînement qui ne se lance plus faute d'énergie : à confirmer par les attentes mesurées,
+  puis l'afficher.
+- [ ] **8.12 Source sur chaque chiffre** (S)
+  Petite étiquette cliquable : « gcsim v2.50.0 · 1 000 combats · rotation de <auteur> ».
+  Lien vers la rotation sur la base KQM.
+- [ ] **8.13 Ouvrir dans le visualiseur gcsim** (M, voir 4.3)
+  Voir la simulation complète (chronologie, chaque coup) dans l'outil officiel de gcsim,
+  pour vérifier soi-même.
+- [ ] **8.14 Armes non montées dites clairement** (S)
+  « Épée de Favonius R2 · niv. 1 » surprend : afficher « niv. 1, comme dans ton inventaire »
+  et, à part et étiquetée comme telle, la mesure de la même arme montée niveau 90
+  (simulation gcsim d'une montée, comme la progression).

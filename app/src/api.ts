@@ -152,6 +152,7 @@ export const api = {
   gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
   gcsimSets: (entryId: string) => invoke<SetAdvice>("gcsim_sets", { entryId }),
   gcsimProgression: (entryId: string) => invoke<StepGain[]>("gcsim_progression", { entryId }),
+  gcsimSavedAdvice: (kind: string, entryId: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
 };

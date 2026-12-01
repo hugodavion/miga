@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
-import { useEffect, useMemo, useState } from "react";
+import { runAdvice, useAdvice, type AdviceKind, type AdviceState } from "../advice";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type SetAdvice, type SetTrial, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
 import { errorText, Loading, num, onArrows, problemText, Step } from "../ui";
@@ -19,7 +20,6 @@ const fmt = num;
 const pct = (x: number) => (x > 0 && x < 0.005 ? "< 1 %" : `${Math.round(x * 100)} %`);
 /** Mean count per fight, as gcsim gives it (one decimal under 10). */
 const count = (n: number, lang: string) => (n >= 10 ? num(n, lang) : (Math.round(n * 10) / 10).toLocaleString(lang));
-const PAGE = 25;
 const WAIT_LABEL: Record<string, string> = {
   insufficient_energy: "gc_waitEnergy", skill_cd: "gc_waitSkill", burst_cd: "gc_waitBurst",
   swap_cd: "gc_waitSwap", dash_cd: "gc_waitDash", insufficient_stamina: "gc_waitStamina",
@@ -39,11 +39,16 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const [error, setError] = useState<string | null>(null);
   const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
   useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
-  const [shownCount, setShownCount] = useState(PAGE);
   const [selected, setSelected] = useState<string | null>(entryId);
   useEffect(() => { setSelected(entryId); }, [entryId]);
   const [precise, setPrecise] = useState<Record<string, SimView>>({});
   const [running, setRunning] = useState<string | null>(null);
+  // The open tab is kept for the session, across teams and pages.
+  const [tab, setTabState] = useState<Tab>(() => (TABS as readonly string[]).includes(sessionStorage.getItem("teams-tab") ?? "") ? sessionStorage.getItem("teams-tab") as Tab : "overview");
+  const setTab = (k: Tab) => { sessionStorage.setItem("teams-tab", k); setTabState(k); };
+  const detailRef = useRef<HTMLDivElement>(null);
+  const shownId = selected ?? "";
+  useEffect(() => { detailRef.current?.scrollTo?.(0, 0); }, [shownId]);
 
   const refresh = () => Promise.all([
     api.gcsimStatus().then(setStatus),
@@ -89,7 +94,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = ranked.filter((r) => (r.targets ?? 1) === targets && (!withChar || r.team.includes(withChar)));
-  const list = filtered.slice(0, shownCount);
+  const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
 
@@ -105,7 +110,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   );
 
   return (
-    <div className="tm-page">
+    <div className={`tm-page ${ranked.length ? "split" : ""}`}>
       <header className="tm-head">
         <div>
           <p className="muted">{ranked.length ? fill(t.gc_heroCount, { n: ranked.length }) : t.gc_heroText}</p>
@@ -156,7 +161,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
               <div className="segmented" role="group" aria-label={t.gc_targets}>
                 {targetCounts.map(([n, c]) => (
                   <button key={n} className={targets === n ? "on" : ""} aria-pressed={targets === n}
-                    onClick={() => { setTargets(n); setSelected(null); setShownCount(PAGE); }}>
+                    onClick={() => { setTargets(n); setSelected(null) }}>
                     {fill(n === 1 ? t.gc_oneTarget : t.gc_nTargets, { n })} ({c})
                   </button>
                 ))}
@@ -164,7 +169,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
             )}
             <label className="tm-with">
               <strong>{t.gc_with}</strong>
-              <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); setShownCount(PAGE); }}>
+              <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value) }}>
                 <option value="">{t.gc_anyone}</option>
                 {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
               </select>
@@ -174,7 +179,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
           {saved && !saved.current && <p className="small warn">{t.gc_analysisStale}</p>}
 
           <div className="tm-layout">
-            <section className="tm-list" aria-label={t.gc_ranking} onKeyDown={(e) => onArrows(e, ".tm-row")}>
+            <section className="tm-list tm-pane" aria-label={t.gc_ranking} onKeyDown={(e) => onArrows(e, ".tm-row")}>
               {filtered.length === 0 && <p className="tm-empty">{t.gc_noMatch}</p>}
               <ol>
                 {list.map((r) => (
@@ -184,9 +189,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
                   </li>
                 ))}
               </ol>
-              {filtered.length > list.length && (
-                <button className="btn ghost small" onClick={() => setShownCount(shownCount + PAGE)}>{fill(t.gc_more, { n: Math.min(PAGE, filtered.length - list.length) })}</button>
-              )}
               <p className="small muted">{t.gc_listLegend}</p>
 
               {saved && Object.keys(saved.analysis.unequipped).length > 0 && (
@@ -203,11 +205,13 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
               {saved && saved.analysis.failed + saved.analysis.timedOut > 0 && <p className="muted small">{fill(t.gc_failed, { n: saved.analysis.failed + saved.analysis.timedOut })}</p>}
             </section>
 
+            <div className="tm-pane tm-detail-pane" ref={detailRef}>
             {current && (
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
-                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} />
+                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} />
             )}
+            </div>
           </div>
         </>
       )}
@@ -215,6 +219,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   );
 }
 
+
+/** Tabs of a team's detail; the one open stays open when another team is picked. */
+const TABS = ["overview", "weapons", "artifacts", "sets", "progression", "compare", "config"] as const;
+type Tab = (typeof TABS)[number];
 
 const carryOf = (r: Ranked) => Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
 /** Reactions shown on a list row (the detail shows them all). */
@@ -260,41 +268,17 @@ const se = (sd: number | null, n: number) => (sd ?? 0) / Math.sqrt(Math.max(n, 1
 /** Every owned weapon tried on each member with the team's rotation (gcsim). */
 /** `only`: show this member alone (the character sheet); `caption`: which team it is measured in. */
 export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; only?: string; caption?: string }) {
-  const [result, setResult] = useState<Record<string, MemberWeapons[]>>({});
-  const [running, setRunning] = useState<string | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const a = useAdvice<MemberWeapons[]>("weapons", entryId);
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => {
-    const un = listen<{ kind: string; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => e.payload.kind === "weapons" && setProgress(e.payload));
-    return () => { un.then((f) => f()); };
-  }, []);
-  useEffect(() => { setError(null); setOpen(null); }, [entryId]);
-  const run = () => {
-    setRunning(entryId);
-    setError(null);
-    setProgress(null);
-    api.gcsimWeapons(entryId)
-      .then((m) => setResult((x) => ({ ...x, [entryId]: m })))
-      .catch((e) => setError(errorText(t, e, name)))
-      .finally(() => { setRunning(null); setProgress(null); });
-  };
-  const members = result[entryId]?.filter((m) => !only || m.character === only);
+  useEffect(() => { setOpen(null); }, [entryId]);
+  const members = a.result?.filter((m) => !only || m.character === only);
   const label = (w: WeaponTrial) => `${name(w.weapon)} R${w.refinement} · ${fill(t.ro_level, { n: w.level })}`;
   return (
     <section className="tm-box">
       <h4>{t.wp_title}</h4>
       <p className="small muted">{t.wp_text}</p>
       {caption && <p className="small">{caption}</p>}
-      {!members && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.wp_run}</button>}
-      {running === entryId && (
-        <div className="gc-progress">
-          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
-          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
-          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
-        </div>
-      )}
-      {error && <p className="small warn">{error}</p>}
+      <AdviceControls t={t} lang={lang} kind="weapons" entryId={entryId} state={a} label={t.wp_run} name={name} />
       {members && (
         <div className="wp-members">
           {members.map((m) => {
@@ -340,40 +324,15 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
 
 /** Owned 5★ artifacts tried slot by slot; changes kept one at a time (gcsim). */
 function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
-  const [result, setResult] = useState<Record<string, ArtifactAdvice>>({});
-  const [running, setRunning] = useState<string | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const un = listen<{ kind: string; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => e.payload.kind === "artifacts" && setProgress(e.payload));
-    return () => { un.then((f) => f()); };
-  }, []);
-  useEffect(() => { setError(null); }, [entryId]);
-  const run = () => {
-    setRunning(entryId);
-    setError(null);
-    setProgress(null);
-    api.gcsimArtifacts(entryId)
-      .then((a) => setResult((x) => ({ ...x, [entryId]: a })))
-      .catch((e) => setError(errorText(t, e, name)))
-      .finally(() => { setRunning(null); setProgress(null); });
-  };
-  const advice = result[entryId];
+  const a = useAdvice<ArtifactAdvice>("artifacts", entryId);
+  const advice = a.result;
   const stat = (k: string) => tr(t, `stat_${k}`);
   const value = (k: string, v: number) => (k.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %` : num(v, lang));
   return (
     <section className="tm-box">
       <h4>{t.ar_title}</h4>
       <p className="small muted">{t.ar_text}</p>
-      {!advice && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.ar_run}</button>}
-      {running === entryId && (
-        <div className="gc-progress">
-          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
-          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
-          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
-        </div>
-      )}
-      {error && <p className="small warn">{error}</p>}
+      <AdviceControls t={t} lang={lang} kind="artifacts" entryId={entryId} state={a} label={t.ar_run} name={name} />
       {advice && (advice.swaps.length === 0 ? (
         <p className="small muted">{fill(t.ar_none, { n: num(advice.tried, lang) })}</p>
       ) : (
@@ -406,26 +365,9 @@ function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; en
 
 /** Every 4-piece set each member can wear, measured with the set worn (gcsim). */
 function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
-  const [result, setResult] = useState<Record<string, SetAdvice>>({});
-  const [running, setRunning] = useState<string | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const a = useAdvice<SetAdvice>("sets", entryId);
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  useEffect(() => {
-    const un = listen<{ kind: string; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => e.payload.kind === "sets" && setProgress(e.payload));
-    return () => { un.then((f) => f()); };
-  }, []);
-  useEffect(() => { setError(null); }, [entryId]);
-  const run = () => {
-    setRunning(entryId);
-    setError(null);
-    setProgress(null);
-    api.gcsimSets(entryId)
-      .then((a) => setResult((x) => ({ ...x, [entryId]: a })))
-      .catch((e) => setError(errorText(t, e, name)))
-      .finally(() => { setRunning(null); setProgress(null); });
-  };
-  const advice = result[entryId];
+  const advice = a.result;
   const line = (s: SetTrial) => {
     const gain = s.dps - s.baseDps;
     const pm = 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations));
@@ -442,15 +384,7 @@ function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId
     <section className="tm-box">
       <h4>{t.st_title}</h4>
       <p className="small muted">{t.st_text}</p>
-      {!advice && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.st_run}</button>}
-      {running === entryId && (
-        <div className="gc-progress">
-          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
-          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
-          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
-        </div>
-      )}
-      {error && <p className="small warn">{error}</p>}
+      <AdviceControls t={t} lang={lang} kind="sets" entryId={entryId} state={a} label={t.st_run} name={name} />
       {advice && (
         <div className="wp-members">
           {advice.members.map((m) => {
@@ -481,39 +415,14 @@ function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId
 
 /** Each member raised one step at a time, measured alone (gcsim). */
 function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
-  const [result, setResult] = useState<Record<string, StepGain[]>>({});
-  const [running, setRunning] = useState<string | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const un = listen<{ kind: string; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => e.payload.kind === "progression" && setProgress(e.payload));
-    return () => { un.then((f) => f()); };
-  }, []);
-  useEffect(() => { setError(null); }, [entryId]);
-  const run = () => {
-    setRunning(entryId);
-    setError(null);
-    setProgress(null);
-    api.gcsimProgression(entryId)
-      .then((g) => setResult((x) => ({ ...x, [entryId]: g })))
-      .catch((e) => setError(errorText(t, e, name)))
-      .finally(() => { setRunning(null); setProgress(null); });
-  };
-  const gains = result[entryId];
+  const a = useAdvice<StepGain[]>("progression", entryId);
+  const gains = a.result;
   const label = (g: StepGain) => fill(tr(t, `pg_${g.step}`), { from: g.from, to: g.to });
   return (
     <section className="tm-box">
       <h4>{t.pg_title}</h4>
       <p className="small muted">{t.pg_text}</p>
-      {!gains && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.pg_run}</button>}
-      {running === entryId && (
-        <div className="gc-progress">
-          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
-          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
-          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
-        </div>
-      )}
-      {error && <p className="small warn">{error}</p>}
+      <AdviceControls t={t} lang={lang} kind="progression" entryId={entryId} state={a} label={t.pg_run} name={name} />
       {gains && (gains.length === 0 ? <p className="small muted">{t.pg_none}</p> : (
         <ol className="wp-list small">
           {gains.map((g, i) => {
@@ -531,6 +440,32 @@ function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string;
         </ol>
       ))}
     </section>
+  );
+}
+
+/** Run button, progress, error and date of an advice test (state kept by `advice.ts`). */
+function AdviceControls({ t, lang, kind, entryId, state, label, name }: {
+  t: Strings; lang: string; kind: AdviceKind; entryId: string; state: AdviceState<unknown> & { busy: boolean }; label: string; name: (k: string) => string;
+}) {
+  const { result, running, progress, error, created, busy } = state;
+  return (
+    <>
+      {!result && !running && <button className="btn" disabled={busy} onClick={() => runAdvice(kind, entryId)}>{label}</button>}
+      {running && (
+        <div className="gc-progress">
+          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
+          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
+          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+        </div>
+      )}
+      {error != null && <p className="small warn">{errorText(t, error, name)}</p>}
+      {result != null && !running && (
+        <div className="adv-meta small muted">
+          {created && <span>{fill(t.adv_measuredOn, { date: new Date(created * 1000).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" }) })}</span>}
+          <button className="btn ghost small" disabled={busy} onClick={() => runAdvice(kind, entryId)}>{t.adv_rerun}</button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -614,9 +549,11 @@ interface DetailProps {
   precise?: SimView; running: boolean; onPrecise: () => void;
   /** Teams of the same ranking, to compare with. */
   others: Ranked[]; rankOf: Map<string, number>;
+  tab: Tab;
+  setTab: (t: Tab) => void;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise, others, rankOf }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise, others, rankOf, tab, setTab }: DetailProps) {
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
   const profile = precise?.result.profile ?? r.profile;
@@ -647,6 +584,17 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
         </div>
       </div>
 
+      <div className="tm-tabs" role="tablist" aria-label={t.tab_label} onKeyDown={(e) => onArrows(e, "[role=tab]")}>
+        {TABS.map((k) => (
+          <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="tm-tabpanel"
+            className={tab === k ? "on" : ""} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>
+            {tr(t, `tab_${k}`)}
+          </button>
+        ))}
+      </div>
+
+      <div className="tm-tabpanel" id="tm-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+      {tab === "overview" && (<>
       <section className="tm-box">
         <h4>{t.gc_measuresTitle}</h4>
         {!known ? <p className="muted">{t.gc_noMeasuresLong}</p> : (
@@ -717,19 +665,6 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
         </div>
       </section>
 
-      {tg > 1 && <p className="small muted">{fill(t.gc_totalsNote, { n: tg })}</p>}
-
-      <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />
-
-      <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} />
-      <SetTest t={t} lang={lang} entryId={r.entryId} name={name} />
-
-      <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} />
-
-      <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} />
-
-      <ConfigView t={t} entryId={r.entryId} name={name} />
-
       <div className="tm-actions">
         {precise
           ? <span className="small ok">{fill(t.gc_preciseDone, { it: precise.result.iterations })}</span>
@@ -737,6 +672,16 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
         <span className="small muted">{precise
           ? fill(t.gc_meta, { it: precise.result.iterations, s: Math.round(precise.result.duration), v: precise.result.simVersion })
           : fill(t.gc_metaRank, { it: r.iterations })}</span>
+      </div>
+      </>)}
+
+      {tg > 1 && tab !== "config" && <p className="small muted">{fill(t.gc_totalsNote, { n: tg })}</p>}
+      {tab === "weapons" && <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />}
+      {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} />}
+      {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} />}
+      {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} />}
+      {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} />}
+      {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} />}
       </div>
     </article>
   );

@@ -12,7 +12,7 @@ pub fn gcsim_cancel(state: tauri::State<AppState>) {
 
 /// A short fingerprint of what the analysis depends on: the builds, the
 /// configurations fetched, the gcsim release and what an analysis records.
-fn fingerprint(acc: &miga_account::Account, fetched_at: u64, tag: &str) -> String {
+pub(super) fn fingerprint(acc: &miga_account::Account, fetched_at: u64, tag: &str) -> String {
     // Only what gcsim uses: a new export of the same builds (new resin, new Abyss
     // period…) keeps the analysis current.
     let text =

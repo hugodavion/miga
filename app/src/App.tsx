@@ -1,3 +1,4 @@
+import { forgetAdvice } from "./advice";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type ImportView } from "./api";
 import { strings, type Lang } from "./i18n";
@@ -48,7 +49,7 @@ export function App() {
     setBusy(true);
     setError(null);
     api.importGood(json, lang)
-      .then((v) => { setView(v); api.saveAccount(json).catch(() => {}); })
+      .then((v) => { forgetAdvice(); setView(v); api.saveAccount(json).catch(() => {}); })
       .catch((e) => { setView(null); setError(String(e)); })
       .finally(() => setBusy(false));
   }, [json, lang]);
@@ -103,7 +104,7 @@ export function App() {
         </div>
       </main>
 
-      {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} onChanged={() => setEpoch((e) => e + 1)} />}
+      {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} onChanged={() => { forgetAdvice(); setEpoch((e) => e + 1); }} />}
 
       <nav className="dock" aria-label={t.navLabel}>
         <div className="dock-items">

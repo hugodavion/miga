@@ -11,6 +11,59 @@ fn advice_measured_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, S
         .join(format!("measured-{kind}-{}.json", active_release(app)?.tag)))
 }
 
+/// Results of one kind of advice test, by rotation, kept between sessions (one file
+/// per gcsim release).
+fn advice_saved_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, String> {
+    Ok(gcsim_dir(app)?.join(format!("advice-{kind}-{}.json", active_release(app)?.tag)))
+}
+
+/// An advice test's result as it was measured, with what it depends on.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedAdvice {
+    /// Unix seconds.
+    pub created: u64,
+    /// Builds, rotations and gcsim release it was measured with (see
+    /// [`super::analysis`]).
+    pub fingerprint: String,
+    pub result: serde_json::Value,
+}
+
+fn read_saved(p: &std::path::Path) -> BTreeMap<String, SavedAdvice> {
+    std::fs::read_to_string(p)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+/// The last result of an advice test on a rotation, when it was measured with the
+/// account's current builds, the current rotations and the gcsim release in use.
+#[tauri::command]
+pub fn gcsim_saved_advice(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+    kind: String,
+    entry_id: String,
+) -> CmdResult<Option<SavedAdvice>> {
+    if !matches!(
+        kind.as_str(),
+        "weapons" | "artifacts" | "sets" | "progression"
+    ) {
+        return Err("unknown advice".into());
+    }
+    let Some(cache) = rotations(&app, &state)? else {
+        return Ok(None);
+    };
+    let Ok(acc) = account(&state) else {
+        return Ok(None);
+    };
+    let tag = active_release(&app)?.tag;
+    let now = super::analysis::fingerprint(&acc, cache.fetched_at, &tag);
+    Ok(read_saved(&advice_saved_path(&app, &kind)?)
+        .remove(&entry_id)
+        .filter(|s| s.fingerprint == now))
+}
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct AdviceProgress {
@@ -34,7 +87,7 @@ type AdviceRun<T> = fn(
 /// Runs an advice test on a ranked team with the team's published rotation:
 /// progress sent as "gcsim-advice-progress", stopped by [`super::analysis::gcsim_cancel`], every
 /// measurement kept to be reused.
-async fn advice<T: Send + 'static>(
+async fn advice<T: Send + Serialize + 'static>(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
@@ -53,6 +106,9 @@ async fn advice<T: Send + 'static>(
     let acc = account(&state)?;
     let work = data_dir(&app)?.join("gcsim").join("runs").join(kind);
     let (analysis_measured, saved_path) = (measured_path(&app)?, advice_measured_path(&app, kind)?);
+    let results_path = advice_saved_path(&app, kind)?;
+    let fingerprint =
+        super::analysis::fingerprint(&acc, cache.fetched_at, &active_release(&app)?.tag);
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
@@ -91,6 +147,20 @@ async fn advice<T: Send + 'static>(
         std::fs::write(
             &saved_path,
             serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        let mut results = read_saved(&results_path);
+        results.insert(
+            entry.id.clone(),
+            SavedAdvice {
+                created: now(),
+                fingerprint,
+                result: serde_json::to_value(&out).map_err(|e| e.to_string())?,
+            },
+        );
+        std::fs::write(
+            &results_path,
+            serde_json::to_string(&results).map_err(|e| e.to_string())?,
         )
         .map_err(|e| e.to_string())?;
         Ok(out)
