@@ -3,7 +3,7 @@ import type { Nav } from "../App";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import ittoChibi from "../assets/itto-chibi.png";
-import { Loading, Step, num, onArrows, problemText } from "../ui";
+import { Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
 import { abyssPairs } from "../pairs";
 
 interface Props {
@@ -46,7 +46,7 @@ export function Home(p: Props) {
             </div>
             <div className="hm-best-side">
               <div className="tm-big">{fmt(best.dps, lang)} <span className="small muted">DPS</span></div>
-              <span className="small muted">± {fmt(best.sd, lang)} · {fill(t.gc_metaRank, { it: best.iterations })}</span>
+              <span className="small muted"><Margin t={t} lang={lang} pm={margin(best.sd, best.iterations)} it={best.iterations} /> · {fill(t.gc_metaRank, { it: best.iterations })}</span>
               <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
               <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
               {saved && !saved.current && <span className="small warn">{t.gc_analysisStale}</span>}

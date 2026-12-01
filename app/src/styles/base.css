@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; }
 h2 { font-family: var(--ui); font-size: 1.2rem; letter-spacing: 0.02em; margin: 0 0 10px; }
 h3 { font-family: var(--ui); font-size: 0.95rem; margin: 20px 0 8px; color: var(--gold); text-transform: uppercase; letter-spacing: 0.08em; }
 .muted { color: var(--muted); }
-.small { font-size: 0.82rem; }
+.small { font-size: 0.92rem; }
 .error { color: var(--red-hot); }
 .warn { color: var(--gold-2); }
 .stage { position: relative; height: 100vh; overflow: hidden; }
@@ -109,7 +109,7 @@ h3 { font-family: var(--ui); font-size: 0.95rem; margin: 20px 0 8px; color: var(
 .dock-item.on { color: var(--black); background: var(--red); border-color: var(--black); box-shadow: 3px 3px 0 var(--gold); }
 .dock-item.on .dock-label { color: var(--ink); }
 .dock-icon { display: grid; place-items: center; }
-.dock-label { font-family: var(--ui); font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+.dock-label { font-family: var(--ui); font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
 .btn {
   border: var(--outline); padding: 10px 22px; border-radius: 10px; font-family: var(--ui); font-size: 0.98rem; letter-spacing: 0.06em; text-transform: uppercase;
   background: var(--red); color: var(--ink); box-shadow: 4px 4px 0 var(--black); transition: transform 0.12s, box-shadow 0.12s, background 0.12s;
@@ -119,10 +119,10 @@ h3 { font-family: var(--ui); font-size: 0.95rem; margin: 20px 0 8px; color: var(
 .btn.ghost { background: var(--panel-2); color: var(--ink); }
 .btn.ghost:hover { background: var(--panel); box-shadow: 6px 6px 0 var(--red); }
 .segmented { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 10px; background: var(--black); border: var(--outline); box-shadow: 3px 3px 0 var(--red-deep); }
-.segmented button { border: none; background: transparent; padding: 6px 14px; border-radius: 7px; font-family: var(--ui); font-size: 0.88rem; letter-spacing: 0.04em; color: var(--muted); transition: background 0.12s, color 0.12s; }
+.segmented button { border: none; background: transparent; padding: 6px 14px; border-radius: 7px; font-family: var(--ui); font-size: 0.9rem; letter-spacing: 0.04em; color: var(--muted); transition: background 0.12s, color 0.12s; }
 .segmented button:hover { color: var(--ink); }
 .segmented button.on { background: var(--red); color: var(--ink); }
-.small-seg button { padding: 4px 11px; font-size: 0.78rem; }
+.small-seg button { padding: 4px 11px; font-size: 0.8rem; }
 .select { min-width: 220px; }
 .select option { background: var(--panel); color: var(--ink); }
 .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
@@ -172,7 +172,7 @@ input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; ve
 ::-webkit-scrollbar-thumb { background: var(--red-deep); border: 2px solid var(--black); border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .topbar-right { display: flex; gap: 12px; align-items: center; }
-.btn.small { padding: 5px 10px; font-size: 0.78rem; box-shadow: 2px 2px 0 var(--black); }
+.btn.small { padding: 5px 10px; font-size: 0.8rem; box-shadow: 2px 2px 0 var(--black); }
 .brand-logo.custom { object-fit: contain; }
 .dock { border-radius: 6px 22px 6px 22px; }
 /* Claw marks under section titles. */

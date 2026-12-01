@@ -69,8 +69,8 @@ de certain n'est disponible, l'appli ne dit rien plutôt que de deviner.
 ## 5. Lire une mesure
 - **Nombre de combats** : chaque DPS est une moyenne sur des combats simulés (30 pour
   classer, 1 000 pour confirmer). Plus il y en a, plus la mesure est précise.
-- **±** : l'intervalle de confiance à 95 % de la mesure. Un gain plus petit que son ± est
-  affiché « pas de différence mesurable » : ce n'est pas un conseil.
+- **Marge ±** : l'intervalle où la vraie valeur a 95 % de chances de se trouver (survole « marge » dans l'appli). Un gain plus petit que sa marge est
+  affiché « Pas de différence mesurable » : ce n'est pas un conseil. Chaque résultat commence par son verdict : « Gain mesuré », « Pas de différence mesurable » ou « Perte mesurée ».
 - **Rotation publiée, cible de niveau 100** : les équipes sont jouées comme leur auteur les a
   publiées, contre la cible de la rotation, pas contre les ennemis du moment. Ton jeu réel
   peut différer.

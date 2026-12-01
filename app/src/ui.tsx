@@ -84,3 +84,17 @@ export function onArrows(e: React.KeyboardEvent<HTMLElement>, selector: string) 
 
 /** The same "loading" line everywhere something is read or computed. */
 export const Loading = ({ text }: { text: string }) => <p className="small muted loading" role="status">{text}</p>;
+
+/** 95 % margin of a mean measured over `n` fights with standard deviation `sd`. */
+export const margin = (sd: number, n: number) => (1.96 * sd) / Math.sqrt(Math.max(n, 1));
+
+/** "margin ± x", explained on hover. */
+export const Margin = ({ t, lang, pm, it }: { t: Strings; lang: string; pm: number; it: number }) => (
+  <span className="margin" title={fill(t.margin_help, { it: num(it, lang) })}>{fill(t.margin, { pm: num(pm, lang) })}</span>
+);
+
+/** Measured gain, no measurable difference, or measured loss: decided by the margin. */
+export const Verdict = ({ t, gain, pm }: { t: Strings; gain: number; pm: number }) => {
+  const kind = Math.abs(gain) <= pm ? "tie" : gain > 0 ? "gain" : "loss";
+  return <span className={`verdict ${kind}`}>{t[`vd_${kind}` as const]}</span>;
+};

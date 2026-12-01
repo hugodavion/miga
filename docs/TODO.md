@@ -224,17 +224,20 @@ pour de l'intox faute de source ou d'explication visibles.
   Fait : magasin commun (app/src/advice.ts) : résultat, test en cours et progression gardés en changeant d'onglet ou de page ; chaque résultat est aussi enregistré sur disque (advice-<test>-<version gcsim>.json) avec l'empreinte des builds et des rotations, relu au retour et affiché avec sa date ; ignoré si le compte, les rotations ou gcsim ont changé. Bouton « Refaire la mesure ».
 
 ### B. Lisibilité
-- [ ] **8.4 Taille et contraste du texte** (S)
+- [x] **8.4 Taille et contraste du texte** (S)
   Petit texte à 0,82 rem souvent en gris cendre : passer à 0,9 rem minimum, contraste
   vérifié (WCAG AA) pour tout texte utile ; le gris réservé aux précisions secondaires.
-- [ ] **8.5 Lignes du classement plus nettes** (S)
+  Fait : petit texte 0,82 → 0,92 rem, étiquettes en capitales au moins 0,8 rem ; le gris cendre de la palette (#ab9b97) garde un contraste d'environ 6,4:1 sur le fond (AA). Méthodes des tests repliées sous « Comment c'est mesuré ? ».
+- [x] **8.5 Lignes du classement plus nettes** (S)
   « Cristallisation 26 / par combat » sur trois lignes : une seule ligne « Cristallisation
   26/combat » ; noms sur une ligne quand la place le permet ; DPS et rang alignés.
-- [ ] **8.6 Le « ± » expliqué** (S)
+  Fait : une ligne par équipe = noms + DPS avec son unité, puis « Gel 53 · Cristallisation 11 /combat » sur une seule ligne, puis la barre.
+- [x] **8.6 Le « ± » expliqué** (S)
   Écrire « marge ± 417 » avec une infobulle (« 95 % de chances que la vraie valeur soit dans
   cette marge, d'après N combats ») et un rappel dans le guide. Verdict en tête de chaque
   résultat : « Gain mesuré » / « Pas de différence mesurable » / « Perte mesurée »
   (déjà décidé par l'intervalle, seulement mieux montré).
+  Fait : un seul sens pour ± dans toute l'appli, « marge ± x » = marge à 95 % de la moyenne (avant, l'en-tête et l'accueil montraient l'écart-type des combats), expliquée au survol et sous chaque résultat ; pastilles « Gain mesuré » / « Pas de différence mesurable » / « Perte mesurée » sur les armes, artefacts, sets et la progression.
 
 ### C. Visuels
 - [ ] **8.7 Graphiques des mesures gcsim** (M)

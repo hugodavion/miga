@@ -3,7 +3,7 @@ import { runAdvice, useAdvice, type AdviceKind, type AdviceState } from "../advi
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type SetAdvice, type SetTrial, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
-import { errorText, Loading, num, onArrows, problemText, Step } from "../ui";
+import { errorText, Loading, margin, Margin, num, onArrows, problemText, Step, Verdict } from "../ui";
 import { auraName, elementName, reactionName } from "../names";
 
 interface Props {
@@ -245,18 +245,17 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
           <span key={k} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
         ))}
       </span>
-      <span className="tm-dps">{fmt(r.dps / (r.targets ?? 1), lang)}</span>
-      <span className="tm-measures small">
+      <span className="tm-dps">{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">DPS</span></span>
+      <span className="tm-measures">
         {!known ? <span className="muted">{t.gc_noMeasures}</span>
           : reactions.length === 0 ? <span className="muted">{t.gc_noReaction}</span>
           : <>
-            {reactions.slice(0, ROW_REACTIONS).map(([k, n]) => (
-              <span key={k} className="tm-measure">{reactionName(t, k)} <strong>{count(n, lang)}</strong></span>
+            {reactions.slice(0, ROW_REACTIONS).map(([k, n], i) => (
+              <span key={k} className="tm-measure">{i > 0 && " · "}{reactionName(t, k)} <strong>{count(n, lang)}</strong></span>
             ))}
-            <span className="muted">{t.gc_perFight}{reactions.length > ROW_REACTIONS ? ` · +${reactions.length - ROW_REACTIONS}` : ""}</span>
+            <span className="muted"> {t.gc_perFight}{reactions.length > ROW_REACTIONS ? ` · +${reactions.length - ROW_REACTIONS}` : ""}</span>
           </>}
       </span>
-      <span className="small muted tm-dps-unit">DPS</span>
       <span className="tm-track thin"><span className="tm-fill" style={{ width: `${(r.dps / Math.max(best, 1)) * 100}%` }} /></span>
     </button>
   );
@@ -276,7 +275,7 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
   return (
     <section className="tm-box">
       <h4>{t.wp_title}</h4>
-      <p className="small muted">{t.wp_text}</p>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.wp_text}</p></details>
       {caption && <p className="small">{caption}</p>}
       <AdviceControls t={t} lang={lang} kind="weapons" entryId={entryId} state={a} label={t.wp_run} name={name} />
       {members && (
@@ -288,6 +287,7 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
             return (
               <div key={m.character} className="wp-member">
                 <strong>{name(m.character)}</strong>
+                {m.gain !== null && best && cur && <Verdict t={t} gain={m.gain} pm={1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations))} />}
                 {m.gain !== null && best && cur && m.gain <= 1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)) ? (
                   <p className="small muted">{fill(t.wp_tie, { weapon: label(best), current: label(cur), gain: num(m.gain, lang), pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang) })}</p>
                 ) : m.gain !== null && best && cur ? (
@@ -307,7 +307,7 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
                       <li key={i} className={w.current ? "current" : ""}>
                         <span>{label(w)}{w.current && ` · ${t.wp_current}`}{w.heldBy && ` · ${fill(t.wp_heldShort, { name: name(w.heldBy) })}`}</span>
                         <span>{w.dps !== null
-                          ? `${num(w.dps, lang)} ± ${num(1.96 * se(w.sd, w.iterations), lang)} · ${fill(t.wp_fights, { n: num(w.iterations, lang) })}`
+                          ? `${num(w.dps, lang)} · ${fill(t.margin, { pm: num(1.96 * se(w.sd, w.iterations), lang) })} · ${fill(t.wp_fights, { n: num(w.iterations, lang) })}`
                           : w.problems.length ? w.problems.map((p) => problemText(t, p, name)).join(" ; ") : t.wp_notSimulated}</span>
                       </li>
                     ))}
@@ -331,7 +331,7 @@ function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; en
   return (
     <section className="tm-box">
       <h4>{t.ar_title}</h4>
-      <p className="small muted">{t.ar_text}</p>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.ar_text}</p></details>
       <AdviceControls t={t} lang={lang} kind="artifacts" entryId={entryId} state={a} label={t.ar_run} name={name} />
       {advice && (advice.swaps.length === 0 ? (
         <p className="small muted">{fill(t.ar_none, { n: num(advice.tried, lang) })}</p>
@@ -345,7 +345,7 @@ function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; en
                   {s.heldBy && <span className="muted"> · {fill(t.wp_heldShort, { name: name(s.heldBy) })}</span>}
                 </div>
                 <div className="small muted">{s.substats.map(([k, v]) => `${stat(k)} ${value(k, v)}`).join(" · ")}</div>
-                <div className="small">{fill(t.ar_step, { gain: num(s.dps - s.baseDps, lang), pm: num(1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)), lang) })}</div>
+                <div className="small"><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> {fill(t.ar_step, { gain: num(s.dps - s.baseDps, lang), pm: num(1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)), lang) })}</div>
               </li>
             ))}
           </ol>
@@ -376,14 +376,14 @@ function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId
   };
   const row = (s: SetTrial) => (
     <li key={s.set + (s.second ?? "")}>
-      <div><strong>{s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
+      <div><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> <strong>{s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
       <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${s.second && p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}</div>
     </li>
   );
   return (
     <section className="tm-box">
       <h4>{t.st_title}</h4>
-      <p className="small muted">{t.st_text}</p>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.st_text}</p></details>
       <AdviceControls t={t} lang={lang} kind="sets" entryId={entryId} state={a} label={t.st_run} name={name} />
       {advice && (
         <div className="wp-members">
@@ -421,7 +421,7 @@ function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string;
   return (
     <section className="tm-box">
       <h4>{t.pg_title}</h4>
-      <p className="small muted">{t.pg_text}</p>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.pg_text}</p></details>
       <AdviceControls t={t} lang={lang} kind="progression" entryId={entryId} state={a} label={t.pg_run} name={name} />
       {gains && (gains.length === 0 ? <p className="small muted">{t.pg_none}</p> : (
         <ol className="wp-list small">
@@ -432,7 +432,7 @@ function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string;
               <li key={i}>
                 <span><strong>{name(g.character)}</strong> · {label(g)}</span>
                 <span className={Math.abs(gain) <= pm ? "muted" : gain > 0 ? "" : "warn"}>
-                  {Math.abs(gain) <= pm ? fill(t.pg_tie, { gain: num(gain, lang), pm: num(pm, lang) }) : `${gain > 0 ? "+" : "−"}${num(Math.abs(gain), lang)} DPS (± ${num(pm, lang)})`}
+                  <Verdict t={t} gain={gain} pm={pm} /> {fill(t.pg_tie, { gain: `${gain >= 0 ? "+" : "−"}${num(Math.abs(gain), lang)}`, pm: num(pm, lang) })}
                 </span>
               </li>
             );
@@ -459,6 +459,7 @@ function AdviceControls({ t, lang, kind, entryId, state, label, name }: {
         </div>
       )}
       {error != null && <p className="small warn">{errorText(t, error, name)}</p>}
+      {result != null && !running && <p className="small muted margin-explain">{t.margin_explain}</p>}
       {result != null && !running && (
         <div className="adv-meta small muted">
           {created && <span>{fill(t.adv_measuredOn, { date: new Date(created * 1000).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" }) })}</span>}
@@ -486,7 +487,7 @@ function Compare({ t, lang, r, others, rankOf, name, element }: {
       <div className="cmp-col">
         <span className="tm-pill">{fill(t.gc_rankOf, { n: rankOf.get(x.entryId) ?? 0 })}</span>
         <strong>{x.team.map(name).join(" · ")}</strong>
-        <span className="tm-mid">{fmt(x.dps / tg, lang)} <span className="small muted">DPS ± {fmt(x.sd / tg, lang)} · {fill(t.wp_fights, { n: fmt(x.iterations, lang) })}</span></span>
+        <span className="tm-mid">{fmt(x.dps / tg, lang)} <span className="small muted">{fill(t.gc_dpsMargin, { pm: fmt(margin(x.sd, x.iterations) / tg, lang), it: fmt(x.iterations, lang) })}</span></span>
         <ul className="small">
           {shares.map(([k, v]) => <li key={k}><span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span> {Math.round((v / Math.max(x.dps, 1)) * 100)} %</li>)}
         </ul>
@@ -580,7 +581,7 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
         </div>
         <div className="tm-detail-dps">
           <div className="tm-big">{fmt(dps / tg, lang)}</div>
-          <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(sd / tg, lang), total: fmt(dps, lang) }) : `DPS ± ${fmt(sd, lang)}`}</div>
+          <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(sd, fights) / tg, lang), total: fmt(dps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(sd, fights)} it={fights} /> · {fill(t.wp_fights, { n: fmt(fights, lang) })}</>}</div>
         </div>
       </div>
 

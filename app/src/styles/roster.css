@@ -6,11 +6,11 @@
 .search { flex: 1; min-width: 200px; }
 .search:focus, .select:focus { border-color: var(--red); box-shadow: 3px 3px 0 var(--red-deep); }
 .toolbar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 22px; }
-.stars { font-size: 0.74rem; letter-spacing: -1px; text-shadow: 1px 1px 0 var(--black); }
+.stars { font-size: 0.8rem; letter-spacing: -1px; text-shadow: 1px 1px 0 var(--black); }
 .stars.r5 { color: var(--gold); }
 .stars.r4 { color: #c79bff; }
 .stars.r3 { color: #8dbdf0; }
-.cons { display: inline-block; font-family: var(--ui); font-size: 0.74rem; padding: 0 7px; border-radius: 6px; background: var(--black); color: var(--gold-2); border: 1.5px solid var(--gold); }
+.cons { display: inline-block; font-family: var(--ui); font-size: 0.8rem; padding: 0 7px; border-radius: 6px; background: var(--black); color: var(--gold-2); border: 1.5px solid var(--gold); }
 .roster .toolbar { position: sticky; top: -10px; z-index: 2; padding: 10px 0 14px; background: linear-gradient(180deg, rgba(23,12,18,0.96) 65%, rgba(23,12,18,0)); }
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
 .char-card {
@@ -26,7 +26,7 @@
 .char-card.sel { border-color: var(--red); }
 .char-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .char-name { font-family: var(--ui); font-size: 1.1rem; letter-spacing: 0.02em; }
-.char-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.78rem; margin-top: auto; color: var(--muted); }
+.char-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; margin-top: auto; color: var(--muted); }
 .sheet {
   position: fixed; top: 84px; right: 0; bottom: 0; width: min(500px, 92vw); z-index: 5; overflow: auto; padding: 24px 26px 130px;
   background: var(--char); border-left: 4px solid var(--red); box-shadow: -10px 0 0 var(--black), -30px 0 60px rgba(0,0,0,0.6);
@@ -39,7 +39,7 @@
 .drawer-body { margin-top: 16px; }
 .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .fact { padding: 10px 12px; border-radius: 10px; background: var(--panel); border: var(--outline); box-shadow: 3px 3px 0 var(--black); }
-.fact .muted { font-family: var(--ui); text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.08em; }
+.fact .muted { font-family: var(--ui); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.08em; }
 .fact-v { font-family: var(--ui); margin-top: 2px; font-size: 1rem; }
 /* Giant initial watermark on character cards. */
 .watermark {
@@ -52,6 +52,6 @@
 .ro-artifacts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .ro-artifact { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; border: var(--outline); background: var(--panel); }
 .ro-artifact.empty { border-style: dashed; }
-.ro-artifact ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.82rem; display: flex; flex-direction: column; gap: 2px; }
+.ro-artifact ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.92rem; display: flex; flex-direction: column; gap: 2px; }
 .ro-artifact li { display: flex; justify-content: space-between; gap: 8px; }
 .drawer-body > .btn { align-self: flex-start; }
