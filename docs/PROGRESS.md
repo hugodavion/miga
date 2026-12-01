@@ -203,7 +203,7 @@ _Dernière mise à jour : 2026-11-30_
 - « À propos » → Mises à jour : M.I.G.A. (updater signé, à activer selon `docs/RELEASING.md`), gcsim (nouvelle version vérifiée puis contrôlée sur un combat de référence), rotations.
 
 ## Sets complets (2026-12-01)
-- Chaque set 4 pièces que chaque membre peut assembler est mesuré porté par gcsim ; les meilleurs confirmés à 1 000 combats.
+- Chaque set 4 pièces et les meilleures paires 2 + 2 que chaque membre peut assembler sont mesurés portés par gcsim ; les meilleurs de chaque forme confirmés à 1 000 combats.
 
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).

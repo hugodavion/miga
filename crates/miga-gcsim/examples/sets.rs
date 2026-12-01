@@ -42,11 +42,12 @@ fn main() {
     );
     for m in &advice.members {
         println!("  {}: {} sets", m.character, m.sets.len());
-        for s in m.sets.iter().take(5) {
+        for s in m.sets.iter().take(7) {
             let se = |sd: f64| sd / (s.iterations as f64).sqrt();
             println!(
-                "    {} ({} fights): {:.0} vs {:.0} ({:+.0} ± {:.0}) pieces {:?}",
+                "    {}{} ({} fights): {:.0} vs {:.0} ({:+.0} ± {:.0}) pieces {:?}",
                 s.set,
+                s.second.as_ref().map(|x| format!(" + {x}")).unwrap_or_default(),
                 s.iterations,
                 s.dps,
                 s.base_dps,

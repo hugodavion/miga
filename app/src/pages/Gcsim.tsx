@@ -443,9 +443,9 @@ function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId
     return fill(Math.abs(gain) <= pm ? t.st_tie : t.st_gain, { gain: sign, pm: num(pm, lang), it: num(s.iterations, lang) });
   };
   const row = (s: SetTrial) => (
-    <li key={s.set}>
-      <div><strong>{name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
-      <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}</div>
+    <li key={s.set + (s.second ?? "")}>
+      <div><strong>{s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
+      <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${s.second && p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}</div>
     </li>
   );
   return (

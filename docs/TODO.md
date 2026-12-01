@@ -106,7 +106,7 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
   Source : pièces possédées, gcsim.
   Fini quand : pour chaque personnage, les sets réalisables avec l'inventaire sont classés par gain mesuré.
   Fait : `optimize/sets.rs` + bloc « Sets complets ». Pour chaque membre, chaque set 4 pièces assemblable (pièces 5★ dans 4 emplacements, jamais celles d'un coéquipier) est mesuré porté ; pièce par emplacement choisie par sa mesure seule, 5e emplacement = pièce actuelle (chaque emplacement laissé mesuré si le set couvre les 5) ; 3 meilleurs confirmés à 1 000 combats. Compte de test, meilleure équipe : 924 builds en 56 s ; Skirk en Emblème +6 179 ± 190.
-  Reste : combinaisons 2 + 2 (non mesurées pour l'instant).
+  2 + 2 (2026-12-01) : bonus 2 pièces de chaque set mesuré seul (config gcsim sans les bonus du membre + ce seul bonus ; sert uniquement à choisir), puis toutes les paires des 6 meilleurs mesurées en vrais builds, chaque répartition des 4 emplacements ; 3 meilleurs 2 + 2 confirmés à 1 000 combats. Compte de test, meilleure équipe : 124 s ; Skirk en Noblesse (2) + Scarlet Proof (2) +9 716 ± 187, au-dessus de l'Emblème 4 pièces (+6 126).
 
 - [x] **3.4 Paires d'équipes pour l'Abîme** (M)
   Source : classement gcsim.

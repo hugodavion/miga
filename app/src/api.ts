@@ -111,9 +111,9 @@ export interface ArtifactAdvice {
   tried: number; swaps: ArtifactSwap[];
   combined: { baseDps: number; baseSd: number; dps: number; sd: number; iterations: number } | null;
 }
-/** One member wearing four pieces of one set (crates/miga-gcsim, `optimize::sets`). */
-export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; mainStat: string; level: number; current: boolean; heldBy: string | null }
-export interface SetTrial { set: string; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number }
+/** One member wearing four pieces of one set, or 2 + 2 of two sets (crates/miga-gcsim, `optimize::sets`). */
+export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; set?: string; mainStat: string; level: number; current: boolean; heldBy: string | null }
+export interface SetTrial { set: string; second?: string | null; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number }
 export interface SetAdvice { measured: number; members: { character: string; sets: SetTrial[] }[] }
 /** One step of a member measured alone (talent, level, weapon level). */
 export interface StepGain {

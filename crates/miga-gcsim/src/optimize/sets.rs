@@ -1,14 +1,23 @@
-//! Full set changes: for each member, every 4-piece set the player can assemble from
-//! owned 5★ pieces, measured with the set worn.
+//! Full set changes: for each member, the 4-piece sets and the 2 + 2 pairs of sets
+//! the player can assemble from owned 5★ pieces, measured with the sets worn.
 //!
-//! One piece alone never turns a 4-piece bonus on, so [`super::artifacts`] (one
-//! piece at a time) cannot see these changes. Here, for one member and one set:
-//! - the pieces of the set that could go in each slot are each measured alone in
+//! One piece alone never turns a set bonus on, so [`super::artifacts`] (one piece
+//! at a time) cannot see these changes. Here, for one member:
+//! - the pieces of a set that could go in each slot are each measured alone in
 //!   that slot. In one slot they all change the set counts the same way, so this
-//!   compares their stats only, and the best one is kept for that slot;
-//! - with pieces of the set in four slots, the fifth keeps the member's current
-//!   piece. When the set covers all five slots, each slot left out is measured;
-//! - the member's best builds are confirmed at the confirmation fights.
+//!   compares their stats only, and the best one is kept for that set and slot;
+//! - **4 pieces**: each set with pieces in four slots; the fifth slot keeps the
+//!   member's current piece (each slot left out is measured when the set covers
+//!   all five);
+//! - **2 + 2**: there are too many pairs to measure them all. The 2-piece bonus of
+//!   each set is first measured alone: the member keeps its pieces, its set
+//!   bonuses are taken out of gcsim's configuration and only that set's 2-piece
+//!   bonus is put in. These configurations are not real builds: they only choose
+//!   the [`PAIR_SETS`] sets whose pairs are measured. Each pair is then measured
+//!   as a real build, every way of splitting four slots between the two sets,
+//!   the fifth keeping the current piece;
+//! - the member's best 4-piece builds and best 2 + 2 builds are confirmed at the
+//!   confirmation fights.
 //!
 //! Everything shown is a gcsim measurement of a concrete build. It is the best
 //! build this search measured, never a proven optimum.
@@ -29,8 +38,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// Pieces that could go in each slot, by set.
 pub type SetOptions = BTreeMap<String, BTreeMap<Slot, Vec<usize>>>;
 
-/// Builds per member replayed at the confirmation fights.
+/// Builds of each kind (4 pieces, 2 + 2) per member replayed at the confirmation
+/// fights.
 pub const CONFIRM_SETS: usize = 3;
+
+/// Sets, by measured 2-piece bonus, whose pairs are measured as 2 + 2 builds.
+pub const PAIR_SETS: usize = 6;
 
 /// One piece of a set build.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,6 +52,9 @@ pub struct SetPiece {
     pub slot: Slot,
     /// Index in the export's artifact list.
     pub artifact: usize,
+    /// Set of the piece (GOOD key).
+    #[serde(default)]
+    pub set: String,
     pub main_stat: String,
     pub level: u32,
     /// Already worn by this member in the export.
@@ -47,11 +63,14 @@ pub struct SetPiece {
     pub held_by: Option<String>,
 }
 
-/// One member wearing four pieces of one set.
+/// One member wearing four pieces of one set, or two pieces each of two sets.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SetTrial {
     pub set: String,
+    /// The second set of a 2 + 2 build.
+    #[serde(default)]
+    pub second: Option<String>,
     pub pieces: Vec<SetPiece>,
     /// Team DPS with this build, and with the build as exported, at the same
     /// number of fights.
@@ -74,7 +93,7 @@ pub struct MemberSets {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SetAdvice {
-    /// Builds measured (single pieces and set builds).
+    /// Builds measured (single pieces, 2-piece bonuses and set builds).
     pub measured: usize,
     pub members: Vec<MemberSets>,
 }
@@ -107,8 +126,8 @@ pub fn set_options(
     out
 }
 
-/// 5★ sets gcsim knows with pieces for at least four slots of `character`.
-pub fn wearable_sets(acc: &Account, character: &str, team: &[String]) -> SetOptions {
+/// 5★ sets gcsim knows with pieces for at least `slots` slots of `character`.
+pub fn sets_covering(acc: &Account, character: &str, team: &[String], slots: usize) -> SetOptions {
     let mut sets: Vec<&str> = acc
         .artifacts
         .iter()
@@ -119,20 +138,78 @@ pub fn wearable_sets(acc: &Account, character: &str, team: &[String]) -> SetOpti
     sets.dedup();
     sets.into_iter()
         .map(|s| (s.to_string(), set_options(acc, character, s, team)))
-        .filter(|(_, o)| o.len() >= 4)
+        .filter(|(_, o)| o.len() >= slots)
         .collect()
 }
 
-/// The four slots to fill with the set: each choice of four among the slots
-/// covered (one when exactly four are).
-fn slot_choices(covered: &[Slot]) -> Vec<Vec<Slot>> {
-    if covered.len() <= 4 {
-        return vec![covered.to_vec()];
+/// 5★ sets gcsim knows with pieces for at least four slots of `character`.
+pub fn wearable_sets(acc: &Account, character: &str, team: &[String]) -> SetOptions {
+    sets_covering(acc, character, team, 4)
+}
+
+/// The same gcsim configuration with the set bonuses of character `name` (gcsim
+/// key) replaced by `sets` (gcsim set key, piece count). Its pieces' stats are
+/// left as they are.
+pub fn with_set_bonuses(config: &str, name: &str, sets: &[(&str, u32)]) -> String {
+    let set_line = format!("{name} add set=");
+    let char_line = format!("{name} char ");
+    let mut out = String::new();
+    for line in config.lines() {
+        let t = line.trim_start();
+        if t.starts_with(&set_line) {
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+        if t.starts_with(&char_line) {
+            for (s, n) in sets {
+                out.push_str(&format!("{name} add set=\"{s}\" count={n};\n"));
+            }
+        }
     }
-    covered
-        .iter()
-        .map(|left| covered.iter().copied().filter(|s| s != left).collect())
-        .collect()
+    out
+}
+
+/// Ways to fill four slots with `want` sets (each set with its number of slots),
+/// using only slots each set covers; the fifth slot is left as it is.
+pub fn slot_splits(covered: &[&[Slot]], want: &[usize]) -> Vec<Vec<(usize, Slot)>> {
+    fn go(
+        covered: &[&[Slot]],
+        left: &mut Vec<usize>,
+        slots: &[Slot],
+        acc: &mut Vec<(usize, Slot)>,
+        out: &mut Vec<Vec<(usize, Slot)>>,
+    ) {
+        if left.iter().all(|n| *n == 0) {
+            out.push(acc.clone());
+            return;
+        }
+        let Some((&s, rest)) = slots.split_first() else {
+            return;
+        };
+        // Slot left as it is (at most one per build: four filled out of five).
+        if rest.len() >= left.iter().sum::<usize>() {
+            go(covered, left, rest, acc, out);
+        }
+        for k in 0..left.len() {
+            if left[k] > 0 && covered[k].contains(&s) {
+                left[k] -= 1;
+                acc.push((k, s));
+                go(covered, left, rest, acc, out);
+                acc.pop();
+                left[k] += 1;
+            }
+        }
+    }
+    let mut out = Vec::new();
+    go(
+        covered,
+        &mut want.to_vec(),
+        &Slot::ALL,
+        &mut Vec::new(),
+        &mut out,
+    );
+    out
 }
 
 fn piece(acc: &Account, character: &str, i: usize) -> SetPiece {
@@ -140,6 +217,7 @@ fn piece(acc: &Account, character: &str, i: usize) -> SetPiece {
     SetPiece {
         slot: a.slot,
         artifact: i,
+        set: a.set_key.clone(),
         main_stat: a.main_stat.good_key().to_string(),
         level: a.level,
         current: a.equipped_by.as_deref() == Some(character),
@@ -172,8 +250,11 @@ fn parallel<J: Sync, R: Send>(
     out.into_inner().expect("results")
 }
 
-/// Every 4-piece set each owned member of `entry`'s team can wear, measured.
-/// `None` when cancelled.
+/// A set build to measure: member, sets (one or two), pieces.
+type Build = (String, Vec<String>, Vec<usize>);
+
+/// Every 4-piece set and the best 2 + 2 pairs each owned member of `entry`'s team
+/// can wear, measured. `None` when cancelled.
 pub fn sets(
     gd: &GameData,
     acc: &Account,
@@ -195,14 +276,74 @@ pub fn sets(
         .collect();
     let options: Vec<(String, SetOptions)> = team
         .iter()
-        .map(|c| (c.clone(), wearable_sets(acc, c, &team)))
+        .map(|c| (c.clone(), sets_covering(acc, c, &team, 2)))
         .collect();
-    // Single pieces to compare: only where a slot has more than one choice.
+    let new: Mutex<BTreeMap<String, Measured>> = Mutex::new(BTreeMap::new());
+    let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
+    let done = AtomicUsize::new(0);
+    // The total grows as each stage knows its jobs.
+    let total = AtomicUsize::new(1);
+    let tick = || {
+        progress(
+            done.fetch_add(1, Ordering::SeqCst) + 1,
+            total.load(Ordering::SeqCst),
+        )
+    };
+    let run_cfg = |cfg: &str, dir: &str| measure(gcsim, cfg, &workdir.join(dir), opts, &new);
+    let short = |a: &Account, dir: &str| {
+        fight_config(gd, a, entry, opts.iterations)
+            .ok()
+            .and_then(|cfg| run_cfg(&cfg, dir))
+    };
+    let base_cfg = fight_config(gd, acc, entry, opts.iterations).ok()?;
+    let base_short = run_cfg(&base_cfg, "base")?;
+    tick();
+
+    // 1. Each set's 2-piece bonus alone, to choose the pairs (not real builds).
+    let bonus_jobs: Vec<(String, Option<String>)> = options
+        .iter()
+        .filter(|(_, s)| s.len() >= 2)
+        .flat_map(|(c, s)| {
+            std::iter::once((c.clone(), None)).chain(s.keys().map(|k| (c.clone(), Some(k.clone()))))
+        })
+        .collect();
+    total.fetch_add(bonus_jobs.len(), Ordering::SeqCst);
+    let bonus = parallel(&bonus_jobs, opts.workers, &stopped, &|w, (c, s)| {
+        let name = char_key(c);
+        let lower = s.as_ref().map(|s| s.to_lowercase());
+        let sets: Vec<(&str, u32)> = lower.iter().map(|s| (s.as_str(), 2)).collect();
+        let m = run_cfg(&with_set_bonuses(&base_cfg, &name, &sets), &format!("w{w}"));
+        tick();
+        m.map(|m| m.dps.mean)
+    });
+    if stopped() {
+        return None;
+    }
+    let mut pair_sets: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (c, _) in &options {
+        let mut v: Vec<(String, f64)> = bonus_jobs
+            .iter()
+            .zip(&bonus)
+            .filter(|((m, s), _)| m == c && s.is_some())
+            .filter_map(|((_, s), d)| Some((s.clone()?, (*d)?)))
+            .collect();
+        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+        pair_sets.insert(
+            c.clone(),
+            v.into_iter().take(PAIR_SETS).map(|x| x.0).collect(),
+        );
+    }
+
+    // 2. Each piece alone in its slot, for the sets that will be built.
+    let used = |c: &str, set: &str, n: usize| -> bool {
+        n >= 4 || pair_sets.get(c).is_some_and(|v| v.iter().any(|s| s == set))
+    };
     let mut singles: Vec<(String, usize)> = options
         .iter()
         .flat_map(|(c, sets)| {
-            sets.values()
-                .flat_map(|slots| slots.values())
+            sets.iter()
+                .filter(|(set, slots)| used(c, set, slots.len()))
+                .flat_map(|(_, slots)| slots.values())
                 .filter(|v| v.len() > 1)
                 .flatten()
                 .filter(|&&i| acc.artifacts[i].equipped_by.as_deref() != Some(c.as_str()))
@@ -211,31 +352,7 @@ pub fn sets(
         .collect();
     singles.sort();
     singles.dedup();
-    let builds_per_set: usize = options
-        .iter()
-        .flat_map(|(_, s)| {
-            s.values()
-                .map(|o| slot_choices(&o.keys().copied().collect::<Vec<_>>()).len())
-        })
-        .sum();
-    let confirms = 1 + options
-        .iter()
-        .map(|(_, s)| s.len().min(CONFIRM_SETS))
-        .sum::<usize>();
-    let total = 1 + singles.len() + builds_per_set + confirms;
-    let done = AtomicUsize::new(0);
-    let tick = || progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
-    let new: Mutex<BTreeMap<String, Measured>> = Mutex::new(BTreeMap::new());
-    let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
-    let short = |a: &Account, dir: &str| {
-        fight_config(gd, a, entry, opts.iterations)
-            .ok()
-            .and_then(|cfg| measure(gcsim, &cfg, &workdir.join(dir), opts, &new))
-    };
-    let base_short = short(acc, "base")?;
-    tick();
-
-    // 1. Each piece alone in its slot.
+    total.fetch_add(singles.len(), Ordering::SeqCst);
     let single_dps: BTreeMap<(String, usize), f64> = singles
         .iter()
         .zip(parallel(&singles, opts.workers, &stopped, &|w, (c, i)| {
@@ -255,38 +372,54 @@ pub fn sets(
             single_dps.get(&(c.to_string(), i)).copied()
         }
     };
+    // Best measured piece of each set in each slot.
+    let best_pieces = |c: &str, slots: &BTreeMap<Slot, Vec<usize>>| -> BTreeMap<Slot, usize> {
+        slots
+            .iter()
+            .filter_map(|(s, v)| {
+                let pick = if v.len() == 1 {
+                    Some(v[0])
+                } else {
+                    v.iter()
+                        .filter_map(|&i| alone(c, i).map(|d| (i, d)))
+                        .max_by(|a, b| a.1.total_cmp(&b.1))
+                        .map(|(i, _)| i)
+                };
+                pick.map(|i| (*s, i))
+            })
+            .collect()
+    };
 
-    // 2. Set builds: best measured piece per slot, each choice of four slots.
-    let mut builds: Vec<(String, String, Vec<usize>)> = Vec::new();
+    // 3. Set builds: 4 pieces of one set, 2 + 2 of the chosen sets.
+    let mut builds: Vec<Build> = Vec::new();
     for (c, sets) in &options {
-        for (set, slots) in sets {
-            let best: BTreeMap<Slot, usize> = slots
-                .iter()
-                .filter_map(|(s, v)| {
-                    let pick = if v.len() == 1 {
-                        Some(v[0])
-                    } else {
-                        v.iter()
-                            .filter_map(|&i| alone(c, i).map(|d| (i, d)))
-                            .max_by(|a, b| a.1.total_cmp(&b.1))
-                            .map(|(i, _)| i)
-                    };
-                    pick.map(|i| (*s, i))
-                })
-                .collect();
-            let covered: Vec<Slot> = best.keys().copied().collect();
-            if covered.len() < 4 {
-                continue;
+        let best: BTreeMap<&String, BTreeMap<Slot, usize>> =
+            sets.iter().map(|(s, o)| (s, best_pieces(c, o))).collect();
+        let mut groups: Vec<Vec<&String>> = best
+            .iter()
+            .filter(|(_, p)| p.len() >= 4)
+            .map(|(s, _)| vec![*s])
+            .collect();
+        let chosen = &pair_sets[c];
+        for (i, a) in chosen.iter().enumerate() {
+            for b in &chosen[i + 1..] {
+                groups.push(vec![a, b]);
             }
-            for four in slot_choices(&covered) {
-                builds.push((
-                    c.clone(),
-                    set.clone(),
-                    four.iter().map(|s| best[s]).collect(),
-                ));
+        }
+        for g in groups {
+            let want: Vec<usize> = if g.len() == 1 { vec![4] } else { vec![2, 2] };
+            let covered: Vec<Vec<Slot>> = g
+                .iter()
+                .map(|s| best[s].keys().copied().collect())
+                .collect();
+            let refs: Vec<&[Slot]> = covered.iter().map(|v| v.as_slice()).collect();
+            for split in slot_splits(&refs, &want) {
+                let pieces = split.iter().map(|(k, s)| best[g[*k]][s]).collect();
+                builds.push((c.clone(), g.iter().map(|s| (*s).clone()).collect(), pieces));
             }
         }
     }
+    total.fetch_add(builds.len(), Ordering::SeqCst);
     let wear = |c: &str, pieces: &[usize]| {
         pieces.iter().fold(acc.clone(), |a, &i| {
             if a.artifacts[i].equipped_by.as_deref() == Some(c) {
@@ -304,56 +437,75 @@ pub fn sets(
     if stopped() {
         return None;
     }
-    // Best build of each (member, set).
-    let mut best: BTreeMap<(String, String), (Vec<usize>, Measured)> = BTreeMap::new();
-    for ((c, set, p), m) in builds.into_iter().zip(build_dps) {
+    // Best build of each (member, sets).
+    let mut best: BTreeMap<(String, Vec<String>), (Vec<usize>, Measured)> = BTreeMap::new();
+    let measured_builds = builds.len();
+    for ((c, sets, p), m) in builds.into_iter().zip(build_dps) {
         let Some(m) = m else { continue };
-        let k = (c, set);
+        let k = (c, sets);
         if best.get(&k).is_none_or(|(_, b)| m.dps.mean > b.dps.mean) {
             best.insert(k, (p, m));
         }
     }
 
-    // 3. Each member's best builds at the confirmation fights.
+    // 4. Each member's best builds of each kind at the confirmation fights.
     let confirm = |a: &Account| {
         fight_config(gd, a, entry, opts.confirm_iterations)
             .ok()
-            .and_then(|cfg| measure(gcsim, &cfg, &workdir.join("confirm"), opts, &new))
+            .and_then(|cfg| run_cfg(&cfg, "confirm"))
     };
+    let to_confirm: usize = team
+        .iter()
+        .map(|c| {
+            [1, 2]
+                .iter()
+                .map(|n| {
+                    best.keys()
+                        .filter(|(m, s)| m == c && s.len() == *n)
+                        .count()
+                        .min(CONFIRM_SETS)
+                })
+                .sum::<usize>()
+        })
+        .sum();
+    total.fetch_add(1 + to_confirm, Ordering::SeqCst);
     let base = confirm(acc)?;
     tick();
     let mut members = Vec::new();
     for c in &team {
-        let mut mine: Vec<(String, Vec<usize>, Measured)> = best
-            .iter()
-            .filter(|((m, _), _)| m == c)
-            .map(|((_, s), (p, m))| (s.clone(), p.clone(), m.clone()))
-            .collect();
-        mine.sort_by(|a, b| b.2.dps.mean.total_cmp(&a.2.dps.mean));
         let mut sets = Vec::new();
-        for (n, (set, p, short_m)) in mine.into_iter().enumerate() {
-            if stopped() {
-                return None;
-            }
-            let (m, b) = if n < CONFIRM_SETS {
-                let m = confirm(&wear(c, &p));
-                tick();
-                match m {
-                    Some(m) => (m, &base),
-                    None => continue,
+        for n in [1, 2] {
+            let mut mine: Vec<(Vec<String>, Vec<usize>, Measured)> = best
+                .iter()
+                .filter(|((m, s), _)| m == c && s.len() == n)
+                .map(|((_, s), (p, m))| (s.clone(), p.clone(), m.clone()))
+                .collect();
+            mine.sort_by(|a, b| b.2.dps.mean.total_cmp(&a.2.dps.mean));
+            for (k, (names, p, short_m)) in mine.into_iter().enumerate() {
+                if stopped() {
+                    return None;
                 }
-            } else {
-                (short_m, &base_short)
-            };
-            sets.push(SetTrial {
-                set,
-                pieces: p.iter().map(|&i| piece(acc, c, i)).collect(),
-                dps: m.dps.mean,
-                sd: m.dps.sd,
-                base_dps: b.dps.mean,
-                base_sd: b.dps.sd,
-                iterations: m.iterations,
-            });
+                let (m, b) = if k < CONFIRM_SETS {
+                    let m = confirm(&wear(c, &p));
+                    tick();
+                    match m {
+                        Some(m) => (m, &base),
+                        None => continue,
+                    }
+                } else {
+                    (short_m, &base_short)
+                };
+                sets.push(SetTrial {
+                    set: names[0].clone(),
+                    second: names.get(1).cloned(),
+                    pieces: p.iter().map(|&i| piece(acc, c, i)).collect(),
+                    dps: m.dps.mean,
+                    sd: m.dps.sd,
+                    base_dps: b.dps.mean,
+                    base_sd: b.dps.sd,
+                    iterations: m.iterations,
+                });
+            }
         }
         // Confirmed builds first, each group by measured DPS.
         sets.sort_by(|a, b| {
@@ -366,8 +518,9 @@ pub fn sets(
             sets,
         });
     }
-    progress(total, total);
-    let measured = singles.len() + best.len();
+    let t = total.load(Ordering::SeqCst);
+    progress(t, t);
+    let measured = bonus_jobs.len() + singles.len() + measured_builds;
     Some((
         SetAdvice { measured, members },
         new.into_inner().expect("measured"),

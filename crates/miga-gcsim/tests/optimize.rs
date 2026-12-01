@@ -204,3 +204,35 @@ fn wearable_sets_need_four_slots_of_owned_5_star_pieces() {
     let alone = wearable_sets(&acc, "Bennett", &["Bennett".to_string()]);
     assert_eq!(alone["NoblesseOblige"][&Slot::Circlet], vec![5]);
 }
+
+#[test]
+fn slot_splits_fill_four_slots_from_what_each_set_covers() {
+    use miga_gcsim::optimize::slot_splits;
+    let all = Slot::ALL;
+    // One set in all five slots: each slot left out once.
+    assert_eq!(slot_splits(&[&all], &[4]).len(), 5);
+    // Two sets in all five slots: 5 slots left out × 6 ways to split the rest.
+    let two = slot_splits(&[&all, &all], &[2, 2]);
+    assert_eq!(two.len(), 30);
+    assert!(two.iter().all(|s| s.len() == 4
+        && s.iter().filter(|(k, _)| *k == 0).count() == 2));
+    // A set missing the circlet never gets it.
+    let no_circlet = [Slot::Flower, Slot::Plume, Slot::Sands, Slot::Goblet];
+    let split = slot_splits(&[&no_circlet, &all], &[2, 2]);
+    assert!(split.iter().all(|s| !s.contains(&(0, Slot::Circlet))));
+    // Not enough slots: nothing.
+    assert!(slot_splits(&[&no_circlet[..3]], &[4]).is_empty());
+}
+
+#[test]
+fn set_bonuses_are_replaced_for_one_character_only() {
+    use miga_gcsim::optimize::with_set_bonuses;
+    let cfg = "skirk char lvl=90/90 cons=0 talent=9,9,9;\nskirk add set=\"marechausseehunter\" count=4;\nfurina char lvl=90/90 cons=0 talent=9,9,9;\nfurina add set=\"goldentroupe\" count=4;\nactive skirk;\n";
+    let out = with_set_bonuses(cfg, "skirk", &[("gladiatorsfinale", 2)]);
+    assert!(!out.contains("marechausseehunter"));
+    assert!(out.contains("skirk add set=\"gladiatorsfinale\" count=2;"));
+    assert!(out.contains("furina add set=\"goldentroupe\" count=4;"));
+    assert!(out.find("gladiators").unwrap() < out.find("furina char").unwrap());
+    let none = with_set_bonuses(cfg, "skirk", &[]);
+    assert!(!none.contains("skirk add set="));
+}
