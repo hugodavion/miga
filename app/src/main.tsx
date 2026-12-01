@@ -6,7 +6,11 @@ import "@fontsource/zen-kaku-gothic-new/latin-400.css";
 import "@fontsource/zen-kaku-gothic-new/latin-500.css";
 import "@fontsource/zen-kaku-gothic-new/latin-700.css";
 import "@fontsource/zen-kaku-gothic-new/latin-900.css";
-import "./style.css";
+import "./styles/base.css";
+import "./styles/teams.css";
+import "./styles/home.css";
+import "./styles/roster.css";
+import "./styles/about.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
