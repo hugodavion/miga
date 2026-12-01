@@ -191,3 +191,7 @@ input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; ve
 .btn:disabled { opacity: 0.45; transform: none; box-shadow: 2px 2px 0 var(--black); }
 .ok { color: #7fdc8a; }
 .link { cursor: var(--cursor-hot); }
+/* Keyboard focus, shown only when moving with the keyboard. */
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.loading { animation: loading-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes loading-pulse { from { opacity: 0.45; } to { opacity: 1; } }

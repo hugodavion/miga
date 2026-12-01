@@ -2,7 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useState } from "react";
 import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type SetAdvice, type SetTrial, type MemberWeapons, type StepGain, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
-import { errorText, num, problemText } from "../ui";
+import { errorText, Loading, num, onArrows, problemText, Step } from "../ui";
 import { auraName, elementName, reactionName } from "../names";
 
 interface Props {
@@ -94,7 +94,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
-  if (!status) return null;
+  if (!status) return <Loading text={t.loading} />;
 
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
@@ -120,13 +120,13 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
 
       {!setupDone && (
         <section className="gc-steps">
-          <Step n={1} done={status.installed} title={t.gc_step1}
+          <Step n={1} done={status.installed} now={!status.installed} title={t.gc_step1}
             text={status.installed ? fill(t.gc_installed, { tag: status.tag }) : fill(t.gc_installAsk, { tag: status.tag, mb: (status.size / 1048576).toFixed(1) })}
             action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
-          <Step n={2} done={status.cached > 0} title={t.gc_step2}
+          <Step n={2} done={status.cached > 0} now={status.installed && !status.cached} title={t.gc_step2}
             text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
             action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : status.cached ? t.gc_resync : t.gc_sync}</button>} />
-          <Step n={3} done={!!saved?.current} title={t.gc_step3}
+          <Step n={3} done={!!saved?.current} now={ready && !saved?.current} title={t.gc_step3}
             text={saved ? (saved.current ? fill(t.gc_analysisDone, { n: saved.analysis.ranked.length, date: new Date(saved.created * 1000).toLocaleDateString(lang) }) : t.gc_analysisStale) : t.gc_analysisAsk}
             action={analyzeButton || null} />
         </section>
@@ -174,7 +174,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
           {saved && !saved.current && <p className="small warn">{t.gc_analysisStale}</p>}
 
           <div className="tm-layout">
-            <section className="tm-list" aria-label={t.gc_ranking}>
+            <section className="tm-list" aria-label={t.gc_ranking} onKeyDown={(e) => onArrows(e, ".tm-row")}>
               {filtered.length === 0 && <p className="tm-empty">{t.gc_noMatch}</p>}
               <ol>
                 {list.map((r) => (
@@ -215,18 +215,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   );
 }
 
-function Step({ n, done, title, text, action }: { n: number; done: boolean; title: string; text: string; action: React.ReactNode }) {
-  return (
-    <div className={`gc-step ${done ? "done" : ""}`}>
-      <span className="gc-step-n">{done ? "✓" : n}</span>
-      <div className="gc-step-body">
-        <strong>{title}</strong>
-        <p className="small muted">{text}</p>
-      </div>
-      {action}
-    </div>
-  );
-}
 
 const carryOf = (r: Ranked) => Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
 /** Reactions shown on a list row (the detail shows them all). */

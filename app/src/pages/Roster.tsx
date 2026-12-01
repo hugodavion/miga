@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
 import { WeaponTest } from "./Gcsim";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Dot, Stars, errorText, num } from "../ui";
+import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
 import { IconClose } from "../Icons";
 import type { Nav } from "../App";
 
@@ -52,7 +52,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
           <span className="small muted">{fill(t.ro_count, { n: list.length })}</span>
         </div>
 
-        <div className="cards-grid">
+        <div className="cards-grid" onKeyDown={(e) => onArrows(e, ".char-card")}>
           {list.map((c) => {
             const b = view.builds[c.key];
             return (
@@ -145,7 +145,7 @@ function SheetWeapons({ t, lang, k, name }: { t: Strings; lang: Lang; k: string;
       .catch(() => live && setTeam(null));
     return () => { live = false; };
   }, [k]);
-  if (team === undefined) return null;
+  if (team === undefined) return <Loading text={t.loading} />;
   if (team === null) return <p className="small muted">{t.ro_weaponNoTeam}</p>;
   return (
     <WeaponTest t={t} lang={lang} entryId={team.entryId} name={name} only={k}
@@ -180,7 +180,7 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
     <section className="tm-box">
       <h4>{t.ro_gcsimStats}</h4>
       {!build.weapon ? <p className="small warn">{t.ro_noWeaponGcsim}</p>
-        : busy ? <p className="small muted">{t.gc_running}</p>
+        : busy ? <Loading text={t.gc_running} />
         : err ? <p className="small warn">{(err as { code?: string }).code === "notInstalled" ? t.ro_gcsimMissing : errorText(t, err, name)}</p>
         : res && (
           <>

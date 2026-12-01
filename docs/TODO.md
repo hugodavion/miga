@@ -169,20 +169,25 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
 
 ## 6. Interface et confort
 
-- [ ] **6.1 Premier lancement guidé** (S)
+- [x] **6.1 Premier lancement guidé** (S)
   Un seul parcours : importer, installer gcsim, récupérer les rotations, analyser, avec l'étape en cours mise en avant sur l'accueil.
+  Fait : tant qu'il n'y a pas de classement, l'accueil montre les 4 étapes (export ✓, gcsim, rotations, analyse) avec l'étape suivante mise en avant et un bouton vers « Mes équipes » ; même mise en avant sur « Mes équipes ». Les étapes attendent l'état réel de gcsim avant de s'afficher.
 
-- [ ] **6.2 Navigation au clavier** (S)
+- [x] **6.2 Navigation au clavier** (S)
   Flèches haut et bas dans le classement et la grille de personnages, Entrée pour ouvrir.
+  Fait : flèches dans le classement, le top 5 de l'accueil et la grille de personnages (Haut/Bas vers la ligne voisine, Gauche/Droite, Début/Fin), Entrée ouvre ; contour or au focus clavier.
 
-- [ ] **6.3 Relire la version anglaise** (S)
+- [x] **6.3 Relire la version anglaise** (S)
   Tous les textes EN, et la cohérence du vocabulaire officiel.
+  Fait : termes officiels anglais (Normal Attack, Elemental Skill, Elemental Burst, Stamina, Lv., Parametric Transformer, Spiral Abyss) ; « Profondeurs spiralées » en français d'après `terms.json` au lieu d'« Abîme ». Imaginarium Theater et Welkin Moon restent en anglais en français faute de source vérifiée.
 
-- [ ] **6.4 Largeur minimale** (S)
+- [x] **6.4 Largeur minimale** (S)
   Vérifier les 3 écrans à 1000 × 640 (taille minimale de la fenêtre) : pas de texte coupé, barre de navigation sans chevauchement.
+  Fait : à 1000 × 640, le détail d'une équipe passait sous les 111 équipes (largeurs de base réduites), « 32/36 » débordait de sa tuile (taille adaptée à la fenêtre), l'étape avec bouton était écrasée. Contrôle automatique : aucun texte coupé ni défilement horizontal sur les 3 écrans, FR et EN.
 
-- [ ] **6.5 Indicateurs de chargement** (S)
+- [x] **6.5 Indicateurs de chargement** (S)
   Squelettes ou états « en cours » cohérents sur les 3 écrans (stats gcsim, analyse, simulation précise).
+  Fait : un même indicateur « Chargement… » (accueil, « Mes équipes », fiche) ; plus d'écran vide ni d'étape affichée avant de connaître l'état.
 
 ## 7. Documentation
 

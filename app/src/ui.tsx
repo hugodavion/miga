@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { CmdError, Problem } from "./api";
 import { fill, type Strings } from "./i18n";
 
@@ -40,3 +41,46 @@ export function errorText(t: Strings, e: unknown, name: (k: string) => string = 
     default: return String(e);
   }
 }
+
+/** One step of the setup path; `now` puts the step to do next forward. */
+export function Step({ n, done, now, title, text, action }: { n: number; done: boolean; now?: boolean; title: string; text: string; action?: ReactNode }) {
+  return (
+    <div className={`gc-step ${done ? "done" : ""} ${now ? "now" : ""}`} aria-current={now ? "step" : undefined}>
+      <span className="gc-step-n">{done ? "✓" : n}</span>
+      <div className="gc-step-body">
+        <strong>{title}</strong>
+        <p className="small muted">{text}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Arrow keys move the focus between the `selector` buttons inside the element
+ *  (Up and Down to the nearest item of the row above or below, so grids work too;
+ *  Home and End to the first and last). Enter opens, as on any button. */
+export function onArrows(e: React.KeyboardEvent<HTMLElement>, selector: string) {
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>(selector)];
+  const i = items.indexOf(document.activeElement as HTMLElement);
+  if (i < 0) return;
+  let j: number;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const r = items[i].getBoundingClientRect();
+    const down = e.key === "ArrowDown";
+    const boxes = items.map((el, k) => ({ k, b: el.getBoundingClientRect() }))
+      .filter(({ b }) => (down ? b.top > r.top + 1 : b.top < r.top - 1));
+    if (!boxes.length) return;
+    const row = down ? Math.min(...boxes.map((x) => x.b.top)) : Math.max(...boxes.map((x) => x.b.top));
+    j = boxes.filter((x) => Math.abs(x.b.top - row) < 2)
+      .sort((a, b) => Math.abs(a.b.left - r.left) - Math.abs(b.b.left - r.left))[0].k;
+  } else if (e.key === "ArrowRight") j = Math.min(i + 1, items.length - 1);
+  else if (e.key === "ArrowLeft") j = Math.max(i - 1, 0);
+  else if (e.key === "Home") j = 0;
+  else if (e.key === "End") j = items.length - 1;
+  else return;
+  e.preventDefault();
+  items[j].focus();
+}
+
+/** The same "loading" line everywhere something is read or computed. */
+export const Loading = ({ text }: { text: string }) => <p className="small muted loading" role="status">{text}</p>;

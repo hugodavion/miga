@@ -48,10 +48,12 @@ const view: ImportView = {
   data: { gameVersion: "7.2", source: { name: "Genshin Optimizer", commit: "abcdef0123", license: "MIT" } },
 };
 
+// Changed by a test to see the app without an analysis.
+const mock = vi.hoisted(() => ({ saved: null as unknown }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
 vi.mock("../api", () => ({
   api: {
-    gcsimAnalysis: () => Promise.resolve(saved),
+    gcsimAnalysis: () => Promise.resolve(mock.saved),
     gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
     about: () => Promise.resolve({ app: "0.1.0", gcsimTag: "v2.50.0", gcsimCommit: "b107b5dc", data: view.data }),
     gcsimLatest: () => Promise.resolve({ tag: "v2.51.0", url: "", size: 37748736, sha256: "ab".repeat(32) }),
@@ -59,6 +61,7 @@ vi.mock("../api", () => ({
   },
 }));
 
+mock.saved = saved;
 const { Home } = await import("../pages/Home");
 const { Gcsim } = await import("../pages/Gcsim");
 const { Roster } = await import("../pages/Roster");
@@ -102,5 +105,38 @@ describe("screens", () => {
     expect(await screen.findByText(/gcsim v2\.51\.0 est disponible \(36\.0 Mo\).*abababababababab/)).toBeTruthy();
     expect(screen.getByText(t.up_install)).toBeTruthy();
     expect(screen.queryByText(/Revenir à/)).toBeNull();
+  });
+});
+
+describe("keyboard", () => {
+  it("arrow keys move the focus along a list of buttons", async () => {
+    const { onArrows } = await import("../ui");
+    render(<div onKeyDown={(e) => onArrows(e, "button")}><button>a</button><button>b</button><button>c</button></div>);
+    const [a, b, c] = screen.getAllByRole("button");
+    a.focus();
+    fireEvent.keyDown(a, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(b);
+    fireEvent.keyDown(b, { key: "End" });
+    expect(document.activeElement).toBe(c);
+    fireEvent.keyDown(c, { key: "Home" });
+    expect(document.activeElement).toBe(a);
+    fireEvent.keyDown(a, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(a);
+  });
+});
+
+describe("first run", () => {
+  it("home without an analysis puts the next setup step forward", async () => {
+    mock.saved = null;
+    try {
+      render(<Home t={t} lang="fr" view={view} busy={false} error={null} onFile={() => {}} onForget={() => {}} nav={nav} />);
+      expect(await screen.findByText(t.hm_setupTitle)).toBeTruthy();
+      // gcsim is installed in the mock and the rotations are cached: the analysis is next.
+      const now = document.querySelector(".gc-step.now");
+      expect(now?.textContent).toContain(t.gc_step3);
+      expect(screen.getByText(t.hm_continue)).toBeTruthy();
+    } finally {
+      mock.saved = saved;
+    }
   });
 });

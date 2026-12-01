@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
-import { api, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
+import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import ittoChibi from "../assets/itto-chibi.png";
-import { num, problemText } from "../ui";
+import { Loading, Step, num, onArrows, problemText } from "../ui";
 import { abyssPairs } from "../pairs";
 
 interface Props {
@@ -21,7 +21,8 @@ const fmt = num;
 
 /** Home: the account as exported (JSON) and its best teams as gcsim ranks them. */
 export function Home(p: Props) {
-  const [saved, setSaved] = useState<SavedAnalysis | null>(null);
+  // undefined while it is read, null when there is none.
+  const [saved, setSaved] = useState<SavedAnalysis | null | undefined>(undefined);
   useEffect(() => { if (p.view) api.gcsimAnalysis().then(setSaved).catch(() => setSaved(null)); }, [p.view]);
   if (!p.view) return <Hero {...p} />;
   const { t, view, lang } = p;
@@ -53,11 +54,7 @@ export function Home(p: Props) {
             </div>
           </>
         ) : (
-          <div className="hm-best-main">
-            <span className="tm-pill">{t.hm_bestTitle}</span>
-            <p>{t.hm_bestNone}</p>
-            <button className="btn" onClick={() => p.nav.openTeams()}>{t.hm_setupTeams}</button>
-          </div>
+          saved === undefined ? <Loading text={t.loading} /> : <Setup t={t} saved={saved} nav={p.nav} />
         )}
       </section>
 
@@ -65,7 +62,7 @@ export function Home(p: Props) {
         {ranked.length > 0 && (
           <section className="col">
             <h2 className="section-title">{t.hm_top}</h2>
-            <ol className="hm-top">
+            <ol className="hm-top" onKeyDown={(e) => onArrows(e, ".hm-top-row")}>
               {ranked.slice(0, 5).map((r, i) => (
                 <li key={r.entryId}>
                   <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId)}>
@@ -314,5 +311,28 @@ function FilePick({ label, onFile, primary }: { label: string; onFile: (s: strin
         e.target.value = "";
       }} />
     </>
+  );
+}
+
+/** First run: import, gcsim, rotations, analysis; the step to do next is put forward. */
+function Setup({ t, saved, nav }: { t: Strings; saved: SavedAnalysis | null; nav: Nav }) {
+  // undefined while it is read, null when it could not be.
+  const [status, setStatus] = useState<GcsimStatus | null | undefined>(undefined);
+  useEffect(() => { api.gcsimStatus().then(setStatus).catch(() => setStatus(null)); }, []);
+  if (status === undefined) return <Loading text={t.loading} />;
+  const done = [true, !!status?.installed, !!status?.cached, !!saved?.current];
+  const next = done.indexOf(false);
+  const go = <button className="btn small" onClick={() => nav.openTeams()}>{t.hm_continue}</button>;
+  return (
+    <div className="hm-best-main hm-setup">
+      <span className="tm-pill">{t.hm_setupTitle}</span>
+      <p>{t.hm_bestNone}</p>
+      <div className="gc-steps">
+        <Step n={1} done title={t.hm_step0} text={t.hm_step0Done} />
+        <Step n={2} done={done[1]} now={next === 1} title={t.gc_step1} text={t.hm_step1} action={next === 1 ? go : null} />
+        <Step n={3} done={done[2]} now={next === 2} title={t.gc_step2} text={t.hm_step2} action={next === 2 ? go : null} />
+        <Step n={4} done={done[3]} now={next === 3} title={t.gc_step3} text={saved && !saved.current ? t.gc_analysisStale : t.hm_step3} action={next === 3 ? go : null} />
+      </div>
+    </div>
   );
 }

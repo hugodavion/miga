@@ -205,6 +205,9 @@ _Dernière mise à jour : 2026-11-30_
 ## Sets complets (2026-12-01)
 - Chaque set 4 pièces et les meilleures paires 2 + 2 que chaque membre peut assembler sont mesurés portés par gcsim ; les meilleurs de chaque forme confirmés à 1 000 combats.
 
+## Confort (2026-12-01)
+- Premier lancement guidé sur l'accueil, navigation au clavier, termes officiels anglais et « Profondeurs spiralées », mise en page vérifiée à 1000 × 640, indicateurs de chargement.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).

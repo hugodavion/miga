@@ -22,7 +22,7 @@
 .hud-item:nth-child(5) { animation-delay: 0.16s; }
 .hud-item:nth-child(6) { animation-delay: 0.2s; }
 .hud-item .muted.small:first-child { font-family: var(--ui); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.72rem; }
-.big { font-family: var(--display); font-size: 2.3rem; margin: 2px 0 6px; letter-spacing: 0.03em; font-variant-numeric: tabular-nums; text-shadow: 3px 3px 0 var(--black); }
+.big { font-family: var(--display); font-size: clamp(1.8rem, 3vw, 2.3rem); margin: 2px 0 6px; letter-spacing: 0.03em; font-variant-numeric: tabular-nums; text-shadow: 3px 3px 0 var(--black); }
 .meter { height: 7px; border-radius: 4px; background: var(--black); overflow: hidden; margin-bottom: 6px; border: 1.5px solid var(--black); }
 .meter span { display: block; height: 100%; background: repeating-linear-gradient(-45deg, var(--red) 0 6px, var(--red-hot) 6px 12px); animation: grow 0.9s cubic-bezier(.2,1,.3,1) both; transform-origin: left; }
 .status-note { flex-basis: 100%; margin: 2px 0 0; font-size: 0.75rem; }
@@ -58,3 +58,7 @@
 .hm-pairs { list-style: none; margin: 0 0 30px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
 .hm-pair { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 16px; border: var(--outline); background: var(--panel); }
 .hm-pair .hm-top-row { grid-template-columns: minmax(0, 1fr) auto; background: var(--panel-2); }
+.hm-setup { flex: 1; gap: 10px; }
+.hm-setup .gc-steps { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.hm-setup .gc-step-body { flex: 1 1 0; }
+.hm-setup .gc-step > .btn { flex-basis: 100%; }
