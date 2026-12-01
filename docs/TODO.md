@@ -191,8 +191,10 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
 
 ## 7. Documentation
 
-- [ ] **7.1 Alléger `docs/PROGRESS.md`** (S)
+- [x] **7.1 Alléger `docs/PROGRESS.md`** (S)
   Il garde l'historique de l'ancien moteur : le résumer en quelques lignes, l'historique complet reste dans git.
+  Fait : 224 → 60 lignes (chemin parcouru, ce que fait l'appli, mesures du compte de test, vérifications, à vérifier).
 
-- [ ] **7.2 Guide du joueur** (S)
+- [x] **7.2 Guide du joueur** (S)
   Une page courte : exporter son compte, ce que montre chaque écran, d'où vient chaque chiffre.
+  Fait : `docs/GUIDE.md` (export, préparation de gcsim, écrans et touches, source de chaque chiffre, lire une mesure), relié depuis le README.

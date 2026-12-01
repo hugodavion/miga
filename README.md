@@ -23,4 +23,6 @@ gcsim n'est pas fourni : l'appli télécharge la version officielle épinglée a
 - Développement : `cd app && npx tauri dev`
 - Build : `cd app && npx tauri build`
 
-Documentation : `docs/PLAN.md` (but, règle « certain ou rien », phases), `docs/TODO.md` (choses à faire), `docs/SOURCES.md`, `docs/UPDATING.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`.
+Pour les joueurs : `docs/GUIDE.md` (exporter son compte, les écrans, d'où vient chaque chiffre).
+
+Documentation : `docs/PLAN.md` (but, règle « certain ou rien », phases), `docs/TODO.md` (choses à faire), `docs/SOURCES.md`, `docs/UPDATING.md`, `docs/DECISIONS.md`, `docs/PROGRESS.md`, `docs/RELEASING.md` (publier une version signée).
