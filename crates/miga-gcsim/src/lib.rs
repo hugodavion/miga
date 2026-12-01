@@ -18,10 +18,11 @@ use std::fmt::Write as _;
 pub mod analysis;
 pub mod kqm;
 pub mod net;
+pub mod optimize;
 pub mod profile;
 pub mod run;
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum Problem {
     /// The character is not in the account.

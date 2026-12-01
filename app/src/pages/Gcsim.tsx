@@ -1,8 +1,8 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useState } from "react";
-import { api, type GcsimStatus, type ImportView, type Profile, type Ranked, type SavedAnalysis, type SimView } from "../api";
+import { api, type GcsimStatus, type ImportView, type MemberWeapons, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
-import { errorText, num } from "../ui";
+import { errorText, num, problemText } from "../ui";
 
 interface Props {
   t: Strings;
@@ -243,6 +243,88 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
   );
 }
 
+/** Standard error of a mean measured over `n` fights. */
+const se = (sd: number | null, n: number) => (sd ?? 0) / Math.sqrt(Math.max(n, 1));
+
+/** Every owned weapon tried on each member with the team's rotation (gcsim). */
+function WeaponTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const [result, setResult] = useState<Record<string, MemberWeapons[]>>({});
+  const [running, setRunning] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    const un = listen<{ entryId: string; done: number; total: number }>("gcsim-weapons-progress", (e) => setProgress(e.payload));
+    return () => { un.then((f) => f()); };
+  }, []);
+  useEffect(() => { setError(null); setOpen(null); }, [entryId]);
+  const run = () => {
+    setRunning(entryId);
+    setError(null);
+    setProgress(null);
+    api.gcsimWeapons(entryId)
+      .then((m) => setResult((x) => ({ ...x, [entryId]: m })))
+      .catch((e) => setError(errorText(t, e, name)))
+      .finally(() => { setRunning(null); setProgress(null); });
+  };
+  const members = result[entryId];
+  const label = (w: WeaponTrial) => `${name(w.weapon)} R${w.refinement} · ${fill(t.ro_level, { n: w.level })}`;
+  return (
+    <section className="tm-box">
+      <h4>{t.wp_title}</h4>
+      <p className="small muted">{t.wp_text}</p>
+      {!members && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.wp_run}</button>}
+      {running === entryId && (
+        <div className="gc-progress">
+          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
+          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
+          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+        </div>
+      )}
+      {error && <p className="small warn">{error}</p>}
+      {members && (
+        <div className="wp-members">
+          {members.map((m) => {
+            const cur = m.trials.find((w) => w.current);
+            const best = m.trials.find((w) => !w.current && w.dps !== null);
+            const tried = m.trials.filter((w) => w.dps !== null).length;
+            return (
+              <div key={m.character} className="wp-member">
+                <strong>{name(m.character)}</strong>
+                {m.gain !== null && best && cur && m.gain <= 1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)) ? (
+                  <p className="small muted">{fill(t.wp_tie, { weapon: label(best), current: label(cur), gain: num(m.gain, lang), pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang) })}</p>
+                ) : m.gain !== null && best && cur ? (
+                  <p className="small">
+                    {fill(t.wp_gain, { weapon: label(best), gain: num(m.gain, lang), pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang), current: label(cur) })}
+                    {best.heldBy && <> {fill(t.wp_heldBy, { name: name(best.heldBy) })}</>}
+                  </p>
+                ) : (
+                  <p className="small muted">{cur ? fill(t.wp_keep, { weapon: label(cur), n: tried }) : t.wp_noCurrent}</p>
+                )}
+                <button className="btn ghost small" onClick={() => setOpen(open === m.character ? null : m.character)} aria-expanded={open === m.character}>
+                  {open === m.character ? t.wp_hideAll : fill(t.wp_showAll, { n: m.trials.length })}
+                </button>
+                {open === m.character && (
+                  <ol className="wp-list small">
+                    {m.trials.map((w, i) => (
+                      <li key={i} className={w.current ? "current" : ""}>
+                        <span>{label(w)}{w.current && ` · ${t.wp_current}`}{w.heldBy && ` · ${fill(t.wp_heldShort, { name: name(w.heldBy) })}`}</span>
+                        <span>{w.dps !== null
+                          ? `${num(w.dps, lang)} ± ${num(1.96 * se(w.sd, w.iterations), lang)} · ${fill(t.wp_fights, { n: num(w.iterations, lang) })}`
+                          : w.problems.length ? w.problems.map((p) => problemText(t, p, name)).join(" ; ") : t.wp_notSimulated}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 /** The exact gcsim configuration of a team, to read or copy (shown on request). */
 function ConfigView({ t, entryId, name }: { t: Strings; entryId: string; name: (k: string) => string }) {
   const [text, setText] = useState<string | null>(null);
@@ -371,6 +453,8 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
           {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
         </div>
       </section>
+
+      <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />
 
       <ConfigView t={t} entryId={r.entryId} name={name} />
 

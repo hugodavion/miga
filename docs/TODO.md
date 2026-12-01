@@ -85,10 +85,11 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
 
 Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chose changée (arme, artefacts, set, niveau), tri à 30 combats, confirmation à 1 000. Le gain affiché est la différence mesurée, avec sa dispersion. Aucun poids ni score maison.
 
-- [ ] **3.1 Meilleure arme possédée** (M)
+- [x] **3.1 Meilleure arme possédée** (M)
   Source : armes de l'export, gcsim.
   Comment : pour chaque personnage de tes meilleures équipes, essayer chaque arme possédée de son type, au niveau et au raffinement exportés.
   Fini quand : « Arme : X au lieu de Y, +n DPS (+p %) dans l'équipe Z » apparaît sur la fiche et dans le détail de l'équipe ; une arme portée par un autre membre de l'équipe n'est pas proposée.
+  _Fait (2026-12-01)_ : bouton « Tester mes armes » dans le détail d'une équipe (`miga-gcsim::optimize`). Chaque arme possédée et portable est essayée (meilleur exemplaire, jamais celui d'un coéquipier, en indiquant qui la porte), à 30 combats ; l'arme actuelle et la meilleure autre sont confirmées à 1 000 combats, gain affiché avec son intervalle à 95 % ; un écart plus petit que cet intervalle est dit « pas de différence mesurable ». Compte de test : Condamneur R1 au lieu d'Ossature du dragon R2 pour Mavuika, +3 010 DPS (± 286) dans Mavuika · Furina · Xilonen · Bennett ; environ 8 s par équipe. Reste : le montrer aussi sur la fiche du personnage.
 
 - [ ] **3.2 Répartition des artefacts** (L)
   Source : inventaire d'artefacts de l'export, gcsim.

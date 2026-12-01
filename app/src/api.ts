@@ -88,6 +88,12 @@ export interface Profile { reactions: Record<string, number>; amplified: Record<
 export interface SimView { result: { simVersion: string; iterations: number; duration: number; dps: SimStat; characterDps: Record<string, SimStat>; waits: Record<string, Record<string, number>>; profile: Profile } }
 export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number; profile: Profile }
 export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number } }
+/** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
+export interface WeaponTrial {
+  weapon: string; refinement: number; level: number; current: boolean; heldBy: string | null;
+  dps: number | null; sd: number | null; iterations: number; problems: Problem[];
+}
+export interface MemberWeapons { character: string; trials: WeaponTrial[]; gain: number | null }
 /** Final stats gcsim computed for one character (GOOD-style keys, % in percent points). */
 export interface CharacterStats { stats: Record<string, number>; simVersion: string }
 
@@ -111,6 +117,7 @@ export const api = {
   gcsimAnalyze: () => invoke<SavedAnalysis>("gcsim_analyze"),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
+  gcsimWeapons: (entryId: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
 };

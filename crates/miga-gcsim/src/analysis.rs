@@ -117,7 +117,8 @@ pub struct Measured {
 }
 
 impl Measured {
-    fn timeout() -> Self {
+    /// A configuration gcsim did not finish in time (kept so it is not retried).
+    pub fn timeout() -> Self {
         Measured {
             dps: Stat::default(),
             character_dps: BTreeMap::new(),

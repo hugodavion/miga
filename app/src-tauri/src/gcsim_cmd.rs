@@ -363,6 +363,92 @@ fn measured_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("gcsim").join("measured.json"))
 }
 
+/// Measurements of weapon tests, kept apart from the analysis (which rewrites its own).
+fn weapon_measured_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join("gcsim").join("measured-weapons.json"))
+}
+
+fn read_measured(p: &std::path::Path) -> BTreeMap<String, Measured> {
+    std::fs::read_to_string(p)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct WeaponProgress {
+    entry_id: String,
+    done: usize,
+    total: usize,
+}
+
+/// Tries every weapon the player owns on each member of a ranked team, with the
+/// team's published rotation (progress sent as "gcsim-weapons-progress"; stopped by
+/// [`gcsim_cancel`]).
+#[tauri::command]
+pub async fn gcsim_weapons(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+) -> CmdResult<Vec<miga_gcsim::optimize::MemberWeapons>> {
+    use tauri::Emitter;
+    let gcsim = gcsim(&app, &state)?;
+    let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
+    let entry = cache
+        .entries
+        .iter()
+        .find(|e| e.id == entry_id)
+        .cloned()
+        .ok_or("configuration not found")?;
+    let acc = account(&state)?;
+    let work = data_dir(&app)?.join("gcsim").join("runs").join("weapons");
+    let (analysis_measured, saved_path) = (measured_path(&app)?, weapon_measured_path(&app)?);
+    let cancel = state.cancel.clone();
+    cancel.store(false, Ordering::SeqCst);
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut known = read_measured(&analysis_measured);
+        let mut saved = read_measured(&saved_path);
+        known.extend(saved.clone());
+        let opts = miga_gcsim::optimize::Options {
+            iterations: RANK_ITERATIONS,
+            confirm_iterations: PRECISE_ITERATIONS,
+            workers: RANK_WORKERS,
+            cancel: Some(&cancel),
+            known: &known,
+        };
+        let (members, measured) = miga_gcsim::optimize::weapons(
+            embedded(),
+            &acc,
+            &entry,
+            &gcsim,
+            &work,
+            &opts,
+            &|done, total| {
+                let _ = app2.emit(
+                    "gcsim-weapons-progress",
+                    WeaponProgress {
+                        entry_id: entry.id.clone(),
+                        done,
+                        total,
+                    },
+                );
+            },
+        )
+        .ok_or(CmdError::Cancelled)?;
+        saved.extend(measured);
+        std::fs::write(
+            &saved_path,
+            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(members)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Stops the running analysis: its gcsim processes are killed and the previous
 /// analysis is kept.
 #[tauri::command]
@@ -446,10 +532,7 @@ pub async fn gcsim_analyze(
     cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
-        let known: BTreeMap<String, Measured> = std::fs::read_to_string(&measured_out)
-            .ok()
-            .and_then(|t| serde_json::from_str(&t).ok())
-            .unwrap_or_default();
+        let known = read_measured(&measured_out);
         let opts = Options {
             iterations: RANK_ITERATIONS,
             workers: RANK_WORKERS,

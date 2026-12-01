@@ -181,6 +181,11 @@ _Dernière mise à jour : 2026-11-30_
 - 2.4 : les 10 meilleures compositions sont confirmées à 1 000 combats après le classement (format d'analyse 4).
 - 2.7 : journal d'erreurs local miga.log et bouton pour ouvrir le dossier de l'appli.
 
+## Meilleure arme possédée (2026-12-01)
+- `miga-gcsim::optimize` : essai de chaque arme possédée sur chaque membre d'une équipe, rotation publiée de l'équipe, tri à 30 combats, confirmation à 1 000 ; mesures réutilisées (`measured-weapons.json`). Commande `gcsim_weapons`, progression et annulation.
+- Écran : section « Meilleure arme possédée » du détail d'une équipe, liste complète des armes essayées, intervalle à 95 %, porteur actuel de l'arme proposée.
+- Vérifié sur le compte de test (3 équipes) : Condamneur pour Mavuika +3 010 / +3 124 DPS selon l'équipe ; ailleurs, armes actuelles déjà les meilleures ou écart non mesurable.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
