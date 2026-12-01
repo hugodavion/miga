@@ -1,6 +1,7 @@
 use miga_account::import_good_str;
+use miga_account::model::Slot;
 use miga_gamedata::embedded;
-use miga_gcsim::optimize::{candidates, with_weapon};
+use miga_gcsim::optimize::{artifact_candidates, candidates, interval, with_artifact, with_weapon};
 
 /// Bennett (sword) holds Skyward Blade; owns two Aquila Favonia (R1 lv 90, R3 lv 80),
 /// a bow, and Kaeya (sword) holds Primordial Jade Cutter.
@@ -68,4 +69,57 @@ fn trying_a_weapon_changes_only_that_holder() {
         a.weapons[0].equipped_by.is_none(),
         "Skyward Blade is free again"
     );
+}
+
+/// Bennett wears a 5★ flower; a free 5★ flower, a 4★ flower and Kaeya's 5★ flower exist.
+fn artifact_account() -> miga_account::Account {
+    let json = r#"{"format":"GOOD","version":2,"source":"synthetic",
+      "characters":[{"key":"Bennett","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":1,"burst":1}},
+                    {"key":"Kaeya","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":1,"burst":1}}],
+      "weapons":[],
+      "artifacts":[
+        {"setKey":"NoblesseOblige","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"Bennett","lock":false,"substats":[]},
+        {"setKey":"NoblesseOblige","slotKey":"flower","level":16,"rarity":5,"mainStatKey":"hp","location":"","lock":false,"substats":[]},
+        {"setKey":"NoblesseOblige","slotKey":"flower","level":16,"rarity":4,"mainStatKey":"hp","location":"","lock":false,"substats":[]},
+        {"setKey":"NoblesseOblige","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"Kaeya","lock":false,"substats":[]},
+        {"setKey":"NoblesseOblige","slotKey":"plume","level":20,"rarity":5,"mainStatKey":"atk","location":"","lock":false,"substats":[]}]}"#;
+    import_good_str(json).unwrap().account
+}
+
+#[test]
+fn artifact_candidates_are_5_star_same_slot_not_a_teammates() {
+    let acc = artifact_account();
+    let team = vec!["Bennett".to_string(), "Kaeya".to_string()];
+    assert_eq!(
+        artifact_candidates(&acc, "Bennett", Slot::Flower, &team),
+        vec![1]
+    );
+    assert_eq!(
+        artifact_candidates(&acc, "Bennett", Slot::Flower, &["Bennett".to_string()]),
+        vec![1, 3],
+        "outside that team, Kaeya's flower can be tried"
+    );
+}
+
+#[test]
+fn trying_an_artifact_changes_only_that_slot() {
+    let acc = artifact_account();
+    let a = with_artifact(&acc, "Bennett", 3);
+    assert_eq!(a.artifacts[3].equipped_by.as_deref(), Some("Bennett"));
+    assert!(
+        a.artifacts[0].equipped_by.is_none(),
+        "the old flower is free"
+    );
+    let b = with_artifact(&acc, "Bennett", 4);
+    assert_eq!(
+        b.artifacts[0].equipped_by.as_deref(),
+        Some("Bennett"),
+        "other slots untouched"
+    );
+}
+
+#[test]
+fn interval_shrinks_with_fights() {
+    assert!(interval(3000.0, 1000, 3000.0, 1000) < interval(3000.0, 30, 3000.0, 30));
+    assert!((interval(1000.0, 100, 0.0, 100) - 196.0).abs() < 1e-9);
 }

@@ -363,9 +363,12 @@ fn measured_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("gcsim").join("measured.json"))
 }
 
-/// Measurements of weapon tests, kept apart from the analysis (which rewrites its own).
-fn weapon_measured_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    Ok(data_dir(app)?.join("gcsim").join("measured-weapons.json"))
+/// Measurements of advice tests (weapons, artifacts), kept apart from the analysis
+/// (which rewrites its own).
+fn advice_measured_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?
+        .join("gcsim")
+        .join(format!("measured-{kind}.json")))
 }
 
 fn read_measured(p: &std::path::Path) -> BTreeMap<String, Measured> {
@@ -377,21 +380,34 @@ fn read_measured(p: &std::path::Path) -> BTreeMap<String, Measured> {
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
-struct WeaponProgress {
+struct AdviceProgress {
+    kind: &'static str,
     entry_id: String,
     done: usize,
     total: usize,
 }
 
-/// Tries every weapon the player owns on each member of a ranked team, with the
-/// team's published rotation (progress sent as "gcsim-weapons-progress"; stopped by
-/// [`gcsim_cancel`]).
-#[tauri::command]
-pub async fn gcsim_weapons(
+/// An advice test from `miga_gcsim::optimize`, run on one published rotation.
+type AdviceRun<T> = fn(
+    &miga_gamedata::GameData,
+    &miga_account::Account,
+    &Entry,
+    &std::path::Path,
+    &std::path::Path,
+    &miga_gcsim::optimize::Options,
+    &(dyn Fn(usize, usize) + Sync),
+) -> Option<(T, BTreeMap<String, Measured>)>;
+
+/// Runs an advice test on a ranked team with the team's published rotation:
+/// progress sent as "gcsim-advice-progress", stopped by [`gcsim_cancel`], every
+/// measurement kept to be reused.
+async fn advice<T: Send + 'static>(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
-) -> CmdResult<Vec<miga_gcsim::optimize::MemberWeapons>> {
+    kind: &'static str,
+    run: AdviceRun<T>,
+) -> CmdResult<T> {
     use tauri::Emitter;
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
@@ -402,8 +418,8 @@ pub async fn gcsim_weapons(
         .cloned()
         .ok_or("configuration not found")?;
     let acc = account(&state)?;
-    let work = data_dir(&app)?.join("gcsim").join("runs").join("weapons");
-    let (analysis_measured, saved_path) = (measured_path(&app)?, weapon_measured_path(&app)?);
+    let work = data_dir(&app)?.join("gcsim").join("runs").join(kind);
+    let (analysis_measured, saved_path) = (measured_path(&app)?, advice_measured_path(&app, kind)?);
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
@@ -418,7 +434,7 @@ pub async fn gcsim_weapons(
             cancel: Some(&cancel),
             known: &known,
         };
-        let (members, measured) = miga_gcsim::optimize::weapons(
+        let (out, measured) = run(
             embedded(),
             &acc,
             &entry,
@@ -427,8 +443,9 @@ pub async fn gcsim_weapons(
             &opts,
             &|done, total| {
                 let _ = app2.emit(
-                    "gcsim-weapons-progress",
-                    WeaponProgress {
+                    "gcsim-advice-progress",
+                    AdviceProgress {
+                        kind,
                         entry_id: entry.id.clone(),
                         done,
                         total,
@@ -443,10 +460,44 @@ pub async fn gcsim_weapons(
             serde_json::to_string(&saved).map_err(|e| e.to_string())?,
         )
         .map_err(|e| e.to_string())?;
-        Ok(members)
+        Ok(out)
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Every weapon the player owns tried on each member of a ranked team.
+#[tauri::command]
+pub async fn gcsim_weapons(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+) -> CmdResult<Vec<miga_gcsim::optimize::MemberWeapons>> {
+    advice(
+        app,
+        state,
+        entry_id,
+        "weapons",
+        miga_gcsim::optimize::weapons,
+    )
+    .await
+}
+
+/// Every owned 5★ artifact tried in each slot of each member of a ranked team.
+#[tauri::command]
+pub async fn gcsim_artifacts(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+) -> CmdResult<miga_gcsim::optimize::ArtifactAdvice> {
+    advice(
+        app,
+        state,
+        entry_id,
+        "artifacts",
+        miga_gcsim::optimize::artifacts,
+    )
+    .await
 }
 
 /// Stops the running analysis: its gcsim processes are killed and the previous

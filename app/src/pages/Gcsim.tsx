@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useState } from "react";
-import { api, type GcsimStatus, type ImportView, type MemberWeapons, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
+import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type MemberWeapons, type Profile, type Ranked, type SavedAnalysis, type SimView, type WeaponTrial } from "../api";
 import { fill, tr, type Strings } from "../i18n";
 import { errorText, num, problemText } from "../ui";
 
@@ -254,7 +254,7 @@ function WeaponTest({ t, lang, entryId, name }: { t: Strings; lang: string; entr
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
-    const un = listen<{ entryId: string; done: number; total: number }>("gcsim-weapons-progress", (e) => setProgress(e.payload));
+    const un = listen<{ kind: string; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => e.payload.kind === "weapons" && setProgress(e.payload));
     return () => { un.then((f) => f()); };
   }, []);
   useEffect(() => { setError(null); setOpen(null); }, [entryId]);
@@ -321,6 +321,72 @@ function WeaponTest({ t, lang, entryId, name }: { t: Strings; lang: string; entr
           })}
         </div>
       )}
+    </section>
+  );
+}
+
+/** Owned 5★ artifacts tried slot by slot; changes kept one at a time (gcsim). */
+function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const [result, setResult] = useState<Record<string, ArtifactAdvice>>({});
+  const [running, setRunning] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const un = listen<{ kind: string; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => e.payload.kind === "artifacts" && setProgress(e.payload));
+    return () => { un.then((f) => f()); };
+  }, []);
+  useEffect(() => { setError(null); }, [entryId]);
+  const run = () => {
+    setRunning(entryId);
+    setError(null);
+    setProgress(null);
+    api.gcsimArtifacts(entryId)
+      .then((a) => setResult((x) => ({ ...x, [entryId]: a })))
+      .catch((e) => setError(errorText(t, e, name)))
+      .finally(() => { setRunning(null); setProgress(null); });
+  };
+  const advice = result[entryId];
+  const stat = (k: string) => tr(t, `stat_${k}`);
+  const value = (k: string, v: number) => (k.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %` : num(v, lang));
+  return (
+    <section className="tm-box">
+      <h4>{t.ar_title}</h4>
+      <p className="small muted">{t.ar_text}</p>
+      {!advice && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.ar_run}</button>}
+      {running === entryId && (
+        <div className="gc-progress">
+          <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
+          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
+          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+        </div>
+      )}
+      {error && <p className="small warn">{error}</p>}
+      {advice && (advice.swaps.length === 0 ? (
+        <p className="small muted">{fill(t.ar_none, { n: num(advice.tried, lang) })}</p>
+      ) : (
+        <>
+          <ol className="ar-list">
+            {advice.swaps.map((s, i) => (
+              <li key={i}>
+                <div>
+                  <strong>{name(s.character)}</strong> · {tr(t, `slot_${s.slot}`)} : {name(s.set)}, {stat(s.mainStat)}, {s.rarity}★ +{s.level}
+                  {s.heldBy && <span className="muted"> · {fill(t.wp_heldShort, { name: name(s.heldBy) })}</span>}
+                </div>
+                <div className="small muted">{s.substats.map(([k, v]) => `${stat(k)} ${value(k, v)}`).join(" · ")}</div>
+                <div className="small">{fill(t.ar_step, { gain: num(s.dps - s.baseDps, lang), pm: num(1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)), lang) })}</div>
+              </li>
+            ))}
+          </ol>
+          {advice.combined && (
+            <p className="ar-total">{fill(t.ar_total, {
+              gain: num(advice.combined.dps - advice.combined.baseDps, lang),
+              from: num(advice.combined.baseDps, lang), to: num(advice.combined.dps, lang),
+              pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
+              it: num(advice.combined.iterations, lang), n: num(advice.tried, lang),
+            })}</p>
+          )}
+        </>
+      ))}
     </section>
   );
 }
@@ -455,6 +521,8 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
       </section>
 
       <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />
+
+      <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} />
 
       <ConfigView t={t} entryId={r.entryId} name={name} />
 

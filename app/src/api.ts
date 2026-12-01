@@ -94,6 +94,16 @@ export interface WeaponTrial {
   dps: number | null; sd: number | null; iterations: number; problems: Problem[];
 }
 export interface MemberWeapons { character: string; trials: WeaponTrial[]; gain: number | null }
+/** One artifact change kept, measured on top of the ones before it. */
+export interface ArtifactSwap {
+  character: string; slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number;
+  set: string; mainStat: string; level: number; rarity: number; substats: [string, number][]; heldBy: string | null;
+  dps: number; sd: number; baseDps: number; baseSd: number; iterations: number;
+}
+export interface ArtifactAdvice {
+  tried: number; swaps: ArtifactSwap[];
+  combined: { baseDps: number; baseSd: number; dps: number; sd: number; iterations: number } | null;
+}
 /** Final stats gcsim computed for one character (GOOD-style keys, % in percent points). */
 export interface CharacterStats { stats: Record<string, number>; simVersion: string }
 
@@ -118,6 +128,7 @@ export const api = {
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
   gcsimWeapons: (entryId: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId }),
+  gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
 };

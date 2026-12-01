@@ -91,12 +91,14 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
   Fini quand : « Arme : X au lieu de Y, +n DPS (+p %) dans l'équipe Z » apparaît sur la fiche et dans le détail de l'équipe ; une arme portée par un autre membre de l'équipe n'est pas proposée.
   _Fait (2026-12-01)_ : bouton « Tester mes armes » dans le détail d'une équipe (`miga-gcsim::optimize`). Chaque arme possédée et portable est essayée (meilleur exemplaire, jamais celui d'un coéquipier, en indiquant qui la porte), à 30 combats ; l'arme actuelle et la meilleure autre sont confirmées à 1 000 combats, gain affiché avec son intervalle à 95 % ; un écart plus petit que cet intervalle est dit « pas de différence mesurable ». Compte de test : Condamneur R1 au lieu d'Ossature du dragon R2 pour Mavuika, +3 010 DPS (± 286) dans Mavuika · Furina · Xilonen · Bennett ; environ 8 s par équipe. Reste : le montrer aussi sur la fiche du personnage.
 
-- [ ] **3.2 Répartition des artefacts** (L)
+- [x] **3.2 Répartition des artefacts** (L)
   Source : inventaire d'artefacts de l'export, gcsim.
   Comment : pour une équipe, réaffecter les artefacts possédés entre ses membres (un artefact porté une seule fois), en respectant les sets à 2 ou 4 pièces ; recherche guidée par les mesures gcsim, puis confirmation.
   Fini quand : la nouvelle répartition est listée pièce par pièce avec son gain mesuré.
+  _Fait (2026-12-01)_ : « Tester mes artefacts » dans le détail d'une équipe. Chaque artefact 5★ possédé est essayé dans chaque emplacement de chaque membre (jamais ceux d'un coéquipier) à 30 combats ; les meilleurs changements sont appliqués un par un et mesurés à 1 000 combats sur le build déjà modifié, gardés seulement au-delà de 3 écarts-types (beaucoup de comparaisons à la fois). Le total d'ensemble est mesuré, interactions de sets comprises. Ce n'est pas la répartition optimale : l'appli dit « changements mesurés ». Compte de test : ta meilleure équipe +6 124 DPS (106 587 → 112 710) avec 4 pièces, environ 1 min. Leçon : pris isolément, 3 changements gagnaient chacun ~+300 mais cassaient ensemble un set 4 pièces (−8 332) ; d'où la mesure en cumulé.
 
 - [ ] **3.3 Choix des sets** (M)
+  Note (2026-12-01) : en partie couvert par 3.2, qui mesure les changements de set pièce par pièce ; reste le passage complet d'un set à un autre (plusieurs pièces à la fois).
   Source : pièces possédées, gcsim.
   Fini quand : pour chaque personnage, les sets réalisables avec l'inventaire sont classés par gain mesuré.
 
