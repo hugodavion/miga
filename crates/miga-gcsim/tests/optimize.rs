@@ -214,8 +214,10 @@ fn slot_splits_fill_four_slots_from_what_each_set_covers() {
     // Two sets in all five slots: 5 slots left out × 6 ways to split the rest.
     let two = slot_splits(&[&all, &all], &[2, 2]);
     assert_eq!(two.len(), 30);
-    assert!(two.iter().all(|s| s.len() == 4
-        && s.iter().filter(|(k, _)| *k == 0).count() == 2));
+    assert!(
+        two.iter()
+            .all(|s| s.len() == 4 && s.iter().filter(|(k, _)| *k == 0).count() == 2)
+    );
     // A set missing the circlet never gets it.
     let no_circlet = [Slot::Flower, Slot::Plume, Slot::Sands, Slot::Goblet];
     let split = slot_splits(&[&no_circlet, &all], &[2, 2]);

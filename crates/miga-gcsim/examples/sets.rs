@@ -47,7 +47,10 @@ fn main() {
             println!(
                 "    {}{} ({} fights): {:.0} vs {:.0} ({:+.0} ± {:.0}) pieces {:?}",
                 s.set,
-                s.second.as_ref().map(|x| format!(" + {x}")).unwrap_or_default(),
+                s.second
+                    .as_ref()
+                    .map(|x| format!(" + {x}"))
+                    .unwrap_or_default(),
                 s.iterations,
                 s.dps,
                 s.base_dps,
