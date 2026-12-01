@@ -270,7 +270,8 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
 const se = (sd: number | null, n: number) => (sd ?? 0) / Math.sqrt(Math.max(n, 1));
 
 /** Every owned weapon tried on each member with the team's rotation (gcsim). */
-function WeaponTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+/** `only`: show this member alone (the character sheet); `caption`: which team it is measured in. */
+export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; only?: string; caption?: string }) {
   const [result, setResult] = useState<Record<string, MemberWeapons[]>>({});
   const [running, setRunning] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -290,12 +291,13 @@ function WeaponTest({ t, lang, entryId, name }: { t: Strings; lang: string; entr
       .catch((e) => setError(errorText(t, e, name)))
       .finally(() => { setRunning(null); setProgress(null); });
   };
-  const members = result[entryId];
+  const members = result[entryId]?.filter((m) => !only || m.character === only);
   const label = (w: WeaponTrial) => `${name(w.weapon)} R${w.refinement} · ${fill(t.ro_level, { n: w.level })}`;
   return (
     <section className="tm-box">
       <h4>{t.wp_title}</h4>
       <p className="small muted">{t.wp_text}</p>
+      {caption && <p className="small">{caption}</p>}
       {!members && running !== entryId && <button className="btn" disabled={running !== null} onClick={run}>{t.wp_run}</button>}
       {running === entryId && (
         <div className="gc-progress">

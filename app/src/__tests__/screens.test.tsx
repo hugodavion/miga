@@ -92,6 +92,8 @@ describe("screens", () => {
     expect(await screen.findByText("20 000")).toBeTruthy();
     expect(screen.getByText("1 / 8 / 9")).toBeTruthy();
     expect(screen.getAllByText(t.ro_gap).length).toBe(1);
+    expect(await screen.findByText(/Mesuré dans Bennett · Xiangling/)).toBeTruthy();
+    expect(screen.getByText(t.wp_run)).toBeTruthy();
   });
 
   it("about: a newer gcsim is shown with its size and published fingerprint before install", async () => {

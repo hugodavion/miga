@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type BuildView, type CharacterStats, type Element, type ImportView } from "../api";
+import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
+import { WeaponTest } from "./Gcsim";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Dot, Stars, errorText, num } from "../ui";
 import { IconClose } from "../Icons";
@@ -102,6 +103,7 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
         <div className="drawer-body">
           <button className="btn" onClick={() => nav.openTeams(k)}>{fill(t.sg_teamsWith, { name: row?.name ?? k })}</button>
           <GcsimStats t={t} lang={lang} k={k} build={b} name={name} />
+          <SheetWeapons t={t} lang={lang} k={k} name={name} />
           <h3>{t.ro_fromExport}</h3>
           <div className="facts">
             <Fact label={t.ro_levelLabel} value={`${b.level} (${fill(t.ro_ascension, { n: b.ascension })})`} />
@@ -130,6 +132,24 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
       )}
 
     </aside>
+  );
+}
+
+/** The weapon test in this character's best analysed team (one target). */
+function SheetWeapons({ t, lang, k, name }: { t: Strings; lang: Lang; k: string; name: (k: string) => string }) {
+  const [team, setTeam] = useState<Ranked | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    api.gcsimAnalysis()
+      .then((s) => live && setTeam(s?.current ? s.analysis.ranked.find((r) => (r.targets ?? 1) === 1 && r.team.includes(k)) ?? null : null))
+      .catch(() => live && setTeam(null));
+    return () => { live = false; };
+  }, [k]);
+  if (team === undefined) return null;
+  if (team === null) return <p className="small muted">{t.ro_weaponNoTeam}</p>;
+  return (
+    <WeaponTest t={t} lang={lang} entryId={team.entryId} name={name} only={k}
+      caption={fill(t.ro_weaponTeam, { team: team.team.map(name).join(" · "), name: name(k) })} />
   );
 }
 
