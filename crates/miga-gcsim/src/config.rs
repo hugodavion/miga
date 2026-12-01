@@ -1,0 +1,411 @@
+//! The player's account as a gcsim configuration: characters, weapons, artifacts
+//! (main stats from the official table, substats as exported) and sets, swapped
+//! into a published rotation; and the fight's length and number of fights.
+//! Anything that cannot be translated exactly is refused with the reason.
+
+use miga_account::Account;
+use miga_gamedata::GameData;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use crate::kqm;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum Problem {
+    /// The character is not in the account.
+    NotOwned {
+        character: String,
+    },
+    /// No gcsim key for this character (not implemented in gcsim, or another name).
+    CharacterUnknown {
+        character: String,
+    },
+    /// No weapon equipped in the export: gcsim needs one.
+    NoWeapon {
+        character: String,
+    },
+    WeaponUnknown {
+        character: String,
+        weapon: String,
+    },
+    /// A set that gcsim does not know (the build cannot be simulated exactly).
+    SetUnknown {
+        character: String,
+        set: String,
+    },
+    /// An action with no exact gcsim equivalent.
+    Action {
+        character: String,
+        action: String,
+    },
+    StatUnknown {
+        character: String,
+        stat: String,
+    },
+}
+
+/// Max level for an ascension phase (game rule: 20/40/50/60/70/80/90).
+fn max_level(level: u32, ascension: u32) -> u32 {
+    let caps = [20, 40, 50, 60, 70, 80, 90];
+    let cap = caps.get(ascension as usize).copied().unwrap_or(90);
+    cap.max(level)
+}
+
+/// gcsim character key. gcsim uses the lowercase name; the Traveler is
+/// "aether<element>" or "lumine<element>" (the export does not say which: Aether).
+pub fn char_key(good: &str) -> String {
+    match good.strip_prefix("Traveler") {
+        Some(ele) => format!("aether{}", ele.to_lowercase()),
+        None => good.to_lowercase(),
+    }
+}
+
+/// Engine stat key → gcsim stat name (values are fractions for percentages).
+fn stat_name(k: &str) -> Option<&'static str> {
+    Some(match k {
+        "hp" => "hp",
+        "hp_" => "hp%",
+        "atk" => "atk",
+        "atk_" => "atk%",
+        "def" => "def",
+        "def_" => "def%",
+        "enerRech_" => "er",
+        "eleMas" => "em",
+        "critRate_" => "cr",
+        "critDMG_" => "cd",
+        "heal_" => "heal",
+        "physical_dmg_" => "phys%",
+        "pyro_dmg_" => "pyro%",
+        "hydro_dmg_" => "hydro%",
+        "electro_dmg_" => "electro%",
+        "cryo_dmg_" => "cryo%",
+        "anemo_dmg_" => "anemo%",
+        "geo_dmg_" => "geo%",
+        "dendro_dmg_" => "dendro%",
+        _ => return None,
+    })
+}
+
+#[derive(Debug, Clone)]
+pub struct Settings {
+    pub iterations: u32,
+    /// Seconds of combat.
+    pub duration: f64,
+    pub enemy_level: u32,
+    pub enemy_res: f64,
+    /// Frames between swap input and the next character (gcsim default 1).
+    pub swap_delay: u32,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            iterations: 1000,
+            duration: 90.0,
+            enemy_level: 100,
+            enemy_res: 0.1,
+            swap_delay: 1,
+        }
+    }
+}
+
+/// Keys gcsim knows (`gamedata/gcsim_keys.json`, from its catalog).
+#[derive(Debug, Deserialize)]
+pub struct Keys {
+    pub characters: std::collections::BTreeSet<String>,
+    pub weapons: std::collections::BTreeSet<String>,
+    pub sets: std::collections::BTreeSet<String>,
+    pub source: serde_json::Value,
+}
+
+pub fn keys() -> &'static Keys {
+    static K: std::sync::OnceLock<Keys> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../gamedata/gcsim_keys.json"))
+            .expect("gcsim_keys.json is valid")
+    })
+}
+
+/// gcsim build lines (char, weapon, sets, artifact stats) of one character of the
+/// account, named `name` in the configuration. Problems that prevent simulating
+/// (character not owned or unknown to gcsim, weapon unknown) come back as errors;
+/// an unknown set is reported but its stats still count.
+pub fn char_block(gd: &GameData, acc: &Account, key: &str, name: &str) -> (String, Vec<Problem>) {
+    let k = keys();
+    let mut out = String::new();
+    let mut problems = Vec::new();
+    let Some(ch) = acc.character(key) else {
+        problems.push(Problem::NotOwned {
+            character: key.to_string(),
+        });
+        return (out, problems);
+    };
+    if !k.characters.contains(&char_key(key)) {
+        problems.push(Problem::CharacterUnknown {
+            character: key.to_string(),
+        });
+        return (out, problems);
+    }
+    let _ = writeln!(
+        out,
+        "{name} char lvl={}/{} cons={} talent={},{},{};",
+        ch.level,
+        max_level(ch.level, ch.ascension),
+        ch.constellation,
+        ch.talents.auto,
+        ch.talents.skill,
+        ch.talents.burst
+    );
+    if let Some((_, w)) = acc.weapon_of(key) {
+        let wk = w.key.to_lowercase();
+        if k.weapons.contains(&wk) {
+            let _ = writeln!(
+                out,
+                "{name} add weapon=\"{wk}\" refine={} lvl={}/{};",
+                w.refinement,
+                w.level,
+                max_level(w.level, w.ascension)
+            );
+        } else {
+            problems.push(Problem::WeaponUnknown {
+                character: key.to_string(),
+                weapon: w.key.clone(),
+            });
+        }
+    } else {
+        problems.push(Problem::NoWeapon {
+            character: key.to_string(),
+        });
+    }
+    let arts: Vec<_> = acc.artifacts_of(key).map(|(_, a)| a).collect();
+    let mut sets: BTreeMap<&str, u32> = BTreeMap::new();
+    for a in &arts {
+        *sets.entry(a.set_key.as_str()).or_default() += 1;
+    }
+    for (set, n) in sets.iter().filter(|(_, n)| **n >= 2) {
+        let sk = set.to_lowercase();
+        if k.sets.contains(&sk) {
+            let _ = writeln!(out, "{name} add set=\"{sk}\" count={};", (*n).min(4));
+        } else {
+            problems.push(Problem::SetUnknown {
+                character: key.to_string(),
+                set: set.to_string(),
+            });
+        }
+    }
+    // Artifact stats, summed per stat: main stats from the official table of the
+    // game data (rarity, level), substats as exported. gcsim takes them as numbers.
+    let mut sum: BTreeMap<&'static str, f64> = BTreeMap::new();
+    let mut add = |stat: &str, value: f64, problems: &mut Vec<Problem>| match stat_name(stat) {
+        Some(n) => {
+            *sum.entry(n).or_default() += if stat.ends_with('_') {
+                value / 100.0
+            } else {
+                value
+            }
+        }
+        None => problems.push(Problem::StatUnknown {
+            character: key.to_string(),
+            stat: stat.to_string(),
+        }),
+    };
+    for a in &arts {
+        let main = a.main_stat.good_key();
+        match gd
+            .artifact_main
+            .get(&a.rarity.to_string())
+            .and_then(|m| m.get(main))
+            .and_then(|v| v.get(a.level as usize))
+        {
+            // The table is already in fractions for % stats.
+            Some(v) => add(
+                main,
+                if main.ends_with('_') { v * 100.0 } else { *v },
+                &mut problems,
+            ),
+            None => problems.push(Problem::StatUnknown {
+                character: key.to_string(),
+                stat: format!("{main} ({}★ +{})", a.rarity, a.level),
+            }),
+        }
+        for sub in &a.substats {
+            add(sub.key.good_key(), sub.value, &mut problems);
+        }
+    }
+    if !sum.is_empty() {
+        let stats: Vec<String> = sum
+            .iter()
+            .map(|(k, v)| format!("{k}={}", round(*v)))
+            .collect();
+        let _ = writeln!(out, "{name} add stats {};", stats.join(" "));
+    }
+    (out, problems)
+}
+
+/// What the pinned gcsim cannot simulate in the account: characters it does not
+/// know yet, and equipped weapons, sets or stats it does not know. Characters with
+/// no weapon are left out (the export, not gcsim, is missing something).
+pub fn account_gaps(gd: &GameData, acc: &Account) -> Vec<Problem> {
+    acc.characters
+        .iter()
+        .filter(|c| gd.character(&c.key).is_some())
+        .flat_map(|c| char_block(gd, acc, &c.key, "x").1)
+        .filter(|p| !matches!(p, Problem::NoWeapon { .. }))
+        .collect()
+}
+
+/// Whether these problems prevent the simulation: all do. A set, weapon or stat
+/// gcsim does not know would leave part of the build out and give a wrong number.
+pub fn blocking(problems: &[Problem]) -> bool {
+    !problems.is_empty()
+}
+
+/// gcsim configuration for a team of the player's account and an action script.
+pub fn config(
+    gd: &GameData,
+    acc: &Account,
+    team: &[String],
+    actions: &str,
+    s: &Settings,
+) -> Result<String, Vec<Problem>> {
+    let mut out = String::new();
+    let mut problems = Vec::new();
+    let _ = writeln!(out, "# Generated by M.I.G.A. from the player's account.");
+    let _ = writeln!(
+        out,
+        "options iteration={} duration={} swap_delay={};",
+        s.iterations, s.duration, s.swap_delay
+    );
+    let _ = writeln!(out, "target lvl={} resist={};", s.enemy_level, s.enemy_res);
+    for key in team {
+        let (block, p) = char_block(gd, acc, key, &char_key(key));
+        out.push_str(&block);
+        problems.extend(p);
+    }
+    // The character on the field at the start: the first one to act.
+    if let Some(first) = actions.split_whitespace().next() {
+        let _ = writeln!(out, "active {first};");
+    }
+    let _ = writeln!(out, "\nwhile 1 {{\n{actions}}}");
+    if blocking(&problems) {
+        Err(problems)
+    } else {
+        Ok(out)
+    }
+}
+
+/// A published community configuration with the builds of the player's characters
+/// (those listed in `mine`, GOOD keys) in place of the published ones. Rotation,
+/// energy, target and options stay as published.
+pub fn with_account_builds(
+    gd: &GameData,
+    acc: &Account,
+    entry: &kqm::Entry,
+    mine: &[String],
+) -> Result<String, Vec<Problem>> {
+    let mut replace = BTreeMap::new();
+    let mut problems = Vec::new();
+    for key in mine {
+        let (block, p) = char_block(gd, acc, key, kqm::NAME);
+        problems.extend(p);
+        replace.insert(char_key(key), block);
+    }
+    if blocking(&problems) {
+        return Err(problems);
+    }
+    kqm::swap_builds(&entry.config, &entry.team, &replace).map_err(|e| {
+        vec![Problem::Action {
+            character: String::new(),
+            action: e,
+        }]
+    })
+}
+
+fn round(v: f64) -> f64 {
+    (v * 1e6).round() / 1e6
+}
+
+/// The same configuration with `n` simulated fights (the `iteration=` option).
+pub fn with_iterations(config: &str, n: u32) -> String {
+    let mut out = String::new();
+    let mut done = false;
+    for line in config.lines() {
+        let t = line.trim_start();
+        if !done && t.starts_with("options") {
+            done = true;
+            let parts: Vec<&str> = line
+                .split_whitespace()
+                .filter(|w| !w.starts_with("iteration="))
+                .collect();
+            let mut l = parts.join(" ");
+            let semi = l.ends_with(';');
+            if semi {
+                l.pop();
+            }
+            l.push_str(&format!(" iteration={n};"));
+            out.push_str(&l);
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    if !done {
+        out = format!("options iteration={n};\n{out}");
+    }
+    out
+}
+
+/// The same configuration as a fixed-length fight: `hp=` is removed from target
+/// lines (a published "kill a 999,999,999 HP target" run lasts as long as the
+/// builds need) and `duration=` set, so DPS stays comparable across accounts.
+pub fn with_duration(config: &str, seconds: f64) -> String {
+    let mut out = String::new();
+    let mut done = false;
+    for line in config.lines() {
+        let t = line.trim_start();
+        if t.starts_with("target") {
+            // Code part (before any "#" comment): drop `hp=…`, keep the ";".
+            let (code, comment) = match line.find('#') {
+                Some(i) => (&line[..i], &line[i..]),
+                None => (line, ""),
+            };
+            let had_semi = code.trim_end().ends_with(';');
+            let kept: Vec<String> = code
+                .trim_end()
+                .trim_end_matches(';')
+                .split_whitespace()
+                .filter(|w| !w.starts_with("hp="))
+                .map(str::to_string)
+                .collect();
+            out.push_str(&kept.join(" "));
+            if had_semi {
+                out.push(';');
+            }
+            if !comment.is_empty() {
+                out.push(' ');
+                out.push_str(comment);
+            }
+        } else if !done && t.starts_with("options") {
+            done = true;
+            let parts: Vec<&str> = line
+                .split_whitespace()
+                .filter(|w| !w.starts_with("duration="))
+                .collect();
+            let mut l = parts.join(" ");
+            if l.ends_with(';') {
+                l.pop();
+            }
+            l.push_str(&format!(" duration={seconds:.0};"));
+            out.push_str(&l);
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    if !done {
+        out = format!("options duration={seconds:.0};\n{out}");
+    }
+    out
+}

@@ -1,0 +1,96 @@
+//! Advice measured by gcsim: the same published rotation replayed with one thing of
+//! the player's build changed. The gain shown is the measured difference, never a
+//! score or a weight (docs/PLAN.md, phase 4).
+//!
+//! - [`weapons`]: every owned weapon on each member.
+//! - [`artifacts`]: every owned 5★ piece in each slot, kept one at a time.
+//! - [`progression`]: one talent, level or weapon level at a time.
+
+use crate::analysis::{Measured, config_key};
+use crate::kqm::Entry;
+use crate::{Problem, char_key, with_account_builds, with_duration, with_iterations};
+use miga_account::Account;
+use miga_gamedata::GameData;
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::AtomicBool;
+
+mod artifacts;
+mod progression;
+mod weapons;
+
+pub use artifacts::*;
+pub use progression::*;
+pub use weapons::*;
+
+/// How a weapon test runs.
+pub struct Options<'a> {
+    pub iterations: u32,
+    pub confirm_iterations: u32,
+    pub workers: usize,
+    pub cancel: Option<&'a AtomicBool>,
+    pub known: &'a BTreeMap<String, Measured>,
+}
+
+fn fight_config(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    iterations: u32,
+) -> Result<String, Vec<Problem>> {
+    let owned: BTreeMap<String, String> = acc
+        .characters
+        .iter()
+        .map(|c| (char_key(&c.key), c.key.clone()))
+        .collect();
+    let mine: Vec<String> = entry
+        .team
+        .iter()
+        .filter_map(|k| owned.get(k).cloned())
+        .collect();
+    let secs = if entry.sim_duration > 0.0 {
+        entry.sim_duration
+    } else {
+        90.0
+    };
+    with_account_builds(gd, acc, entry, &mine)
+        .map(|cfg| with_iterations(&with_duration(&cfg, secs), iterations))
+}
+
+/// Runs `config` (or reuses its measurement); `None` when gcsim did not finish it.
+fn measure(
+    gcsim: &Path,
+    config: &str,
+    workdir: &Path,
+    opts: &Options,
+    new: &Mutex<BTreeMap<String, Measured>>,
+) -> Option<Measured> {
+    let key = config_key(config);
+    if let Some(m) = opts.known.get(&key).or(new.lock().ok()?.get(&key)) {
+        return (!m.timed_out).then(|| m.clone());
+    }
+    let r = crate::run::run_cancellable(
+        gcsim,
+        config,
+        workdir,
+        std::time::Duration::from_secs(120),
+        opts.cancel,
+    );
+    let m = match r {
+        Ok(r) => Measured::from(r),
+        Err(crate::run::RunError::Timeout(_)) => {
+            new.lock().ok()?.insert(key, Measured::timeout());
+            return None;
+        }
+        Err(_) => return None,
+    };
+    new.lock().ok()?.insert(key, m.clone());
+    Some(m)
+}
+
+/// 95 % interval of the difference of two means measured over fights.
+pub fn interval(sd_a: f64, n_a: u64, sd_b: f64, n_b: u64) -> f64 {
+    let se = |sd: f64, n: u64| sd / (n.max(1) as f64).sqrt();
+    1.96 * se(sd_a, n_a).hypot(se(sd_b, n_b))
+}

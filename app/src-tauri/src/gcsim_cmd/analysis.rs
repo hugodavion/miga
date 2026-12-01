@@ -1,0 +1,132 @@
+//! The ranking of every published rotation the player can field, its saved copy
+//! and its cancellation.
+
+use super::*;
+
+/// Stops the running analysis: its gcsim processes are killed and the previous
+/// analysis is kept.
+#[tauri::command]
+pub fn gcsim_cancel(state: tauri::State<AppState>) {
+    state.cancel.store(true, Ordering::SeqCst);
+}
+
+/// A short fingerprint of what the analysis depends on: the builds, the
+/// configurations fetched, the gcsim release and what an analysis records.
+fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
+    // Only what gcsim uses: a new export of the same builds (new resin, new Abyss
+    // period…) keeps the analysis current.
+    let text =
+        serde_json::to_string(&(&acc.characters, &acc.weapons, &acc.artifacts)).unwrap_or_default();
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in text.bytes() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{h:016x}-{fetched_at}-{}-{ANALYSIS_FORMAT}", PINNED.tag)
+}
+
+/// Bumped when a saved analysis lacks something the page needs or was made under
+/// other rules, so it shows as out of date (3: unknown sets now block a build;
+/// 4: the best compositions are confirmed at 1,000 fights; 5: multi-target rotations).
+const ANALYSIS_FORMAT: u32 = 5;
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedAnalysis {
+    fingerprint: String,
+    /// Unix seconds.
+    created: u64,
+    iterations: u32,
+    analysis: miga_gcsim::analysis::Analysis,
+    /// Whether it still matches the account and configurations loaded now.
+    #[serde(default)]
+    current: bool,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct Progress {
+    done: usize,
+    total: usize,
+}
+
+/// The last analysis, if any (flagged when the builds or rotations changed since).
+#[tauri::command]
+pub fn gcsim_analysis(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+) -> CmdResult<Option<SavedAnalysis>> {
+    let Ok(t) = std::fs::read_to_string(analysis_path(&app)?) else {
+        return Ok(None);
+    };
+    let mut saved: SavedAnalysis = serde_json::from_str(&t).map_err(|e| e.to_string())?;
+    let fetched = rotations(&app, &state)?.map(|c| c.fetched_at).unwrap_or(0);
+    let guard = state.account.lock().map_err(|e| e.to_string())?;
+    saved.current = guard
+        .as_ref()
+        .is_some_and(|a| fingerprint(a, fetched) == saved.fingerprint);
+    Ok(Some(saved))
+}
+
+/// Replays every published composition the player can field with the player's
+/// builds and ranks them by the player's DPS (progress sent as "gcsim-progress").
+#[tauri::command]
+pub async fn gcsim_analyze(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+) -> CmdResult<SavedAnalysis> {
+    use tauri::Emitter;
+    let gcsim = gcsim(&app, &state)?;
+    let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
+    let acc = account(&state)?;
+    let work = data_dir(&app)?.join("gcsim").join("runs");
+    let out = analysis_path(&app)?;
+    let measured_out = measured_path(&app)?;
+    let cancel = state.cancel.clone();
+    cancel.store(false, Ordering::SeqCst);
+    let app2 = app.clone();
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
+        let known = read_measured(&measured_out);
+        let opts = Options {
+            iterations: RANK_ITERATIONS,
+            workers: RANK_WORKERS,
+            cancel: Some(&cancel),
+            known: &known,
+            confirm: CONFIRM_TOP,
+            confirm_multi: CONFIRM_TOP_MULTI,
+            confirm_iterations: PRECISE_ITERATIONS,
+        };
+        let (analysis, measured) = miga_gcsim::analysis::analyze(
+            embedded(),
+            &acc,
+            &cache.entries,
+            &gcsim,
+            &work,
+            &opts,
+            &|done, total| {
+                let _ = app2.emit("gcsim-progress", Progress { done, total });
+            },
+        )
+        .ok_or(CmdError::Cancelled)?;
+        std::fs::write(
+            &measured_out,
+            serde_json::to_string(&measured).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        let saved = SavedAnalysis {
+            fingerprint: fingerprint(&acc, cache.fetched_at),
+            created: now(),
+            iterations: RANK_ITERATIONS,
+            analysis,
+            current: true,
+        };
+        std::fs::write(
+            &out,
+            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(saved)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
