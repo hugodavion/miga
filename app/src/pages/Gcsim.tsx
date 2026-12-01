@@ -81,10 +81,24 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   };
 
   const ranked = saved?.analysis.ranked ?? [];
-  const rankOf = useMemo(() => new Map(ranked.map((r, i) => [r.entryId, i + 1])), [ranked]);
+  const [targets, setTargets] = useState(1);
+  // Ranks within each number of targets (the ranking lists 1 target first, then 2…).
+  const rankOf = useMemo(() => {
+    const seen = new Map<number, number>();
+    return new Map(ranked.map((r) => {
+      const n = (seen.get(r.targets ?? 1) ?? 0) + 1;
+      seen.set(r.targets ?? 1, n);
+      return [r.entryId, n];
+    }));
+  }, [ranked]);
+  const targetCounts = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const r of ranked) m.set(r.targets ?? 1, (m.get(r.targets ?? 1) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => a[0] - b[0]);
+  }, [ranked]);
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
-  const filtered = ranked.filter((r) => !withChar || r.team.includes(withChar));
+  const filtered = ranked.filter((r) => (r.targets ?? 1) === targets && (!withChar || r.team.includes(withChar)));
   const list = filtered.slice(0, shownCount);
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -108,7 +122,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
         </div>
         {setupDone && (
           <div className="tm-head-side">
-            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRanking, { it: saved!.iterations, n: ranked.filter((r) => r.iterations > saved!.iterations).length })}{saved!.analysis.reused ? " " + fill(t.gc_reused, { n: saved!.analysis.reused, total: saved!.analysis.simulated }) : ""}</span>
+            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRanking, { it: saved!.iterations, n: ranked.filter((r) => (r.targets ?? 1) === targets && r.iterations > saved!.iterations).length })}{saved!.analysis.reused ? " " + fill(t.gc_reused, { n: saved!.analysis.reused, total: saved!.analysis.simulated }) : ""}</span>
             {analyzeButton}
           </div>
         )}
@@ -140,6 +154,16 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
       {ranked.length > 0 && (
         <>
           <div className="tm-filters">
+            {targetCounts.length > 1 && (
+              <div className="segmented" role="group" aria-label={t.gc_targets}>
+                {targetCounts.map(([n, c]) => (
+                  <button key={n} className={targets === n ? "on" : ""} aria-pressed={targets === n}
+                    onClick={() => { setTargets(n); setSelected(null); setShownCount(PAGE); }}>
+                    {fill(n === 1 ? t.gc_oneTarget : t.gc_nTargets, { n })} ({c})
+                  </button>
+                ))}
+              </div>
+            )}
             <label className="tm-with">
               <strong>{t.gc_with}</strong>
               <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); setShownCount(PAGE); }}>
@@ -226,7 +250,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
           <span key={k} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
         ))}
       </span>
-      <span className="tm-dps">{fmt(r.dps, lang)}</span>
+      <span className="tm-dps">{fmt(r.dps / (r.targets ?? 1), lang)}</span>
       <span className="tm-measures small">
         {!known ? <span className="muted">{t.gc_noMeasures}</span>
           : reactions.length === 0 ? <span className="muted">{t.gc_noReaction}</span>
@@ -431,7 +455,9 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
     : Object.entries(r.characterDps);
   const waits = Object.entries(precise?.result.waits ?? r.waits).flatMap(([k, w]) =>
     Object.entries(w).filter(([, s]) => s >= 0.5).map(([why, s]) => ({ k, why, s })));
-  const reach = dps / Math.max(r.publishedDps, 1);
+  const tg = r.targets ?? 1;
+  // gcsim's DPS is the total over all targets; the published one is per target.
+  const reach = dps / tg / Math.max(r.publishedDps, 1);
   const reactions = reactionsOf(profile);
   const amplified = sorted(profile.amplified);
   const elems = sorted(profile.elements);
@@ -445,8 +471,8 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
           <h3 className="tm-detail-title">{r.team.map(name).join(" · ")}</h3>
         </div>
         <div className="tm-detail-dps">
-          <div className="tm-big">{fmt(dps, lang)}</div>
-          <div className="small muted">DPS ± {fmt(sd, lang)}</div>
+          <div className="tm-big">{fmt(dps / tg, lang)}</div>
+          <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(sd / tg, lang), total: fmt(dps, lang) }) : `DPS ± ${fmt(sd, lang)}`}</div>
         </div>
       </div>
 
@@ -519,6 +545,8 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
           {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
         </div>
       </section>
+
+      {tg > 1 && <p className="small muted">{fill(t.gc_totalsNote, { n: tg })}</p>}
 
       <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />
 

@@ -31,9 +31,17 @@ pub struct Ranked {
     /// GOOD key → reason → mean seconds waited per fight.
     pub waits: BTreeMap<String, BTreeMap<String, f64>>,
     pub iterations: u64,
+    /// Targets of the fight: gcsim's DPS is the total over all of them, the published
+    /// DPS is per target.
+    #[serde(default = "one")]
+    pub targets: u32,
     /// What gcsim measured for the team (empty for analyses saved before it existed).
     #[serde(default)]
     pub profile: crate::profile::Profile,
+}
+
+fn one() -> u32 {
+    1
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,10 +82,12 @@ pub fn candidates<'a>(
     let mut blocked: BTreeMap<Vec<String>, Vec<String>> = BTreeMap::new();
     for e in entries
         .iter()
-        .filter(|e| e.valid && e.target_count <= 1 && e.team.iter().all(|k| by_key.contains_key(k)))
+        .filter(|e| e.valid && e.team.iter().all(|k| by_key.contains_key(k)))
     {
         let mut k = e.team.clone();
         k.sort();
+        // A composition on 2 targets is ranked apart from the same one on 1.
+        k.push(format!("targets={}", e.target_count.max(1)));
         let missing: Vec<String> = e
             .team
             .iter()
@@ -170,6 +180,8 @@ pub struct Options<'a> {
     /// The best compositions (by ranking DPS) replayed at `confirm_iterations`
     /// fights, so the top of the ranking rests on many fights.
     pub confirm: usize,
+    /// Same, for each number of targets above one.
+    pub confirm_multi: usize,
     pub confirm_iterations: u32,
 }
 
@@ -199,7 +211,7 @@ pub fn analyze(
         .enumerate()
         .flat_map(|(g, es)| es.iter().map(move |e| (g, *e)))
         .collect();
-    let total = jobs.len() + opts.confirm.min(groups.len());
+    let total = jobs.len() + opts.confirm.min(groups.len()) + 3 * opts.confirm_multi;
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let results: Mutex<Vec<Outcome>> = Mutex::new(Vec::new());
@@ -297,7 +309,21 @@ pub fn analyze(
     // time, each already uses every core); reused like any other measurement.
     let mut order: Vec<usize> = best.keys().copied().collect();
     order.sort_by(|a, b| best[b].1.dps.mean.total_cmp(&best[a].1.dps.mean));
-    for g in order.into_iter().take(opts.confirm) {
+    let targets_of = |g: &usize| best[g].0.target_count.max(1);
+    let mut per_targets: BTreeMap<u32, usize> = BTreeMap::new();
+    let order: Vec<usize> = order
+        .into_iter()
+        .filter(|g| {
+            let n = per_targets.entry(targets_of(g)).or_default();
+            *n += 1;
+            *n <= if targets_of(g) == 1 {
+                opts.confirm
+            } else {
+                opts.confirm_multi
+            }
+        })
+        .collect();
+    for g in order {
         if stopped() {
             return None;
         }
@@ -350,10 +376,12 @@ pub fn analyze(
             character_dps: m.character_dps.iter().map(|(k, v)| (good(k), *v)).collect(),
             waits: m.waits.iter().map(|(k, w)| (good(k), w.clone())).collect(),
             iterations: m.iterations,
+            targets: e.target_count.max(1),
             profile: m.profile,
         })
         .collect();
-    ranked.sort_by(|x, y| y.dps.total_cmp(&x.dps));
+    // Single target first, then 2, 3… targets; best DPS first within each.
+    ranked.sort_by(|x, y| x.targets.cmp(&y.targets).then(y.dps.total_cmp(&x.dps)));
     Some((
         Analysis {
             ranked,

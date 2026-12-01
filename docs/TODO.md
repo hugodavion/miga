@@ -62,10 +62,11 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Fini quand : les équipes dont l'intervalle chevauche celui d'une voisine sont rejouées à 1 000 combats, et le classement l'indique (« confirmé à 1 000 combats »).
   _Fait (2026-12-01)_ : sans seuil statistique : les 10 premières compositions sont toujours rejouées à 1 000 combats (réutilisées si inchangées). Compte de test : analyse 70 s au lieu de 61 s, ordre du haut du classement inchangé ; en-tête « les 10 premières sont confirmées à 1 000 combats ».
 
-- [ ] **2.5 Rotations multi-cibles** (M)
+- [x] **2.5 Rotations multi-cibles** (M)
   Pourquoi : les configurations publiées à plusieurs cibles sont ignorées.
   Source : `summary.target_count` de la base KQM, DPS par cible de gcsim.
   Fini quand : une section séparée les classe par DPS par cible, sans les mélanger aux mono-cible.
+  _Fait (2026-12-01)_ : les rotations publiées à plusieurs cibles (270 dans la base, surtout à 2) sont analysées et classées à part, un classement par nombre de cibles (sélecteur « 1 cible · 2 cibles… » dans « Mes équipes ») ; DPS par cible = total gcsim ÷ nombre de cibles (vérifié : rotation publiée rejouée telle quelle, 159 921 au total = 2 × 80 035 publiés). Les 3 meilleures de chaque groupe multi-cibles sont confirmées à 1 000 combats. L'accueil reste mono-cible. Compte de test : 2 équipes à 2 cibles seulement, dont Xiao · Faruzan bloquée (Faruzan attend sa compétence 79 s sur 90), ce que gcsim mesure et que l'appli montre dans « Ce qui te freine ».
 
 - [x] **2.6 Voir la configuration gcsim exacte** (S)
   Pourquoi : transparence ; le joueur peut vérifier ce qui a été simulé.

@@ -350,6 +350,8 @@ pub async fn gcsim_simulate(
 const RANK_ITERATIONS: u32 = 30;
 /// Best compositions replayed at 1,000 fights after the ranking.
 const CONFIRM_TOP: usize = 10;
+/// Same for each number of targets above one (fewer: those fights are slower).
+const CONFIRM_TOP_MULTI: usize = 3;
 /// gcsim processes at once (each already uses every core).
 const RANK_WORKERS: usize = 3;
 
@@ -524,8 +526,8 @@ fn fingerprint(acc: &miga_account::Account, fetched_at: u64) -> String {
 
 /// Bumped when a saved analysis lacks something the page needs or was made under
 /// other rules, so it shows as out of date (3: unknown sets now block a build;
-/// 4: the best compositions are confirmed at 1,000 fights).
-const ANALYSIS_FORMAT: u32 = 4;
+/// 4: the best compositions are confirmed at 1,000 fights; 5: multi-target rotations).
+const ANALYSIS_FORMAT: u32 = 5;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -590,6 +592,7 @@ pub async fn gcsim_analyze(
             cancel: Some(&cancel),
             known: &known,
             confirm: CONFIRM_TOP,
+            confirm_multi: CONFIRM_TOP_MULTI,
             confirm_iterations: PRECISE_ITERATIONS,
         };
         let (analysis, measured) = miga_gcsim::analysis::analyze(

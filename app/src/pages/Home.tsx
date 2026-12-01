@@ -27,7 +27,8 @@ export function Home(p: Props) {
   const names = view.names;
   const name = (k: string) => names[k] ?? k;
   const element = new Map(view.audit.characters.map((c) => [c.key, c.element]));
-  const ranked = saved?.analysis.ranked ?? [];
+  // Home speaks of single-target fights only; multi-target ones are in "My teams".
+  const ranked = (saved?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
   const best = ranked[0];
 
   return (

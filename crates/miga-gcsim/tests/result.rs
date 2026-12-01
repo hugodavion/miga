@@ -57,3 +57,39 @@ fn config_key_follows_the_exact_configuration() {
     assert_eq!(config_key(a), config_key(a));
     assert_ne!(config_key(a), config_key(&a.replace("lvl=90", "lvl=80")));
 }
+
+#[test]
+fn one_and_two_target_variants_are_ranked_apart() {
+    use miga_gcsim::analysis::candidates;
+    use miga_gcsim::kqm::Entry;
+    let acc = miga_account::import_good_str(
+        r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[{"key":"Bennett","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":1,"burst":1}}],
+        "weapons":[{"key":"SkywardBlade","level":90,"ascension":6,"refinement":1,"location":"Bennett","lock":true}],
+        "artifacts":[]}"#,
+    )
+    .unwrap()
+    .account;
+    let entry = |id: &str, targets: u32| Entry {
+        id: id.into(),
+        config: String::new(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["bennett".into()],
+        published_dps: 0.0,
+        target_count: targets,
+        valid: true,
+        sim_duration: 0.0,
+    };
+    let entries = vec![entry("a", 1), entry("b", 1), entry("c", 2)];
+    let (groups, _) = candidates(&entries, &acc);
+    let mut sizes: Vec<usize> = groups.iter().map(Vec::len).collect();
+    sizes.sort();
+    assert_eq!(
+        sizes,
+        vec![1, 2],
+        "same team: one group on 1 target, one on 2"
+    );
+}

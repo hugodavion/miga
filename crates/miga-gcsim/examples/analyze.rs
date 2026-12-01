@@ -24,6 +24,7 @@ fn main() {
             cancel: None,
             known,
             confirm: 10,
+            confirm_multi: 3,
             confirm_iterations: 1000,
         };
         let r = analyze(

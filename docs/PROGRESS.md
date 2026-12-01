@@ -190,6 +190,9 @@ _Dernière mise à jour : 2026-11-30_
 - `miga-gcsim::optimize::artifacts` : essai pièce par pièce (5★ possédés), puis acceptation un par un en cumulé à 1 000 combats (seuil 3 écarts-types), total mesuré. Commande `gcsim_artifacts` (plomberie commune avec les armes : `advice`), section « Artefacts : changements mesurés ».
 - Compte de test : meilleure équipe +6 124 DPS avec 4 pièces ; équipe Mavuika +1 953 avec 3 pièces.
 
+## Multi-cibles (2026-12-01)
+- Rotations à plusieurs cibles analysées, classées par nombre de cibles, DPS par cible affiché (total gcsim ÷ cibles) ; format d'analyse 5.
+
 ## À vérifier
 - **Armes et sets** de `released.json` : pas encore passés en revue (seule la liste des personnages l’a été).
 - Manekin / Manekina : absents de Genshin Optimizer ; nature à instruire (personnages du mode Miliastra ?).
