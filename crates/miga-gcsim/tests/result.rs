@@ -132,3 +132,33 @@ fn potential_auto_equips_naked_member_without_stealing_from_teammate() {
     assert_eq!(rescues.len(), 2);
     assert_eq!(rescues[1].weapon_of("Bennett").unwrap().1.key, "FavoniusSword");
 }
+
+#[test]
+fn detects_favonius_script_loops_and_deadlocks() {
+    use miga_gcsim::analysis::{Measured, is_script_deadlock, script_required_weapons};
+    use miga_gcsim::kqm::Entry;
+    let entry = Entry {
+        id: "e1".into(),
+        config: "diona char lvl=90/90;\nwhile ( !.diona.mods.favonius-cd ) { diona attack; }\n".into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["diona".into()],
+        published_dps: 52_700.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let by_key = std::collections::BTreeMap::from([("diona".into(), "Diona".into())]);
+    assert_eq!(
+        script_required_weapons(&entry, &by_key),
+        vec![("Diona".into(), "favonius")]
+    );
+    let mut stalled = Measured::timeout();
+    stalled.timed_out = false;
+    stalled.dps.mean = 640.5;
+    assert!(is_script_deadlock(&entry, &stalled));
+    stalled.dps.mean = 40_000.0;
+    assert!(!is_script_deadlock(&entry, &stalled));
+}

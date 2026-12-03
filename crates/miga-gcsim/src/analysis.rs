@@ -148,6 +148,37 @@ pub fn candidates_all<'a>(entries: &'a [Entry], acc: &Account) -> Vec<Vec<&'a En
         .collect()
 }
 
+/// Detects characters whose KQM rotation script explicitly loops/waits on a
+/// Favonius or Sacrificial weapon cooldown (`mods.favonius-cd` / `mods.sacrificial-cd`).
+/// Returns `(GOOD character key, required weapon substring)` pairs.
+pub fn script_required_weapons(
+    entry: &Entry,
+    by_key: &BTreeMap<String, String>,
+) -> Vec<(String, &'static str)> {
+    let mut out = Vec::new();
+    for ck in &entry.team {
+        let Some(good) = by_key.get(ck) else {
+            continue;
+        };
+        let alias = crate::optimize::alias_in_config(&entry.config, &entry.team, ck);
+        for needle in ["favonius", "sacrificial"] {
+            let pat = format!(".{alias}.mods.{needle}-cd");
+            let pat_ck = format!(".{ck}.mods.{needle}-cd");
+            if entry.config.contains(&pat) || entry.config.contains(&pat_ck) {
+                out.push((good.clone(), needle));
+            }
+        }
+    }
+    out
+}
+
+/// Returns true if a simulation clearly deadlocked inside a KQM script condition
+/// (e.g. infinite `while` loop on an unequipped weapon proc): DPS collapsed below
+/// 5% of the published DPS.
+pub fn is_script_deadlock(entry: &Entry, m: &Measured) -> bool {
+    entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * 0.05
+}
+
 /// Equips concrete owned gear from inventory onto any member of `team` missing a
 /// weapon or artifact slots (never stealing from a teammate). Returns the updated
 /// account and the GOOD keys of members who received gear.
@@ -390,8 +421,8 @@ pub struct Options<'a> {
 type VariantResult = Result<(Measured, bool), bool>;
 
 /// Outcome of one variant: `Ok((measured, reused))`, `Err(true)` stopped for taking
-/// too long, `Err(false)` refused.
-type Outcome<'a> = (usize, &'a Entry, Option<String>, VariantResult);
+/// too long, `Err(false)` refused, plus any per-variant account override (e.g. Favonius).
+type Outcome<'a> = (usize, &'a Entry, Option<String>, Option<Account>, VariantResult);
 
 /// Simulates every candidate variant with the player's builds and keeps each
 /// composition's best. `None` when cancelled; otherwise the analysis and the
@@ -464,7 +495,7 @@ pub fn analyze(
     };
     std::thread::scope(|s| {
         for w in 0..opts.workers.max(1) {
-            let (jobs, next, done, results, stopped, config_for, group_accounts) = (
+            let (jobs, next, done, results, stopped, config_for, group_accounts, by_key) = (
                 &jobs,
                 &next,
                 &done,
@@ -472,13 +503,75 @@ pub fn analyze(
                 &stopped,
                 &config_for,
                 &group_accounts,
+                &by_key,
             );
             s.spawn(move || {
                 while !stopped() {
                     let i = next.fetch_add(1, Ordering::SeqCst);
                     let Some(&(g, e)) = jobs.get(i) else { break };
                     let use_acc = group_accounts[g].as_ref().map_or(acc, |(a, _)| a);
-                    let (key, r) = match config_for(use_acc, e, opts.iterations) {
+                    // Handle KQM scripts that loop on `.mods.favonius-cd` / `.mods.sacrificial-cd`:
+                    // in potential mode, equip an owned matching weapon; otherwise skip deadlocked scripts.
+                    let reqs = script_required_weapons(e, by_key);
+                    let mut owned_override: Option<Account> = None;
+                    if !reqs.is_empty() {
+                        let mut a = use_acc.clone();
+                        let mine: Vec<String> = e
+                            .team
+                            .iter()
+                            .filter_map(|k| by_key.get(k).cloned())
+                            .collect();
+                        let mut ok = true;
+                        for (c, needle) in &reqs {
+                            let has_it = a
+                                .weapon_of(c)
+                                .is_some_and(|(_, w)| w.key.to_lowercase().contains(needle));
+                            if has_it {
+                                continue;
+                            }
+                            if !opts.potential {
+                                ok = false;
+                                break;
+                            }
+                            let Some(kind) = gd.character(c).map(|d| d.weapon_type) else {
+                                ok = false;
+                                break;
+                            };
+                            let k = crate::keys();
+                            let found = a
+                                .weapons
+                                .iter()
+                                .enumerate()
+                                .filter(|(_, w)| {
+                                    gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
+                                        && w.key.to_lowercase().contains(needle)
+                                        && k.weapons.contains(&w.key.to_lowercase())
+                                        && w.equipped_by
+                                            .as_deref()
+                                            .is_none_or(|h| h != c && !mine.iter().any(|t| t == h))
+                                })
+                                .max_by_key(|(_, w)| (w.refinement, w.level))
+                                .map(|(idx, _)| idx);
+                            match found {
+                                Some(wi) => a = crate::optimize::with_weapon(&a, c, wi),
+                                None => {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if !ok {
+                            results
+                                .lock()
+                                .expect("results")
+                                .push((g, e, None, None, Err(false)));
+                            progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
+                            continue;
+                        }
+                        owned_override = Some(a);
+                    }
+                    let final_acc = owned_override.as_ref().unwrap_or(use_acc);
+                    let (key, r) = match config_for(final_acc, e, opts.iterations) {
                         None => (None, Err(false)),
                         Some(cfg) => {
                             let key = config_key(&cfg);
@@ -498,7 +591,10 @@ pub fn analyze(
                             (Some(key), r)
                         }
                     };
-                    results.lock().expect("results").push((g, e, key, r));
+                    results
+                        .lock()
+                        .expect("results")
+                        .push((g, e, key, owned_override, r));
                     progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
                 }
             });
@@ -508,16 +604,17 @@ pub fn analyze(
         return None;
     }
     let results = results.into_inner().expect("results");
-    let count =
-        |f: &dyn Fn(&VariantResult) -> bool| results.iter().filter(|(_, _, _, r)| f(r)).count();
+    let count = |f: &dyn Fn(&VariantResult) -> bool| {
+        results.iter().filter(|(_, _, _, _, r)| f(r)).count()
+    };
     let failed = count(&|r| matches!(r, Err(false)));
     let timed_out = count(&|r| matches!(r, Err(true)));
     let reused = count(&|r| matches!(r, Ok((_, true))));
     let mut measured = BTreeMap::new();
-    // g → (best entry, measured, variant count, optional rescued account, er_rescued)
+    // g → (best entry, measured, variant count, optional rescued/override account, er_rescued)
     type BestEntry<'a> = (&'a Entry, Measured, usize, Option<Account>, bool);
     let mut best: BTreeMap<usize, BestEntry> = BTreeMap::new();
-    for (g, e, key, r) in results {
+    for (g, e, key, owned_override, r) in results {
         let (Some(key), r) = (key, r) else {
             continue;
         };
@@ -531,11 +628,15 @@ pub fn analyze(
             Err(false) => continue,
         };
         measured.insert(key, m.clone());
+        // Reject variants that deadlocked in a KQM script condition (< 5% published DPS).
+        if is_script_deadlock(e, &m) {
+            continue;
+        }
         let n = groups[g].len();
         match best.get(&g) {
             Some((_, b, _, _, _)) if b.dps.mean >= m.dps.mean => {}
             _ => {
-                best.insert(g, (e, m, n, None, false));
+                best.insert(g, (e, m, n, owned_override, false));
             }
         }
     }
@@ -543,7 +644,7 @@ pub fn analyze(
     // Potential mode: quick concrete ER-rescue pass for compositions stalling on energy.
     if opts.potential {
         let mut rescue_jobs: Vec<(usize, &Entry, Account)> = Vec::new();
-        for (&g, (e, m, _, _, _)) in &best {
+        for (&g, (e, m, _, override_acc, _)) in &best {
             let stalled: Vec<String> = m
                 .waits
                 .iter()
@@ -553,7 +654,10 @@ pub fn analyze(
             if stalled.is_empty() {
                 continue;
             }
-            let base_acc = group_accounts[g].as_ref().map_or(acc, |(a, _)| a);
+            let base_acc = override_acc
+                .as_ref()
+                .or_else(|| group_accounts[g].as_ref().map(|(a, _)| a))
+                .unwrap_or(acc);
             let mine: Vec<String> = e
                 .team
                 .iter()
