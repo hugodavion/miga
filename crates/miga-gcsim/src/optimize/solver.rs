@@ -840,7 +840,7 @@ fn solve_member(
     let base_energy_wait = base_short
         .waits
         .get(&ck)
-        .and_then(|w| w.get("energy"))
+        .and_then(|w| w.get("insufficient_energy"))
         .copied()
         .unwrap_or(0.0);
 
@@ -861,7 +861,7 @@ fn solve_member(
                 let wait = m
                     .waits
                     .get(&ck)
-                    .and_then(|w| w.get("energy"))
+                    .and_then(|w| w.get("insufficient_energy"))
                     .copied()
                     .unwrap_or(0.0);
                 if wait < ER_WAIT_THRESHOLD {
@@ -884,7 +884,7 @@ fn solve_member(
                     let wait = m
                         .waits
                         .get(&ck)
-                        .and_then(|w| w.get("energy"))
+                        .and_then(|w| w.get("insufficient_energy"))
                         .copied()
                         .unwrap_or(0.0);
                     if wait < ER_WAIT_THRESHOLD {
@@ -1064,7 +1064,7 @@ fn solve_member(
             let wait = m
                 .waits
                 .get(&ck)
-                .and_then(|w| w.get("energy"))
+                .and_then(|w| w.get("insufficient_energy"))
                 .copied()
                 .unwrap_or(0.0);
             wp_infos.push(WpInfo {
@@ -1151,7 +1151,7 @@ fn solve_member(
             let wait = m
                 .waits
                 .get(&ck)
-                .and_then(|w| w.get("energy"))
+                .and_then(|w| w.get("insufficient_energy"))
                 .copied()
                 .unwrap_or(0.0);
             if wait >= ER_WAIT_THRESHOLD {

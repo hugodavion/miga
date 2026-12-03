@@ -305,7 +305,7 @@ fn parses_kqm_assumptions_and_replaces_placeholder_gear() {
     stalled.dps.mean = 20_000.0;
     stalled.waits.insert(
         "yelan".into(),
-        std::collections::BTreeMap::from([("cooldown".into(), 5.2)]),
+        std::collections::BTreeMap::from([("skill_cd".into(), 5.2)]),
     );
     assert!(is_constellation_stall(&entry, &acc, &by_key, &stalled));
 

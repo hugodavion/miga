@@ -275,7 +275,12 @@ pub fn is_constellation_stall(
     let max_cd = m
         .waits
         .values()
-        .filter_map(|w| w.get("cooldown").copied())
+        .map(|w| {
+            w.get("skill_cd")
+                .copied()
+                .unwrap_or(0.0)
+                .max(w.get("burst_cd").copied().unwrap_or(0.0))
+        })
         .fold(0.0_f64, f64::max);
     max_cd >= 3.0 && entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * 0.50
 }
@@ -1173,7 +1178,7 @@ pub fn analyze(
             let stalled: Vec<String> = m
                 .waits
                 .iter()
-                .filter(|(_, w)| w.get("energy").copied().unwrap_or(0.0) >= 3.0)
+                .filter(|(_, w)| w.get("insufficient_energy").copied().unwrap_or(0.0) >= 3.0)
                 .filter_map(|(ck, _)| by_key.get(ck).cloned())
                 .collect();
             if stalled.is_empty() {

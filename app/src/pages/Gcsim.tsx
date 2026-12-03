@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { runAnalysisAction, setAnalysisError, setMaxLevelsMode, setPotentialMode, useAnalysisStore } from "../analysis_store";
+import { runAnalysisAction, setAnalysisError, setPotentialMode, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
@@ -94,16 +94,11 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential && maxLevels))}>
+    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
-  const maxLevelsToggle = potential && (
-    <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: busy ? "default" : "pointer" }}>
-      <input type="checkbox" checked={maxLevels} disabled={!!busy} onChange={(e) => setMaxLevelsMode(e.target.checked)} />
-      {t.gc_maxLevels}
-    </label>
-  );
+  const maxLevelsToggle = null;
 
   return (
     <div className={`tm-page ${ranked.length ? "split" : ""}`}>
@@ -293,7 +288,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
   const carry = carryOf(r);
   const reactions = reactionsOf(r.profile);
   const known = Object.keys(r.profile.elements).length > 0;
-  const maxErWait = Math.max(0, ...Object.values(r.waits ?? {}).map((w) => w.energy ?? 0));
+  const maxErWait = Math.max(0, ...Object.values(r.waits ?? {}).map((w) => w.insufficient_energy ?? 0));
   return (
     <button className={`tm-row ${on ? "on" : ""}`} aria-current={on} onClick={onPick}>
       <span className={`tm-medal m${rank}`}>{rank}</span>
@@ -382,7 +377,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
         </p>
       )}
       {(() => {
-        const maxCd = Math.max(0, ...waits.filter((w) => w.why === "cooldown").map((w) => w.s));
+        const maxCd = Math.max(0, ...waits.filter((w) => w.why === "skill_cd" || w.why === "burst_cd").map((w) => w.s));
         return maxCd >= 3 ? <p className="small warn">{fill(t.gc_cdWarn, { s: Math.round(maxCd) })}</p> : null;
       })()}
 

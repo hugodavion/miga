@@ -18,7 +18,7 @@ export interface AnalysisUiState {
 
 let state: AnalysisUiState = {
   potential: sessionStorage.getItem("teams-potential") === "1",
-  maxLevels: sessionStorage.getItem("teams-max-levels") === "1",
+  maxLevels: true,
   busy: null,
   progress: null,
   error: null,

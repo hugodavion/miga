@@ -28,8 +28,9 @@ pub(super) fn fingerprint(acc: &miga_account::Account, fetched_at: u64, tag: &st
 /// Bumped when a saved analysis lacks something the page needs or was made under
 /// other rules, so it shows as out of date (3: unknown sets now block a build;
 /// 4: the best compositions are confirmed at 1,000 fights; 5: multi-target rotations;
-/// 6: KQM-aware auto-equip, constellation matching, Favonius deadlock filter).
-const ANALYSIS_FORMAT: u32 = 6;
+/// 6: KQM-aware auto-equip, constellation matching, Favonius deadlock filter;
+/// 7: real gcsim `insufficient_energy` ER-rescue & unified lvl-90 Potential mode).
+const ANALYSIS_FORMAT: u32 = 7;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,7 +75,7 @@ pub fn gcsim_analysis(
     max_levels: Option<bool>,
 ) -> CmdResult<Option<SavedAnalysis>> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(true);
     let Ok(t) = std::fs::read_to_string(analysis_file(&app, pot, max_lv)?) else {
         return Ok(None);
     };
@@ -99,7 +100,7 @@ pub async fn gcsim_analyze(
 ) -> CmdResult<SavedAnalysis> {
     use tauri::Emitter;
     let potential = potential.unwrap_or(false);
-    let max_levels = potential && max_levels.unwrap_or(false);
+    let max_levels = potential && max_levels.unwrap_or(true);
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let acc = account(&state)?;
@@ -197,7 +198,7 @@ pub async fn gcsim_refine_top(
 ) -> CmdResult<SavedAnalysis> {
     use tauri::Emitter;
     let potential = potential.unwrap_or(false);
-    let max_levels = potential && max_levels.unwrap_or(false);
+    let max_levels = potential && max_levels.unwrap_or(true);
     let top_n = top_n.unwrap_or(5).clamp(1, 15);
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
