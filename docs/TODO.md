@@ -26,9 +26,10 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Comment : 3 à 4 personnages, avec arme et sets à effet permanent. Comparer PV, ATQ, DÉF, maîtrise, taux CRIT, DGT CRIT, recharge et bonus élémentaire avec la fiche gcsim de l'appli.
   Fini quand : écarts nuls (à l'arrondi près) ou expliqués par un effet listé dans la note de la fiche (bonus d'équipe, effet déclenché en combat).
 
-- [ ] **1.4 Décider du sort des images d'Itto** (S, décision)
+- [x] **1.4 Décider du sort des images d'Itto** (S, décision)
   Pourquoi : ce sont des images de HoYoverse, commitées dans un dépôt pour l'instant sans dépôt distant.
   Options : les garder si le dépôt reste privé ; sinon les sortir du dépôt et les charger depuis un dossier local, avec un logo de remplacement maison.
+  _Fait (2026-12-03)_ : images et curseurs Itto retirés du dépôt, remplacés par un emblème SVG oni original (`OniMark` dans `Icons.tsx`) et les curseurs système. `leyline-*.json` ajouté au `.gitignore` et export déplacé dans `fixtures/private/`.
 
 - [x] **1.5 Afficher les avertissements d'import** (S)
   Pourquoi : l'import répare l'export (doublons, valeurs hors limites, emplacements, slots et stats inconnus, format plus récent) mais aucun écran ne le dit.
@@ -126,15 +127,13 @@ Méthode commune : rejouer la rotation publiée de l'équipe avec une seule chos
   Pourquoi : chaque version du jeu change les données ; gcsim et la base KQM évoluent.
   Comment : rotations (base KQM) d'un bouton ; nouvelle version de gcsim proposée, avec sa taille et son empreinte affichées et vérifiées ; données du jeu par paquet signé.
   Fini quand : tout se met à jour sans réinstaller, avec les versions affichées.
-  Fait : « À propos » → Mises à jour. Rotations d'un bouton. gcsim : dernière version lue sur GitHub (taille et SHA-256 publiés), installée puis adoptée seulement si le combat de référence (`compat.rs`) redonne exactement ce que M.I.G.A. lit ; retour à v2.50.0 possible ; mesures rangées par version. Appli + données : updater Tauri signé, actif dès que la clé et l'adresse sont fournies à la construction (`docs/RELEASING.md`).
+  Fait : « À propos » → Mises à jour. Rotations d'un bouton. gcsim : dernière version lue sur GitHub (taille et SHA-256 publiés), installée puis adoptée seulement si le combat de référence (`compat.rs`) redonne exactement ce que M.I.G.A. lit ; catalogue des clés (`pkg/catalog/*.dm.go`) téléchargé et mis en cache pour la version adoptée (`keys-<tag>.json`, repli sur le catalogue embarqué sinon) ; retour à v2.50.0 possible ; mesures rangées par version. Appli + données : updater Tauri signé, actif dès que la clé et l'adresse sont fournies à la construction (`docs/RELEASING.md`).
   Reste (toi) : créer le dépôt GitHub et la clé de signature, puis publier une première version selon `docs/RELEASING.md`.
 
 ## 4. À étudier avant de coder (décision de ta part)
 
-- [ ] **4.1 Extraction du compte par lecture réseau** (étude M)
-  Pourquoi : éviter le passage par un outil d'export.
-  À présenter d'abord : fonctionnement public des outils existants (Irminsul, Teyvat.me), risques au regard des conditions d'utilisation de HoYoverse, et ce qui peut être lu sans rien envoyer au jeu.
-  Contraintes si oui : module séparé, désactivé par défaut, consentement explicite, lecture seule, sortie en JSON GOOD.
+- [ ] **4.1 Extraction du compte par lecture réseau** (abandonnée / remplacée par dossier surveillé)
+  Décision (2026-12-03) : non prioritaire / déconseillée (risque CGU HoYoverse, droits admin `pktmon` / SmartScreen, coût de maintenance à chaque patch). Alternative retenue : rester sur l'import GOOD / Leyline et, si besoin, ajouter un dossier surveillé pour recharger automatiquement un nouvel export.
 
 - [ ] **4.2 Vœux** (étude S)
   Pas de source certaine pour l'instant. Seule piste admise : la valeur d'un personnage ou d'une constellation pour ton compte, mesurée par gcsim, et les probabilités officielles publiées par HoYoverse.
