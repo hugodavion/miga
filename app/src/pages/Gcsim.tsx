@@ -158,7 +158,14 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
                 </div>
                 {analyzeButton}
               </div>
-              {maxLevelsToggle}
+              <div className="tm-ctrl-row">
+                {maxLevelsToggle}
+                {ready && ranked.length > 0 && (
+                  <button className="btn ghost small" disabled={!!busy} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential && maxLevels, 5))}>
+                    {t.gc_refineTop}
+                  </button>
+                )}
+              </div>
 
               {status.cached > 0 && !status.durationsKnown && (
                 <div className="tm-unlock compact">

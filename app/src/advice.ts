@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
 
-export type AdviceKind = "weapons" | "artifacts" | "sets" | "progression" | "solver";
+export type AdviceKind = "weapons" | "artifacts" | "sets" | "farm" | "progression" | "solver";
 
 export interface AdviceMode {
   potential?: boolean;
@@ -59,6 +59,7 @@ const runners: Record<AdviceKind, (entryId: string, m?: AdviceMode) => Promise<u
   weapons: (id, m) => api.gcsimWeapons(id, !!m?.potential, !!m?.maxLevels),
   artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels),
   sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels),
+  farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, !!m?.maxLevels),
   solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90),
   progression: (id, m) => api.gcsimProgression(id, !!m?.potential, !!m?.maxLevels),
 };

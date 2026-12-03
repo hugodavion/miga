@@ -533,3 +533,211 @@ pub fn sets(
         new.into_inner().expect("measured"),
     ))
 }
+
+/// One hypothetical 4-piece set bonus tested at equal stats (farming guide).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FarmSet {
+    pub set: String,
+    pub dps: f64,
+    pub sd: f64,
+    pub base_dps: f64,
+    pub base_sd: f64,
+    pub iterations: u64,
+    /// Distinct slots (0..=5) for which the player already owns a 5★ piece of this set.
+    pub owned_slots: usize,
+}
+
+/// Top hypothetical 4-piece sets worth farming for one member (at equal stats).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemberFarm {
+    pub character: String,
+    pub sets: Vec<FarmSet>,
+}
+
+/// Farming guide for a whole team: tests every released 4-piece set bonus known to
+/// gcsim on each member's current stats (clearly hypothetical — not owned pieces).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FarmAdvice {
+    pub measured: usize,
+    pub members: Vec<MemberFarm>,
+}
+
+/// Tests every released 4-piece set bonus known to gcsim on each member's current
+/// stats (`with_set_bonuses`), confirming the top 3 gaining sets per member.
+pub fn farm_sets(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    gcsim: &Path,
+    workdir: &Path,
+    opts: &Options,
+    progress: &(dyn Fn(usize, usize) + Sync),
+) -> Option<(FarmAdvice, BTreeMap<String, Measured>)> {
+    let owned: BTreeMap<String, String> = acc
+        .characters
+        .iter()
+        .map(|c| (char_key(&c.key), c.key.clone()))
+        .collect();
+    let team: Vec<String> = entry
+        .team
+        .iter()
+        .filter_map(|k| owned.get(k).cloned())
+        .collect();
+    let k = keys();
+    let all_sets: Vec<String> = gd
+        .artifact_sets
+        .keys()
+        .filter(|s| k.sets.contains(&s.to_lowercase()))
+        .cloned()
+        .collect();
+    let Ok(base_cfg_short) = fight_config(gd, acc, entry, opts.iterations) else {
+        return Some((
+            FarmAdvice {
+                measured: 0,
+                members: Vec::new(),
+            },
+            BTreeMap::new(),
+        ));
+    };
+    let Ok(base_cfg_confirm) = fight_config(gd, acc, entry, opts.confirm_iterations) else {
+        return Some((
+            FarmAdvice {
+                measured: 0,
+                members: Vec::new(),
+            },
+            BTreeMap::new(),
+        ));
+    };
+    let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
+    let new: Mutex<BTreeMap<String, Measured>> = Mutex::new(BTreeMap::new());
+    let base_short = measure(gcsim, &base_cfg_short, &workdir.join("base"), opts, &new)?;
+    let base_confirm = measure(
+        gcsim,
+        &base_cfg_confirm,
+        &workdir.join("base-confirm"),
+        opts,
+        &new,
+    )?;
+
+    // Build screening jobs: (member index, GOOD set key, alias).
+    let mut jobs: Vec<(usize, String, String)> = Vec::new();
+    for (ci, c) in team.iter().enumerate() {
+        let ck = char_key(c);
+        let alias = super::alias_in_config(&base_cfg_short, &entry.team, &ck);
+        // Skip the set the member already wears 4+ pieces of.
+        let mut cur_counts: BTreeMap<&str, usize> = BTreeMap::new();
+        for (_, art) in acc.artifacts_of(c) {
+            *cur_counts.entry(art.set_key.as_str()).or_default() += 1;
+        }
+        for s in &all_sets {
+            if cur_counts.get(s.as_str()).copied().unwrap_or(0) >= 4 {
+                continue;
+            }
+            jobs.push((ci, s.clone(), alias.clone()));
+        }
+    }
+
+    let total = jobs.len() + team.len() * 3;
+    let done = AtomicUsize::new(0);
+    let tick = || progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
+    let next = AtomicUsize::new(0);
+    let out: Mutex<Vec<(usize, String, String, Measured)>> = Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for w in 0..opts.workers.max(1) {
+            let (jobs, next, out, new, stopped, tick, base_cfg_short) = (
+                &jobs,
+                &next,
+                &out,
+                &new,
+                &stopped,
+                &tick,
+                &base_cfg_short,
+            );
+            s.spawn(move || {
+                while !stopped() {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some((ci, set, alias)) = jobs.get(i) else {
+                        break;
+                    };
+                    let sk = set.to_lowercase();
+                    let cfg = with_set_bonuses(base_cfg_short, alias, &[(&sk, 4)]);
+                    if let Some(m) = measure(gcsim, &cfg, &workdir.join(format!("farm{w}")), opts, new)
+                    {
+                        out.lock()
+                            .expect("farm")
+                            .push((*ci, set.clone(), alias.clone(), m));
+                    }
+                    tick();
+                }
+            });
+        }
+    });
+    if stopped() {
+        return None;
+    }
+
+    let screened = out.into_inner().expect("farm");
+    let mut members = Vec::new();
+    for (ci, c) in team.iter().enumerate() {
+        let mut cands: Vec<(String, String, Measured)> = screened
+            .iter()
+            .filter(|(idx, _, _, m)| *idx == ci && m.dps.mean > base_short.dps.mean)
+            .map(|(_, s, a, m)| (s.clone(), a.clone(), m.clone()))
+            .collect();
+        cands.sort_by(|x, y| y.2.dps.mean.total_cmp(&x.2.dps.mean));
+        let mut confirmed = Vec::new();
+        for (set, alias, _) in cands.into_iter().take(3) {
+            if stopped() {
+                return None;
+            }
+            let sk = set.to_lowercase();
+            let cfg = with_set_bonuses(&base_cfg_confirm, &alias, &[(&sk, 4)]);
+            let m = measure(gcsim, &cfg, &workdir.join("farm-confirm"), opts, &new);
+            tick();
+            let Some(m) = m else { continue };
+            let pm = super::interval(
+                m.dps.sd,
+                m.iterations,
+                base_confirm.dps.sd,
+                base_confirm.iterations,
+            );
+            if m.dps.mean - base_confirm.dps.mean <= pm {
+                continue;
+            }
+            let owned_slots = acc
+                .artifacts
+                .iter()
+                .filter(|a| a.rarity == 5 && a.set_key == set)
+                .map(|a| a.slot)
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
+            confirmed.push(FarmSet {
+                set,
+                dps: m.dps.mean,
+                sd: m.dps.sd,
+                base_dps: base_confirm.dps.mean,
+                base_sd: base_confirm.dps.sd,
+                iterations: m.iterations,
+                owned_slots,
+            });
+        }
+        confirmed.sort_by(|a, b| b.dps.total_cmp(&a.dps));
+        members.push(MemberFarm {
+            character: c.clone(),
+            sets: confirmed,
+        });
+    }
+    progress(total, total);
+    let measured_map = new.into_inner().expect("measured");
+    let count = measured_map.len();
+    Some((
+        FarmAdvice {
+            measured: count,
+            members,
+        },
+        measured_map,
+    ))
+}

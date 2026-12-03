@@ -60,7 +60,7 @@ pub fn gcsim_saved_advice(
 ) -> CmdResult<Option<SavedAdvice>> {
     if !matches!(
         kind.as_str(),
-        "weapons" | "artifacts" | "sets" | "progression" | "solver"
+        "weapons" | "artifacts" | "sets" | "farm" | "progression" | "solver"
     ) {
         return Err("unknown advice".into());
     }
@@ -292,6 +292,30 @@ pub async fn gcsim_sets(
         max_lv,
         false,
         miga_gcsim::optimize::sets,
+    )
+    .await
+}
+
+/// Hypothetical 4-piece set farming guide (tests every released 4pc bonus at equal stats).
+#[tauri::command]
+pub async fn gcsim_farm_sets(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
+) -> CmdResult<miga_gcsim::optimize::FarmAdvice> {
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
+    advice(
+        app,
+        state,
+        entry_id,
+        "farm",
+        pot,
+        max_lv,
+        false,
+        miga_gcsim::optimize::farm_sets,
     )
     .await
 }

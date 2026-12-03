@@ -183,3 +183,137 @@ pub async fn gcsim_analyze(
     .await
     .map_err(|e| e.to_string())?
 }
+
+/// Re-optimizes the top `top_n` single-target compositions in the saved ranking using
+/// the full coupled build solver (`solve_team`), updates their DPS when improved, and
+/// re-sorts the saved ranking (progress sent as "gcsim-progress").
+#[tauri::command]
+pub async fn gcsim_refine_top(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
+    top_n: Option<usize>,
+) -> CmdResult<SavedAnalysis> {
+    use tauri::Emitter;
+    let potential = potential.unwrap_or(false);
+    let max_levels = potential && max_levels.unwrap_or(false);
+    let top_n = top_n.unwrap_or(5).clamp(1, 15);
+    let gcsim = gcsim(&app, &state)?;
+    let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
+    let raw_acc = account(&state)?;
+    let out_path = analysis_file(&app, potential, max_levels)?;
+    let saved_text =
+        std::fs::read_to_string(&out_path).map_err(|_| "No saved analysis to refine")?;
+    let mut saved: SavedAnalysis = serde_json::from_str(&saved_text).map_err(|e| e.to_string())?;
+
+    if state
+        .analyzing
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Err("An analysis is already running".into());
+    }
+    struct Guard(std::sync::Arc<std::sync::atomic::AtomicBool>);
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            self.0.store(false, Ordering::SeqCst);
+        }
+    }
+    let _running_guard = Guard(state.analyzing.clone());
+
+    let work = data_dir(&app)?.join("gcsim").join("runs").join("refine");
+    let measured_out = measured_path(&app)?;
+    let cancel = state.cancel.clone();
+    cancel.store(false, Ordering::SeqCst);
+    let app2 = app.clone();
+
+    tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
+        let mut known = read_measured(&measured_out);
+        let indices: Vec<usize> = saved
+            .analysis
+            .ranked
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.targets <= 1)
+            .take(top_n)
+            .map(|(i, _)| i)
+            .collect();
+        let total = indices.len().max(1);
+        for (step, idx) in indices.into_iter().enumerate() {
+            if cancel.load(Ordering::SeqCst) {
+                return Err(CmdError::Cancelled);
+            }
+            let _ = app2.emit(
+                "gcsim-progress",
+                Progress {
+                    done: step,
+                    total,
+                },
+            );
+            let entry_id = saved.analysis.ranked[idx].entry_id.clone();
+            let Some(entry) = cache.entries.iter().find(|e| e.id == entry_id) else {
+                continue;
+            };
+            let acc = miga_gcsim::analysis::prepare_entry_account(
+                embedded(),
+                &raw_acc,
+                entry,
+                potential,
+                max_levels,
+            );
+            let opts = miga_gcsim::optimize::Options {
+                iterations: RANK_ITERATIONS,
+                confirm_iterations: PRECISE_ITERATIONS,
+                workers: RANK_WORKERS,
+                cancel: Some(&cancel),
+                known: &known,
+                weapon_lvl90: max_levels,
+            };
+            let Some((advice, measured)) = miga_gcsim::optimize::solve_team(
+                embedded(),
+                &acc,
+                entry,
+                &gcsim,
+                &work,
+                &opts,
+                &|_, _| {},
+            ) else {
+                return Err(CmdError::Cancelled);
+            };
+            known.extend(measured);
+            if let Some(comb) = advice.combined
+                && comb.dps > saved.analysis.ranked[idx].dps
+            {
+                saved.analysis.ranked[idx].dps = comb.dps;
+                saved.analysis.ranked[idx].sd = comb.sd;
+                saved.analysis.ranked[idx].iterations = comb.iterations;
+            }
+        }
+        let _ = app2.emit(
+            "gcsim-progress",
+            Progress {
+                done: total,
+                total,
+            },
+        );
+        saved.analysis.ranked.sort_by(|x, y| {
+            x.targets
+                .cmp(&y.targets)
+                .then(y.dps.total_cmp(&x.dps))
+        });
+        std::fs::write(
+            &measured_out,
+            serde_json::to_string(&known).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        std::fs::write(
+            &out_path,
+            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(saved)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

@@ -131,6 +131,9 @@ export interface ArtifactAdvice {
 export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; set?: string; mainStat: string; level: number; current: boolean; heldBy: string | null }
 export interface SetTrial { set: string; second?: string | null; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number; before?: Why | null; after?: Why | null; }
 export interface SetAdvice { measured: number; members: { character: string; sets: SetTrial[] }[] }
+/** Hypothetical 4-piece set bonus tested at equal stats (farming guide). */
+export interface FarmSet { set: string; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number; ownedSlots: number }
+export interface FarmAdvice { measured: number; members: { character: string; sets: FarmSet[] }[] }
 /** One full coupled build (weapon + sets + 5 artifacts) measured by gcsim (`optimize::solver`). */
 export interface SolvedBuild {
   weapon: number; weaponKey: string; refinement: number; weaponLevel: number;
@@ -186,6 +189,7 @@ export const api = {
   customRotationRemove: (id: string) => invoke<void>("custom_rotation_remove", { id }),
   gcsimAnalysis: (potential = false, maxLevels = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential, maxLevels }),
   gcsimAnalyze: (potential = false, maxLevels = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, maxLevels }),
+  gcsimRefineTop: (potential = false, maxLevels = false, topN = 5) => invoke<SavedAnalysis>("gcsim_refine_top", { potential, maxLevels, topN }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimConfig: (entryId: string, potential = false, maxLevels = false) => invoke<string>("gcsim_config", { entryId, potential, maxLevels }),
   gcsimView: (entryId: string, potential = false, maxLevels = false) => invoke<void>("gcsim_view", { entryId, potential, maxLevels }),
@@ -193,6 +197,7 @@ export const api = {
   gcsimWeapons: (entryId: string, potential = false, maxLevels = false) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId, potential, maxLevels }),
   gcsimArtifacts: (entryId: string, potential = false, maxLevels = false) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels }),
   gcsimSets: (entryId: string, potential = false, maxLevels = false) => invoke<SetAdvice>("gcsim_sets", { entryId, potential, maxLevels }),
+  gcsimFarmSets: (entryId: string, potential = false, maxLevels = false) => invoke<FarmAdvice>("gcsim_farm_sets", { entryId, potential, maxLevels }),
   gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90 }),
   gcsimSolvePair: (entryA: string, entryB: string) => invoke<AbyssPairAdvice>("gcsim_solve_pair", { entryA, entryB }),
   gcsimProgression: (entryId: string, potential = false, maxLevels = false) => invoke<StepGain[]>("gcsim_progression", { entryId, potential, maxLevels }),

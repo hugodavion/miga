@@ -1,6 +1,6 @@
 import { useAdvice, type AdviceMode } from "../../advice";
 import { useEffect, useState } from "react";
-import type { ArtifactAdvice, MemberWeapons, SetAdvice, SetTrial, SolvedBuild, SolverAdvice, StepGain, WeaponTrial } from "../../api";
+import type { ArtifactAdvice, FarmAdvice, MemberWeapons, SetAdvice, SetTrial, SolvedBuild, SolverAdvice, StepGain, WeaponTrial } from "../../api";
 import { GainChart, type GainRow } from "../../charts";
 import { fill, tr, type Strings } from "../../i18n";
 import { num, problemText, Verdict } from "../../ui";
@@ -124,7 +124,9 @@ export function ArtifactTest({ t, lang, entryId, name, mode }: { t: Strings; lan
 
 /** Every 4-piece and 2+2 set each member can wear, measured with the set worn (gcsim). */
 export function SetTest({ t, lang, entryId, name, mode }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode }) {
+  const icons = useIcons();
   const a = useAdvice<SetAdvice>("sets", entryId, mode);
+  const farm = useAdvice<FarmAdvice>("farm", entryId, mode);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const advice = a.result;
   const line = (s: SetTrial) => {
@@ -170,6 +172,39 @@ export function SetTest({ t, lang, entryId, name, mode }: { t: Strings; lang: st
               </div>
             );
           })}
+        </div>
+      )}
+
+      <hr style={{ border: "none", borderTop: "1px solid var(--border)", margin: "18px 0" }} />
+      <h4>{t.fm_title}</h4>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.fm_text}</p></details>
+      <AdviceControls t={t} lang={lang} kind="farm" entryId={entryId} state={farm} label={t.fm_run} name={name} mode={mode} />
+      {farm.result && (
+        <div className="wp-members">
+          {farm.result.members.map((m) => (
+            <div className="wp-member" key={m.character}>
+              <p><strong>{name(m.character)}</strong></p>
+              {m.sets.length === 0 ? <p className="small muted">{t.fm_none}</p> : (
+                <ol className="ar-list">
+                  {m.sets.map((s) => {
+                    const gain = s.dps - s.baseDps;
+                    const pm = 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations));
+                    return (
+                      <li key={s.set}>
+                        <div>
+                          <Verdict t={t} gain={gain} pm={pm} />{" "}
+                          <GameIcon src={iconUrl(icons, s.set)} />{" "}
+                          <strong>{name(s.set)}</strong>{" "}
+                          · <span className="st-gain">{fill(t.st_gain, { gain: `+${num(gain, lang)}`, pm: num(pm, lang), it: num(s.iterations, lang) })}</span>{" "}
+                          <span className="small muted">({fill(t.fm_ownedSlots, { n: s.ownedSlots })})</span>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </section>
@@ -236,14 +271,41 @@ export function SolverTest({ t, lang, entryId, name, mode }: { t: Strings; lang:
       </label>
       <AdviceControls t={t} lang={lang} kind="solver" entryId={entryId} state={a} label={t.sv_run} name={name} mode={solverMode} />
       {advice?.combined && (
-        <p className="ar-total">{fill(t.sv_combined, {
-          who: advice.combined.changed.map(name).join(", "),
-          gain: num(advice.combined.dps - advice.combined.baseDps, lang),
-          from: num(advice.combined.baseDps, lang),
-          to: num(advice.combined.dps, lang),
-          pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
-          it: num(advice.combined.iterations, lang),
-        })}</p>
+        <div className="tm-box" style={{ marginTop: 10 }}>
+          <p className="ar-total" style={{ margin: 0 }}>{fill(t.sv_combined, {
+            who: advice.combined.changed.map(name).join(", "),
+            gain: num(advice.combined.dps - advice.combined.baseDps, lang),
+            from: num(advice.combined.baseDps, lang),
+            to: num(advice.combined.dps, lang),
+            pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
+            it: num(advice.combined.iterations, lang),
+          })}</p>
+          <p className="small" style={{ marginTop: 10, marginBottom: 4 }}><strong>{t.sv_actionTitle}</strong></p>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+            {advice.members
+              .filter((m) => advice.combined!.changed.includes(m.character) && m.builds[0])
+              .map((m) => {
+                const b = m.builds[0];
+                const swapPieces = b.pieces.filter((p) => !p.current);
+                return (
+                  <li key={m.character} style={{ marginBottom: 4 }}>
+                    <strong>{name(m.character)}</strong> :{" "}
+                    {(!b.weaponCurrent || b.weaponSimulatedAt90) && (
+                      <>
+                        {name(b.weaponKey)} R{b.refinement}
+                        {b.weaponSimulatedAt90 ? ` (${fill(t.sv_levelTo90, { n: b.weaponLevel })})` : ` (${fill(t.ro_level, { n: b.weaponLevel })})`}
+                        {b.weaponHeldBy ? ` [${fill(t.wp_heldShort, { name: name(b.weaponHeldBy) })}]` : ""}
+                        {swapPieces.length > 0 ? " · " : ""}
+                      </>
+                    )}
+                    {swapPieces.map((p) =>
+                      `${tr(t, `slot_${p.slot}`)} ${p.set ? name(p.set) : ""} ${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`
+                    ).join(" · ")}
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
       )}
       {advice && (
         <div className="wp-members">
