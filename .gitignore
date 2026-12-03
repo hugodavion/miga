@@ -7,3 +7,4 @@ leyline-*.json
 .env
 app/src-tauri/gen/
 target/
+miga-prompt.md

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
+import { useAnalysisStore } from "../analysis_store";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Loading, Margin, Step, errorText, margin, num, onArrows, problemText } from "../ui";
@@ -22,9 +23,16 @@ const fmt = num;
 /** Home: the account as exported (JSON) and its best teams as gcsim ranks them. */
 export function Home(p: Props) {
   const icons = useIcons();
+  const { potential, maxLevels } = useAnalysisStore();
   // undefined while it is read, null when there is none.
   const [saved, setSaved] = useState<SavedAnalysis | null | undefined>(undefined);
-  useEffect(() => { if (p.view) api.gcsimAnalysis().then(setSaved).catch(() => setSaved(null)); }, [p.view]);
+  useEffect(() => {
+    if (!p.view) return;
+    api.gcsimAnalysis(potential, potential && maxLevels)
+      .then((res) => res ?? (potential ? api.gcsimAnalysis(false, false) : null))
+      .then(setSaved)
+      .catch(() => setSaved(null));
+  }, [p.view, potential, maxLevels]);
   if (!p.view) return <Hero {...p} />;
   const { t, view, lang } = p;
   const names = view.names;
@@ -116,7 +124,7 @@ export function Home(p: Props) {
         </section>
       </div>
 
-      {ranked.length > 1 && <AbyssPairs t={t} lang={lang} ranked={ranked} name={name} element={element} nav={p.nav} />}
+      {ranked.length > 1 && <AbyssPairs t={t} lang={lang} ranked={ranked} name={name} element={element} nav={p.nav} potential={potential} maxLevels={potential && maxLevels} />}
 
       {view.gcsimGaps.length > 0 && (
         <section className="tm-unlock">
@@ -157,9 +165,9 @@ export function Home(p: Props) {
 }
 
 /** Two teams with no character in common, best weaker half first (gcsim ranking). */
-function AbyssPairs({ t, lang, ranked, name, element, nav }: {
+function AbyssPairs({ t, lang, ranked, name, element, nav, potential = false, maxLevels = false }: {
   t: Strings; lang: Lang; ranked: SavedAnalysis["analysis"]["ranked"]; name: (k: string) => string;
-  element: Map<string, string | null>; nav: Nav;
+  element: Map<string, string | null>; nav: Nav; potential?: boolean; maxLevels?: boolean;
 }) {
   const pairs = useMemo(() => abyssPairs(ranked, 5), [ranked]);
   const [running, setRunning] = useState<string | null>(null);
@@ -170,7 +178,7 @@ function AbyssPairs({ t, lang, ranked, name, element, nav }: {
     const key = `${aId}+${bId}`;
     setRunning(key);
     setPairErr(null);
-    api.gcsimSolvePair(aId, bId)
+    api.gcsimSolvePair(aId, bId, potential, maxLevels)
       .then((res) => setResults((r) => ({ ...r, [key]: res })))
       .catch((e) => setPairErr(errorText(t, e, name)))
       .finally(() => setRunning(null));

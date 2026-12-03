@@ -354,8 +354,12 @@ pub async fn gcsim_solve_pair(
     state: tauri::State<'_, AppState>,
     entry_a: String,
     entry_b: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<miga_gcsim::optimize::AbyssPairAdvice> {
     use tauri::Emitter;
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let a = cache
@@ -370,7 +374,19 @@ pub async fn gcsim_solve_pair(
         .find(|e| e.id == entry_b)
         .cloned()
         .ok_or("configuration not found")?;
-    let acc = account(&state)?;
+    let raw_acc = account(&state)?;
+    let acc = if pot {
+        let acc_a = miga_gcsim::analysis::prepare_entry_account(
+            embedded(),
+            &raw_acc,
+            &a,
+            true,
+            max_lv,
+        );
+        miga_gcsim::analysis::prepare_entry_account(embedded(), &acc_a, &b, true, max_lv)
+    } else {
+        raw_acc
+    };
     let work = data_dir(&app)?.join("gcsim").join("runs").join("pair");
     let (analysis_measured, saved_path) =
         (measured_path(&app)?, advice_measured_path(&app, "solver")?);
@@ -388,7 +404,7 @@ pub async fn gcsim_solve_pair(
             workers: RANK_WORKERS,
             cancel: Some(&cancel),
             known: &known,
-            weapon_lvl90: false,
+            weapon_lvl90: max_lv,
         };
         let (out, measured) = miga_gcsim::optimize::solve_abyss_pair(
             embedded(),
