@@ -14,22 +14,43 @@
 .cons { display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: rgba(232, 190, 86, 0.12); color: var(--gold); border: 1px solid rgba(232, 190, 86, 0.35); }
 .roster .toolbar { position: sticky; top: -26px; z-index: 2; padding: 12px 0; background: linear-gradient(180deg, rgba(13, 14, 18, 0.96) 70%, rgba(13, 14, 18, 0)); }
 
-.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 14px; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; }
 .char-card {
-  position: relative; text-align: left; border-radius: 6px; padding: 16px; overflow: hidden;
+  position: relative; text-align: left; border-radius: 6px; padding: 14px; overflow: hidden;
   border: 1px solid var(--line); background: var(--panel);
-  display: flex; flex-direction: column; gap: 6px; min-height: 136px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, background 0.16s ease;
+  display: flex; flex-direction: column; gap: 6px; min-height: 235px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
-.char-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--el, var(--muted)); opacity: 0.85; }
+.char-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--el, var(--muted)); opacity: 0.9; z-index: 3; }
 .char-card.r5 { background-image: var(--r5); }
 .char-card.r4 { background-image: var(--r4); }
-.char-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.28); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
-.char-card.sel { border-color: var(--red-hot); box-shadow: 0 0 24px rgba(224, 58, 72, 0.28); }
+.char-card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); }
+.char-card.sel { border-color: var(--red-hot); box-shadow: 0 0 24px rgba(224, 58, 72, 0.3); }
 
+/* Full-bleed character portrait art with dark gradient vignette for crisp text readability. */
+.char-portrait {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%;
+  opacity: 0.72; z-index: 0; pointer-events: none; transition: transform 0.25s ease, opacity 0.2s ease;
+}
+.char-card:hover .char-portrait { transform: scale(1.05); opacity: 0.88; }
+.char-card::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13, 14, 18, 0.55) 0%, rgba(13, 14, 18, 0.15) 35%, rgba(13, 14, 18, 0.88) 78%, rgba(13, 14, 18, 0.98) 100%);
+}
+.char-top, .char-name, .char-meta { position: relative; z-index: 2; }
 .char-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.char-name { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
-.char-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; margin-top: auto; color: var(--muted); }
+.char-name { font-size: 1.08rem; font-weight: 900; letter-spacing: -0.01em; color: var(--ink); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85); }
+.char-meta { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; margin-top: auto; color: var(--muted); }
+.char-wp-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 7px; border-radius: 4px;
+  background: rgba(13, 14, 18, 0.82); border: 1px solid var(--line); color: var(--ink); font-size: 0.78rem;
+  max-width: 100%; overflow: hidden;
+}
+.char-wp-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-icon { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; vertical-align: middle; }
+.gm-icon-lg { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.gm-avatar { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; object-position: top; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; vertical-align: middle; }
+.gm-avatar-lg { width: 46px; height: 46px; border-radius: 6px; object-fit: cover; object-position: top; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
 
 .sheet {
   position: fixed; top: 64px; right: 0; bottom: 0; width: min(500px, 92vw); z-index: 6; overflow: auto; padding: 24px 26px 48px;

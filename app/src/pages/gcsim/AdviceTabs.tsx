@@ -4,6 +4,7 @@ import type { ArtifactAdvice, MemberWeapons, SetAdvice, SetTrial, SolvedBuild, S
 import { GainChart, type GainRow } from "../../charts";
 import { fill, tr, type Strings } from "../../i18n";
 import { num, problemText, Verdict } from "../../ui";
+import { GameIcon, iconUrl, useIcons } from "../../icons_media";
 import { AdviceControls, se, WhyView } from "./shared";
 
 /** Every owned weapon tried on each member with the team's rotation (gcsim).
@@ -209,6 +210,7 @@ export function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: 
 
 /** Coupled global build solver: weapon × sets × 5★ artifacts under the rotation's ER threshold. */
 export function SolverTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const icons = useIcons();
   const a = useAdvice<SolverAdvice>("solver", entryId);
   const advice = a.result;
   const setLabel = (sets: string[]) =>
@@ -267,9 +269,11 @@ export function SolverTest({ t, lang, entryId, name }: { t: Strings; lang: strin
                         <li key={`${b.weapon}-${i}`}>
                           <div>
                             <Verdict t={t} gain={gain} pm={pm} />{" "}
+                            <GameIcon src={iconUrl(icons, b.weaponKey)} />{" "}
                             <strong>{name(b.weaponKey)} R{b.refinement}</strong>{" "}
                             <span className="small muted">({fill(t.ro_level, { n: b.weaponLevel })}{b.weaponCurrent ? `, ${t.st_wearing}` : b.weaponHeldBy ? `, ${fill(t.wp_heldShort, { name: name(b.weaponHeldBy) })}` : ""})</span>{" "}
-                            · <strong>{setLabel(b.sets)}</strong>{" "}
+                            · {b.sets.map((s) => <GameIcon key={s} src={iconUrl(icons, s)} />)}{" "}
+                            <strong>{setLabel(b.sets)}</strong>{" "}
                             · <span className={gain > pm ? "st-gain" : "muted"}>{line(b)}</span>
                           </div>
                           <div className="small muted">

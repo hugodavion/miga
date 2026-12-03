@@ -159,6 +159,7 @@ export interface AboutInfo {
 export const api = {
   importGood: (json: string, lang: Lang) => invoke<ImportView>("import_good", { json, lang }),
   about: () => invoke<AboutInfo>("about"),
+  iconCatalog: () => invoke<Record<string, string>>("icon_catalog"),
   openLogFolder: () => invoke<void>("open_log_folder"),
   saveAccount: (json: string) => invoke<void>("save_account", { json }),
   loadAccount: () => invoke<string | null>("load_account"),

@@ -22,3 +22,4 @@ miga-gamedata = { path = "../../crates/miga-gamedata" }
 
 miga-gcsim = { version = "0.1.0", path = "../../crates/miga-gcsim" }
 tauri-plugin-updater = "2"
+ureq = "3"

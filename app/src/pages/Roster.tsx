@@ -4,6 +4,7 @@ import { WeaponTest } from "./Gcsim";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
 import { IconClose } from "../Icons";
+import { GameIcon, iconUrl, portraitUrl, useIcons } from "../icons_media";
 import type { Nav } from "../App";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
@@ -29,6 +30,7 @@ const statName = (t: Strings, key: string) => GCSIM_ONLY[key] ?? tr(t, `stat_${k
 
 /** The player's characters, exactly as exported, with gcsim's final stats. */
 export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
+  const icons = useIcons();
   const [element, setElement] = useState<Element | null>(null);
   const [query, setQuery] = useState("");
   const list = useMemo(() => (view?.audit.characters ?? [])
@@ -57,6 +59,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             const b = view.builds[c.key];
             return (
               <button key={c.key} className={`char-card el-${c.element ?? "none"} r${c.rarity} ${selected === c.key ? "sel" : ""}`} onClick={() => setSelected(c.key)}>
+                <GameIcon src={portraitUrl(icons, c.key)} fallback={iconUrl(icons, c.key)} className="char-portrait" />
                 <span className="watermark" aria-hidden>{c.name.charAt(0)}</span>
                 <div className="char-top">
                   <span className="char-name">{c.name}</span>
@@ -64,9 +67,13 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
                 </div>
                 <Stars n={c.rarity} />
                 <div className="char-meta">
-                  {b && <span>{fill(t.ro_level, { n: b.level })}</span>}
-                  <span>{c.weapon ? `${c.weapon.name} R${c.weapon.refinement}` : <span className="warn">{t.flag_noWeapon}</span>}</span>
-                  <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span>
+                  {b && <span>{fill(t.ro_level, { n: b.level })} · <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span></span>}
+                  {c.weapon ? (
+                    <span className="char-wp-pill">
+                      <GameIcon src={b?.weapon ? iconUrl(icons, b.weapon.key) : undefined} />
+                      <span>{c.weapon.name} R{c.weapon.refinement}</span>
+                    </span>
+                  ) : <span className="warn">{t.flag_noWeapon}</span>}
                   {gaps.has(c.key) && <span className="warn">{t.ro_gap}</span>}
                 </div>
               </button>
@@ -75,12 +82,12 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
         </div>
       </div>
 
-      {selected && <Drawer t={t} lang={lang} view={view} k={selected} onClose={() => setSelected(null)} nav={nav} />}
+      {selected && <Drawer t={t} lang={lang} view={view} k={selected} icons={icons} onClose={() => setSelected(null)} nav={nav} />}
     </div>
   );
 }
 
-function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; view: ImportView; k: string; onClose: () => void; nav: Nav }) {
+function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: Lang; view: ImportView; k: string; icons: Record<string, string>; onClose: () => void; nav: Nav }) {
   const row = view.audit.characters.find((c) => c.key === k);
   const b = view.builds[k];
   const name = (x: string) => view.names[x] ?? x;
@@ -93,9 +100,12 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
   return (
     <aside className="sheet">
       <header className="drawer-head">
-        <div>
-          <h2><Dot element={row?.element ?? null} /> {row?.name ?? k}</h2>
-          <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
+        <div className="row" style={{ marginTop: 0, gap: 12 }}>
+          <GameIcon src={iconUrl(icons, k)} className="gm-avatar-lg" />
+          <div>
+            <h2><Dot element={row?.element ?? null} /> {row?.name ?? k}</h2>
+            <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
+          </div>
         </div>
         <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
       </header>
@@ -122,7 +132,10 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
                   <div className="small muted">{tr(t, `slot_${slot}`)}</div>
                   {a ? (
                     <>
-                      <strong>{name(a.set)}</strong>
+                      <div className="row" style={{ marginTop: 0, gap: 6 }}>
+                        <GameIcon src={iconUrl(icons, a.set)} />
+                        <strong>{name(a.set)}</strong>
+                      </div>
                       <span className="small">{a.rarity}★ · +{a.level} · {statName(t, a.mainStat)}</span>
                       <ul>{a.substats.map(([s, v]) => <li key={s}><span>{statName(t, s)}</span><span>{fmtValue(s, v, lang)}</span></li>)}</ul>
                     </>

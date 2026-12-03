@@ -5,6 +5,7 @@ import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
 import { auraName, elementName, reactionName } from "../names";
 import { errorText, Loading, margin, Margin, onArrows, Step } from "../ui";
+import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { Compare, ConfigView, SourceBar } from "./gcsim/CompareTab";
 import { count, fmt, pct, reactionsOf, sorted } from "./gcsim/shared";
@@ -265,6 +266,7 @@ interface RowProps {
 }
 
 function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps) {
+  const icons = useIcons();
   const carry = carryOf(r);
   const reactions = reactionsOf(r.profile);
   const known = Object.keys(r.profile.elements).length > 0;
@@ -274,7 +276,9 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
       <span className={`tm-medal m${rank}`}>{rank}</span>
       <span className="tm-names">
         {r.team.map((k) => (
-          <span key={k} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
+          <span key={k} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>
+            <GameIcon src={iconUrl(icons, k)} className="gm-avatar" /> {name(k)}
+          </span>
         ))}
       </span>
       <span className="tm-dps">

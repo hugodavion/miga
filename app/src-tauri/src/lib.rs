@@ -1,4 +1,5 @@
 pub(crate) mod gcsim_cmd;
+mod icons;
 mod log;
 mod updates;
 
@@ -262,6 +263,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             import_good,
             about,
+            icons::icon_catalog,
             open_log_folder,
             gcsim_cmd::gcsim_status,
             gcsim_cmd::gcsim_install,
