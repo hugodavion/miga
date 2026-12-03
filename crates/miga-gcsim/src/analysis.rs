@@ -11,6 +11,24 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+/// Assumptions extracted from a KQM gcsim configuration so the player can judge
+/// comparability across rotations (constellations, target level/resist, free energy).
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KqmAssumptions {
+    /// GOOD character key → constellation assumed by the published config.
+    #[serde(default)]
+    pub constellations: BTreeMap<String, u32>,
+    #[serde(default)]
+    pub target_level: Option<u32>,
+    /// Target elemental/physical base resist in percentage points (e.g. `10.0` for 10%).
+    #[serde(default)]
+    pub target_resist: Option<f64>,
+    /// Free energy particles line summary (e.g. `"480-720f, +1"`).
+    #[serde(default)]
+    pub energy_interval: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Ranked {
@@ -44,6 +62,9 @@ pub struct Ranked {
     /// Whether an ER-stalled member was rescued with owned ER gear in potential mode.
     #[serde(default)]
     pub er_rescued: bool,
+    /// Published config assumptions (constellations, target level/resist, energy particles).
+    #[serde(default)]
+    pub assumptions: KqmAssumptions,
 }
 
 fn one() -> u32 {
@@ -240,6 +261,75 @@ pub fn is_script_deadlock(entry: &Entry, m: &Measured) -> bool {
     entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * 0.05
 }
 
+/// Returns true if a KQM script assumed higher constellations than the player owns
+/// and consequently stalled on skill/burst cooldown (`>= 3s`) with severe DPS loss.
+pub fn is_constellation_stall(
+    entry: &Entry,
+    acc: &Account,
+    by_key: &BTreeMap<String, String>,
+    m: &Measured,
+) -> bool {
+    if missing_constellations(entry, acc, by_key) == 0 {
+        return false;
+    }
+    let max_cd = m
+        .waits
+        .values()
+        .filter_map(|w| w.get("cooldown").copied())
+        .fold(0.0_f64, f64::max);
+    max_cd >= 3.0 && entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * 0.50
+}
+
+/// Extracts published KQM assumptions (constellations, target lvl/resist, free energy)
+/// from a gcsim configuration for transparent display.
+pub fn entry_assumptions(entry: &Entry, by_key: &BTreeMap<String, String>) -> KqmAssumptions {
+    let raw_cons = entry_constellations(entry);
+    let constellations = raw_cons
+        .into_iter()
+        .map(|(ck, n)| (by_key.get(&ck).cloned().unwrap_or(ck), n))
+        .collect();
+    let mut target_level = None;
+    let mut target_resist = None;
+    let mut energy_interval = None;
+    for line in entry.config.lines() {
+        let t = line.trim();
+        if t.starts_with("target ") && target_level.is_none() {
+            for tok in t.split_whitespace() {
+                let tok = tok.trim_end_matches(';');
+                if let Some(v) = tok.strip_prefix("lvl=")
+                    && let Ok(n) = v.parse::<u32>()
+                {
+                    target_level = Some(n);
+                } else if let Some(v) = tok.strip_prefix("resist=")
+                    && let Ok(r) = v.parse::<f64>()
+                {
+                    target_resist = Some((r * 100.0).round());
+                }
+            }
+        } else if t.starts_with("energy every ") && energy_interval.is_none() {
+            let mut interval = None;
+            let mut amount = None;
+            for tok in t.split_whitespace() {
+                let tok = tok.trim_end_matches(';');
+                if let Some(v) = tok.strip_prefix("interval=") {
+                    interval = Some(v.replace(',', "–"));
+                } else if let Some(v) = tok.strip_prefix("amount=") {
+                    amount = Some(v.to_string());
+                }
+            }
+            if let (Some(iv), Some(am)) = (interval, amount) {
+                energy_interval = Some(format!("{iv}f · +{am}"));
+            }
+        }
+    }
+    KqmAssumptions {
+        constellations,
+        target_level,
+        target_resist,
+        energy_interval,
+    }
+}
+
 /// Published gear/stat hints parsed from a KQM gcsim config for one character.
 #[derive(Debug, Default, Clone)]
 pub struct KqmBuildHint {
@@ -374,13 +464,16 @@ fn score_artifact_for_hint(art: &miga_account::model::Artifact, hint: &KqmBuildH
 }
 
 /// Equips concrete owned gear from inventory onto any member of `team` missing a
-/// weapon or artifact slots (never stealing from a teammate), guided by KQM build
-/// hints (matching weapon, 4-piece set when owned, and main-stat / substat focus).
-pub fn auto_equip_for_entry(
+/// weapon or artifact slots — or holding placeholder gear (< lvl 70 weapon other than
+/// TTDS, or < 4 leveled 5★ artifacts) — guided by KQM build hints. When
+/// `ignore_weapon_level` is true (e.g. `max_levels` mode), candidate weapons are ranked
+/// by relevance/rarity/refinement rather than current level.
+pub fn auto_equip_for_entry_opts(
     gd: &GameData,
     acc: &Account,
     team: &[String],
     entry: Option<&Entry>,
+    ignore_weapon_level: bool,
 ) -> (Account, Vec<String>) {
     use miga_account::model::Slot;
     let mut a = acc.clone();
@@ -391,7 +484,17 @@ pub fn auto_equip_for_entry(
     for c in team {
         let mut changed = false;
         let hint = hints.get(&char_key(c)).cloned().unwrap_or_default();
-        if a.weapon_of(c).is_none()
+        // Treat missing weapon OR unleveled placeholder weapon (< 70, except TTDS or exact KQM match)
+        // as eligible for replacement from inventory.
+        let need_weapon = match a.weapon_of(c) {
+            None => true,
+            Some((_, w)) => {
+                w.level < 70
+                    && w.key != "ThrillingTalesOfDragonSlayers"
+                    && hint.weapon.as_deref() != Some(w.key.to_lowercase().as_str())
+            }
+        };
+        if need_weapon
             && let Some(kind) = gd.character(c).map(|d| d.weapon_type)
         {
             let want_fav_or_sac = hint
@@ -407,27 +510,54 @@ pub fn auto_equip_for_entry(
                         && k.weapons.contains(&w.key.to_lowercase())
                         && w.equipped_by
                             .as_deref()
-                            .is_none_or(|h| !team.iter().any(|t| t == h))
+                            .is_none_or(|h| h == c || !team.iter().any(|t| t == h))
                 })
                 .max_by_key(|(_, w)| {
                     let wl = w.key.to_lowercase();
                     let exact = hint.weapon.as_deref() == Some(wl.as_str());
                     let er_match =
                         want_fav_or_sac && (wl.contains("favonius") || wl.contains("sacrificial"));
-                    let rar = gd.weapon(&w.key).map(|d| d.rarity).unwrap_or(0);
-                    (
-                        exact,
-                        er_match,
-                        w.level,
-                        rar,
-                        w.refinement,
-                        w.equipped_by.is_none(),
-                    )
+                    let rar = u32::from(gd.weapon(&w.key).map(|d| d.rarity).unwrap_or(0));
+                    if ignore_weapon_level {
+                        (
+                            exact,
+                            er_match,
+                            rar,
+                            w.refinement,
+                            w.level,
+                            w.equipped_by.is_none(),
+                        )
+                    } else {
+                        (
+                            exact,
+                            er_match,
+                            w.level,
+                            rar,
+                            w.refinement,
+                            w.equipped_by.is_none(),
+                        )
+                    }
                 })
                 .map(|(i, _)| i);
             if let Some(wi) = best_wp {
-                a.weapons[wi].equipped_by = Some(c.clone());
-                changed = true;
+                let already = a.weapon_of(c).map(|(i, _)| i);
+                if already != Some(wi) {
+                    if let Some(old) = already {
+                        a.weapons[old].equipped_by = None;
+                    }
+                    a.weapons[wi].equipped_by = Some(c.clone());
+                    changed = true;
+                }
+            }
+        }
+
+        // Treat unleveled (< +16) or sub-5★ artifacts as placeholder gear so potential mode
+        // replaces them with leveled 5★ pieces (and can assemble a 4pc KQM set).
+        for art in &mut a.artifacts {
+            if art.equipped_by.as_deref() == Some(c.as_str())
+                && (art.rarity < 5 || art.level < 16)
+            {
+                art.equipped_by = None;
             }
         }
 
@@ -542,9 +672,79 @@ pub fn auto_equip_for_entry(
 }
 
 /// Equips concrete owned gear from inventory onto any member of `team` missing a
+/// weapon or artifact slots, guided by KQM build hints.
+pub fn auto_equip_for_entry(
+    gd: &GameData,
+    acc: &Account,
+    team: &[String],
+    entry: Option<&Entry>,
+) -> (Account, Vec<String>) {
+    auto_equip_for_entry_opts(gd, acc, team, entry, false)
+}
+
+/// Equips concrete owned gear from inventory onto any member of `team` missing a
 /// weapon or artifact slots (never stealing from a teammate).
 pub fn auto_equip_team(gd: &GameData, acc: &Account, team: &[String]) -> (Account, Vec<String>) {
-    auto_equip_for_entry(gd, acc, team, None)
+    auto_equip_for_entry_opts(gd, acc, team, None, false)
+}
+
+/// Prepares the concrete account used to simulate or optimize `entry` under the
+/// selected mode (`potential`, `max_levels`), including KQM-guided auto-equip,
+/// script-required Favonius/Sacrificial weapons, and optional lvl 90 / 9-9-9 scaling.
+pub fn prepare_entry_account(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    potential: bool,
+    max_levels: bool,
+) -> Account {
+    if !potential {
+        return acc.clone();
+    }
+    let by_key: BTreeMap<String, String> = acc
+        .characters
+        .iter()
+        .map(|c| (char_key(&c.key), c.key.clone()))
+        .collect();
+    let mine: Vec<String> = entry
+        .team
+        .iter()
+        .filter_map(|k| by_key.get(k).cloned())
+        .collect();
+    let (mut a, _) = auto_equip_for_entry_opts(gd, acc, &mine, Some(entry), max_levels);
+    let k = crate::keys();
+    for (c, needle) in script_required_weapons(entry, &by_key) {
+        let has_it = a
+            .weapon_of(&c)
+            .is_some_and(|(_, w)| w.key.to_lowercase().contains(needle));
+        if has_it {
+            continue;
+        }
+        let Some(kind) = gd.character(&c).map(|d| d.weapon_type) else {
+            continue;
+        };
+        if let Some(wi) = a
+            .weapons
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| {
+                gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
+                    && w.key.to_lowercase().contains(needle)
+                    && k.weapons.contains(&w.key.to_lowercase())
+                    && w.equipped_by
+                        .as_deref()
+                        .is_none_or(|h| h != c && !mine.iter().any(|t| t == h))
+            })
+            .max_by_key(|(_, w)| (w.refinement, w.level))
+            .map(|(idx, _)| idx)
+        {
+            a = crate::optimize::with_weapon(&a, &c, wi);
+        }
+    }
+    if max_levels {
+        a = with_max_levels(&a, &mine);
+    }
+    a
 }
 
 /// Returns a copy of `acc` where every member of `team` is raised to level 90 /
@@ -785,7 +985,8 @@ pub fn analyze(
                     .iter()
                     .filter_map(|k| by_key.get(k).cloned())
                     .collect();
-                let (mut a, touched) = auto_equip_for_entry(gd, acc, &mine, Some(e));
+                let (mut a, touched) =
+                    auto_equip_for_entry_opts(gd, acc, &mine, Some(e), opts.max_levels);
                 if opts.max_levels {
                     a = with_max_levels(&a, &mine);
                 }
@@ -951,8 +1152,9 @@ pub fn analyze(
             Err(false) => continue,
         };
         measured.insert(key, m.clone());
-        // Reject variants that deadlocked in a KQM script condition (< 5% published DPS).
-        if is_script_deadlock(e, &m) {
+        // Reject variants that deadlocked in a KQM script condition (< 5% published DPS)
+        // or stalled on cooldown because the script assumed an unowned constellation.
+        if is_script_deadlock(e, &m) || is_constellation_stall(e, acc, &by_key, &m) {
             continue;
         }
         let n = groups[g].len();
@@ -1132,6 +1334,7 @@ pub fn analyze(
                 .map(|(_, who)| who.clone())
                 .unwrap_or_default(),
             er_rescued,
+            assumptions: entry_assumptions(e, &by_key),
         })
         .collect();
     // Single target first, then 2, 3… targets; best DPS first within each.

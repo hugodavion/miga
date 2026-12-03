@@ -1,4 +1,4 @@
-import { runAdvice, type AdviceKind, type AdviceState } from "../../advice";
+import { runAdvice, type AdviceKind, type AdviceMode, type AdviceState } from "../../advice";
 import { api, type Profile, type Why } from "../../api";
 import { fill, tr, type Strings } from "../../i18n";
 import { errorText, num } from "../../ui";
@@ -78,13 +78,13 @@ export function WhyView({ t, lang, name, before, after }: {
 }
 
 /** Run button, progress, error and date of an advice test (state kept by `advice.ts`). */
-export function AdviceControls({ t, lang, kind, entryId, state, label, name }: {
-  t: Strings; lang: string; kind: AdviceKind; entryId: string; state: AdviceState<unknown> & { busy: boolean }; label: string; name: (k: string) => string;
+export function AdviceControls({ t, lang, kind, entryId, state, label, name, mode }: {
+  t: Strings; lang: string; kind: AdviceKind; entryId: string; state: AdviceState<unknown> & { busy: boolean }; label: string; name: (k: string) => string; mode?: AdviceMode;
 }) {
   const { result, running, progress, error, created, busy } = state;
   return (
     <>
-      {!result && !running && <button className="btn" disabled={busy} onClick={() => runAdvice(kind, entryId)}>{label}</button>}
+      {!result && !running && <button className="btn" disabled={busy} onClick={() => runAdvice(kind, entryId, mode)}>{label}</button>}
       {running && (
         <div className="gc-progress">
           <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
@@ -97,7 +97,7 @@ export function AdviceControls({ t, lang, kind, entryId, state, label, name }: {
       {result != null && !running && (
         <div className="adv-meta small muted">
           {created && <span>{fill(t.adv_measuredOn, { date: new Date(created * 1000).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" }) })}</span>}
-          <button className="btn ghost small" disabled={busy} onClick={() => runAdvice(kind, entryId)}>{t.adv_rerun}</button>
+          <button className="btn ghost small" disabled={busy} onClick={() => runAdvice(kind, entryId, mode)}>{t.adv_rerun}</button>
         </div>
       )}
     </>

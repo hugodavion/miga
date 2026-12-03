@@ -8,6 +8,12 @@ import { api } from "./api";
 
 export type AdviceKind = "weapons" | "artifacts" | "sets" | "progression" | "solver";
 
+export interface AdviceMode {
+  potential?: boolean;
+  maxLevels?: boolean;
+  weaponLvl90?: boolean;
+}
+
 export interface AdviceState<T> {
   result: T | null;
   /** Unix seconds of the measurement shown. */
@@ -23,7 +29,13 @@ const asked = new Set<string>();
 const listeners = new Set<() => void>();
 let anyRunning = false;
 
-const keyOf = (kind: AdviceKind, entryId: string) => `${kind}:${entryId}`;
+const modeSuffix = (m?: AdviceMode) => {
+  const pot = !!m?.potential;
+  const maxLv = pot && !!m?.maxLevels;
+  const w90 = m?.weaponLvl90 ?? maxLv;
+  return `${pot ? "p" : "c"}${maxLv ? "90" : ""}${w90 ? "w" : ""}`;
+};
+const keyOf = (kind: AdviceKind, entryId: string, mode?: AdviceMode) => `${kind}:${entryId}:${modeSuffix(mode)}`;
 const notify = () => listeners.forEach((f) => f());
 const set = (key: string, patch: Partial<AdviceState<unknown>>) => {
   states.set(key, { ...(states.get(key) ?? empty), ...patch });
@@ -36,35 +48,37 @@ function listenProgress() {
   if (listening) return;
   listening = true;
   listen<{ kind: AdviceKind; entryId: string; done: number; total: number }>("gcsim-advice-progress", (e) => {
-    const key = keyOf(e.payload.kind, e.payload.entryId);
-    if (states.get(key)?.running) set(key, { progress: { done: e.payload.done, total: e.payload.total } });
+    const prefix = `${e.payload.kind}:${e.payload.entryId}:`;
+    for (const [k, st] of states.entries()) {
+      if (k.startsWith(prefix) && st.running) set(k, { progress: { done: e.payload.done, total: e.payload.total } });
+    }
   }).catch(() => { listening = false; });
 }
 
-const runners: Record<AdviceKind, (entryId: string) => Promise<unknown>> = {
-  weapons: api.gcsimWeapons,
-  artifacts: api.gcsimArtifacts,
-  sets: api.gcsimSets,
-  solver: api.gcsimSolve,
-  progression: api.gcsimProgression,
+const runners: Record<AdviceKind, (entryId: string, m?: AdviceMode) => Promise<unknown>> = {
+  weapons: (id, m) => api.gcsimWeapons(id, !!m?.potential, !!m?.maxLevels),
+  artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels),
+  sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels),
+  solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90),
+  progression: (id, m) => api.gcsimProgression(id, !!m?.potential, !!m?.maxLevels),
 };
 
 /** Starts a test; its state is kept whatever screen is shown meanwhile. */
-export function runAdvice(kind: AdviceKind, entryId: string) {
-  const key = keyOf(kind, entryId);
+export function runAdvice(kind: AdviceKind, entryId: string, mode?: AdviceMode) {
+  const key = keyOf(kind, entryId, mode);
   listenProgress();
   set(key, { running: true, progress: null, error: null });
-  runners[kind](entryId)
+  runners[kind](entryId, mode)
     .then((result) => set(key, { result, created: Math.floor(Date.now() / 1000) }))
     .catch((error) => set(key, { error }))
     .finally(() => set(key, { running: false, progress: null }));
 }
 
-function load(kind: AdviceKind, entryId: string) {
-  const key = keyOf(kind, entryId);
+function load(kind: AdviceKind, entryId: string, mode?: AdviceMode) {
+  const key = keyOf(kind, entryId, mode);
   if (asked.has(key)) return;
   asked.add(key);
-  api.gcsimSavedAdvice(kind, entryId)
+  api.gcsimSavedAdvice(kind, entryId, !!mode?.potential, !!mode?.maxLevels, mode?.weaponLvl90)
     .then((s) => { if (s && !states.get(key)?.result) set(key, { result: s.result, created: s.created }); })
     .catch(() => {});
 }
@@ -80,9 +94,9 @@ export function forgetAdvice() {
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 
 /** The state of one test on one rotation, and whether any test is running. */
-export function useAdvice<T>(kind: AdviceKind, entryId: string): AdviceState<T> & { busy: boolean } {
-  load(kind, entryId);
-  const key = keyOf(kind, entryId);
+export function useAdvice<T>(kind: AdviceKind, entryId: string, mode?: AdviceMode): AdviceState<T> & { busy: boolean } {
+  load(kind, entryId, mode);
+  const key = keyOf(kind, entryId, mode);
   const state = useSyncExternalStore(subscribe, () => states.get(key) ?? empty) as AdviceState<T>;
   const busy = useSyncExternalStore(subscribe, () => anyRunning);
   return { ...state, busy };

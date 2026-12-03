@@ -36,6 +36,16 @@ fn read_saved(p: &std::path::Path) -> BTreeMap<String, SavedAdvice> {
         .unwrap_or_default()
 }
 
+fn advice_cache_key(entry_id: &str, potential: bool, max_levels: bool, weapon_lvl90: bool) -> String {
+    match (potential, potential && max_levels, weapon_lvl90) {
+        (false, _, false) => entry_id.to_string(),
+        (false, _, true) => format!("{entry_id}@w90"),
+        (true, false, false) => format!("{entry_id}@pot"),
+        (true, false, true) => format!("{entry_id}@pot-w90"),
+        (true, true, _) => format!("{entry_id}@pot90"),
+    }
+}
+
 /// The last result of an advice test on a rotation, when it was measured with the
 /// account's current builds, the current rotations and the gcsim release in use.
 #[tauri::command]
@@ -44,6 +54,9 @@ pub fn gcsim_saved_advice(
     state: tauri::State<AppState>,
     kind: String,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
+    weapon_lvl90: Option<bool>,
 ) -> CmdResult<Option<SavedAdvice>> {
     if !matches!(
         kind.as_str(),
@@ -59,8 +72,12 @@ pub fn gcsim_saved_advice(
     };
     let tag = active_release(&app)?.tag;
     let now = super::analysis::fingerprint(&acc, cache.fetched_at, &tag);
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
+    let w90 = weapon_lvl90.unwrap_or(max_lv);
+    let cache_key = advice_cache_key(&entry_id, pot, max_lv, w90);
     Ok(read_saved(&advice_saved_path(&app, &kind)?)
-        .remove(&entry_id)
+        .remove(&cache_key)
         .filter(|s| s.fingerprint == now))
 }
 
@@ -87,11 +104,15 @@ type AdviceRun<T> = fn(
 /// Runs an advice test on a ranked team with the team's published rotation:
 /// progress sent as "gcsim-advice-progress", stopped by [`super::analysis::gcsim_cancel`], every
 /// measurement kept to be reused.
+#[allow(clippy::too_many_arguments)]
 async fn advice<T: Send + Serialize + 'static>(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
     kind: &'static str,
+    potential: bool,
+    max_levels: bool,
+    weapon_lvl90: bool,
     run: AdviceRun<T>,
 ) -> CmdResult<T> {
     use tauri::Emitter;
@@ -103,12 +124,21 @@ async fn advice<T: Send + Serialize + 'static>(
         .find(|e| e.id == entry_id)
         .cloned()
         .ok_or("configuration not found")?;
-    let acc = account(&state)?;
+    let raw_acc = account(&state)?;
+    let max_lv = potential && max_levels;
+    let acc = miga_gcsim::analysis::prepare_entry_account(
+        embedded(),
+        &raw_acc,
+        &entry,
+        potential,
+        max_lv,
+    );
     let work = data_dir(&app)?.join("gcsim").join("runs").join(kind);
     let (analysis_measured, saved_path) = (measured_path(&app)?, advice_measured_path(&app, kind)?);
     let results_path = advice_saved_path(&app, kind)?;
     let fingerprint =
-        super::analysis::fingerprint(&acc, cache.fetched_at, &active_release(&app)?.tag);
+        super::analysis::fingerprint(&raw_acc, cache.fetched_at, &active_release(&app)?.tag);
+    let cache_key = advice_cache_key(&entry.id, potential, max_lv, weapon_lvl90);
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
@@ -122,6 +152,7 @@ async fn advice<T: Send + Serialize + 'static>(
             workers: RANK_WORKERS,
             cancel: Some(&cancel),
             known: &known,
+            weapon_lvl90,
         };
         let (out, measured) = run(
             embedded(),
@@ -151,7 +182,7 @@ async fn advice<T: Send + Serialize + 'static>(
         .map_err(|e| e.to_string())?;
         let mut results = read_saved(&results_path);
         results.insert(
-            entry.id.clone(),
+            cache_key,
             SavedAdvice {
                 created: now(),
                 fingerprint,
@@ -175,12 +206,19 @@ pub async fn gcsim_weapons(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<Vec<miga_gcsim::optimize::MemberWeapons>> {
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "weapons",
+        pot,
+        max_lv,
+        false,
         miga_gcsim::optimize::weapons,
     )
     .await
@@ -192,12 +230,19 @@ pub async fn gcsim_progression(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<Vec<miga_gcsim::optimize::StepGain>> {
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "progression",
+        pot,
+        max_lv,
+        false,
         miga_gcsim::optimize::progression,
     )
     .await
@@ -209,12 +254,19 @@ pub async fn gcsim_artifacts(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<miga_gcsim::optimize::ArtifactAdvice> {
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "artifacts",
+        pot,
+        max_lv,
+        false,
         miga_gcsim::optimize::artifacts,
     )
     .await
@@ -226,8 +278,22 @@ pub async fn gcsim_sets(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<miga_gcsim::optimize::SetAdvice> {
-    advice(app, state, entry_id, "sets", miga_gcsim::optimize::sets).await
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
+    advice(
+        app,
+        state,
+        entry_id,
+        "sets",
+        pot,
+        max_lv,
+        false,
+        miga_gcsim::optimize::sets,
+    )
+    .await
 }
 
 /// Coupled global build solver (weapon × set × 5★ artifacts under the rotation's ER threshold).
@@ -236,12 +302,21 @@ pub async fn gcsim_solve(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
+    weapon_lvl90: Option<bool>,
 ) -> CmdResult<miga_gcsim::optimize::SolverAdvice> {
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
+    let w90 = weapon_lvl90.unwrap_or(max_lv);
     advice(
         app,
         state,
         entry_id,
         "solver",
+        pot,
+        max_lv,
+        w90,
         miga_gcsim::optimize::solve_team,
     )
     .await
@@ -289,6 +364,7 @@ pub async fn gcsim_solve_pair(
             workers: RANK_WORKERS,
             cancel: Some(&cancel),
             known: &known,
+            weapon_lvl90: false,
         };
         let (out, measured) = miga_gcsim::optimize::solve_abyss_pair(
             embedded(),

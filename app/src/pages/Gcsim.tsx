@@ -53,6 +53,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
 
   const name = (k: string) => view?.names[k] ?? k;
   const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
+  const ownedCons = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.constellation])), [view]);
+  useEffect(() => { setPrecise({}); }, [potential, maxLevels]);
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
     // A new analysis replaces the precise runs of the old one.
     if (what === "analyze") setPrecise({});
@@ -60,7 +62,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   };
   const runPrecise = (id: string) => {
     setRunning(id);
-    api.gcsimSimulate(id).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
+    api.gcsimSimulate(id, potential, potential && maxLevels).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
   };
 
   const ranked = saved?.analysis.ranked ?? [];
@@ -254,10 +256,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
           {/* Right pane: full-height team detail from topbar to bottom */}
           <div className="tm-pane tm-detail-pane" ref={detailRef}>
             {current && (
-              <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element}
+              <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
                 others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
-                maxLevels={!!saved?.analysis.maxLevels} />
+                potential={potential} maxLevels={!!saved?.analysis.maxLevels} />
             )}
           </div>
         </div>
@@ -316,6 +318,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
 
 interface DetailProps {
   r: Ranked; rank: number; t: Strings; lang: string; name: (k: string) => string; element: Record<string, string>;
+  ownedCons: Record<string, number>;
   precise?: SimView; running: boolean; onPrecise: () => void;
   /** Teams of the same ranking, to compare with. */
   others: Ranked[]; rankOf: Map<string, number>;
@@ -323,11 +326,14 @@ interface DetailProps {
   setTab: (t: Tab) => void;
   /** gcsim release the ranking was measured with. */
   simTag?: string;
+  /** Whether potential mode is active. */
+  potential?: boolean;
   /** Whether potential mode simulated members/weapons at lvl 90 / 9-9-9. */
   maxLevels?: boolean;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, maxLevels }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false }: DetailProps) {
+  const adviceMode = { potential, maxLevels: potential && maxLevels };
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
   const profile = precise?.result.profile ?? r.profile;
@@ -359,7 +365,7 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
       </div>
 
       <SourceBar t={t} lang={lang} entryId={r.entryId} fights={fights}
-        tag={precise?.result.simVersion ?? simTag ?? ""} />
+        tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} maxLevels={potential && maxLevels} />
 
       {((r.autoEquipped?.length ?? 0) > 0 || r.erRescued || maxLevels) && (
         <p className="small muted">
@@ -452,6 +458,27 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
             <div className="tm-box">
               <span className="small muted">{fill(t.gc_rotationBy, { n: r.variants })}</span>
               {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
+              {r.assumptions && (r.assumptions.targetLevel != null || r.assumptions.energyInterval || Object.keys(r.assumptions.constellations ?? {}).length > 0) && (
+                <div className="small muted" style={{ marginTop: 6 }}>
+                  <strong>{t.gc_assumptions} :</strong>{" "}
+                  {[
+                    Object.keys(r.assumptions.constellations ?? {}).length > 0
+                      ? r.team.map((k) => {
+                          const pub = r.assumptions?.constellations?.[k];
+                          if (pub == null) return null;
+                          const own = ownedCons[k] ?? 0;
+                          return pub > own ? `${name(k)} C${pub} (≠ C${own})` : `${name(k)} C${pub}`;
+                        }).filter(Boolean).join(", ")
+                      : null,
+                    r.assumptions.targetLevel != null
+                      ? fill(t.gc_assumpTarget, { lvl: r.assumptions.targetLevel, res: r.assumptions.targetResist ?? 10 })
+                      : null,
+                    r.assumptions.energyInterval
+                      ? fill(t.gc_assumpEnergy, { iv: r.assumptions.energyInterval })
+                      : null,
+                  ].filter(Boolean).join(" · ")}
+                </div>
+              )}
             </div>
           </section>
 
@@ -466,13 +493,13 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
         </>)}
 
         {tg > 1 && tab !== "config" && <p className="small muted">{fill(t.gc_totalsNote, { n: tg })}</p>}
-        {tab === "solver" && <SolverTest t={t} lang={lang} entryId={r.entryId} name={name} />}
-        {tab === "weapons" && <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />}
-        {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} />}
-        {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} />}
-        {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} />}
+        {tab === "solver" && <SolverTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
+        {tab === "weapons" && <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
+        {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
+        {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
+        {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} />}
-        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} />}
+        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential && maxLevels} />}
       </div>
     </article>
   );

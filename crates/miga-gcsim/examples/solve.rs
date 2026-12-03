@@ -20,6 +20,7 @@ fn main() {
         workers: 3,
         cancel: None,
         known: &known,
+        weapon_lvl90: a.iter().any(|x| x == "--weapon-lvl90"),
     };
     let t = std::time::Instant::now();
     let (advice, measured) = solve_team(

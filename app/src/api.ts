@@ -91,13 +91,21 @@ export interface SimStat { mean: number; sd: number; min: number; max: number }
 /** What gcsim measured for a team: reactions per fight; share of damage amplified, by element; aura uptime (0–1). */
 export interface Profile { reactions: Record<string, number>; amplified: Record<string, number>; elements: Record<string, number>; auras: Record<string, number> }
 export interface SimView { result: { simVersion: string; iterations: number; duration: number; dps: SimStat; characterDps: Record<string, SimStat>; waits: Record<string, Record<string, number>>; profile: Profile } }
+export interface KqmAssumptions {
+  constellations?: Record<string, number>;
+  targetLevel?: number | null;
+  targetResist?: number | null;
+  energyInterval?: string | null;
+}
 export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number; profile: Profile;
   /** Targets of the fight: dps is the total over all of them, publishedDps is per target. */
   targets?: number;
   /** Members auto-equipped from inventory in potential mode. */
   autoEquipped?: string[];
   /** Whether an ER-stalled member was rescued with owned ER gear in potential mode. */
-  erRescued?: boolean; }
+  erRescued?: boolean;
+  /** Published config assumptions (constellations, target lvl/resist, free energy). */
+  assumptions?: KqmAssumptions; }
 export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
@@ -126,6 +134,7 @@ export interface SetAdvice { measured: number; members: { character: string; set
 /** One full coupled build (weapon + sets + 5 artifacts) measured by gcsim (`optimize::solver`). */
 export interface SolvedBuild {
   weapon: number; weaponKey: string; refinement: number; weaponLevel: number;
+  weaponSimulatedAt90?: boolean;
   weaponCurrent: boolean; weaponHeldBy: string | null;
   sets: string[]; pieces: SetPiece[];
   dps: number; sd: number; baseDps: number; baseSd: number; iterations: number;
@@ -178,16 +187,16 @@ export const api = {
   gcsimAnalysis: (potential = false, maxLevels = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential, maxLevels }),
   gcsimAnalyze: (potential = false, maxLevels = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, maxLevels }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
-  gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
-  gcsimView: (entryId: string) => invoke<void>("gcsim_view", { entryId }),
+  gcsimConfig: (entryId: string, potential = false, maxLevels = false) => invoke<string>("gcsim_config", { entryId, potential, maxLevels }),
+  gcsimView: (entryId: string, potential = false, maxLevels = false) => invoke<void>("gcsim_view", { entryId, potential, maxLevels }),
   kqmOpen: (entryId: string) => invoke<void>("kqm_open", { entryId }),
-  gcsimWeapons: (entryId: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId }),
-  gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
-  gcsimSets: (entryId: string) => invoke<SetAdvice>("gcsim_sets", { entryId }),
-  gcsimSolve: (entryId: string) => invoke<SolverAdvice>("gcsim_solve", { entryId }),
+  gcsimWeapons: (entryId: string, potential = false, maxLevels = false) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId, potential, maxLevels }),
+  gcsimArtifacts: (entryId: string, potential = false, maxLevels = false) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels }),
+  gcsimSets: (entryId: string, potential = false, maxLevels = false) => invoke<SetAdvice>("gcsim_sets", { entryId, potential, maxLevels }),
+  gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90 }),
   gcsimSolvePair: (entryA: string, entryB: string) => invoke<AbyssPairAdvice>("gcsim_solve_pair", { entryA, entryB }),
-  gcsimProgression: (entryId: string) => invoke<StepGain[]>("gcsim_progression", { entryId }),
-  gcsimSavedAdvice: (kind: string, entryId: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId }),
-  gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),
+  gcsimProgression: (entryId: string, potential = false, maxLevels = false) => invoke<StepGain[]>("gcsim_progression", { entryId, potential, maxLevels }),
+  gcsimSavedAdvice: (kind: string, entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId, potential, maxLevels, weaponLvl90 }),
+  gcsimSimulate: (entryId: string, potential = false, maxLevels = false) => invoke<SimView>("gcsim_simulate", { entryId, potential, maxLevels }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
 };

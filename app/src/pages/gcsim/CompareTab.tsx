@@ -65,14 +65,16 @@ export function Compare({ t, lang, r, others, rankOf, name, element }: {
 }
 
 /** The exact gcsim configuration of a team, to read or copy (shown on request). */
-export function ConfigView({ t, entryId, name }: { t: Strings; entryId: string; name: (k: string) => string }) {
+export function ConfigView({ t, entryId, name, potential = false, maxLevels = false }: {
+  t: Strings; entryId: string; name: (k: string) => string; potential?: boolean; maxLevels?: boolean;
+}) {
   const [text, setText] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  useEffect(() => { setText(null); setOpen(false); setCopied(false); }, [entryId]);
+  useEffect(() => { setText(null); setOpen(false); setCopied(false); }, [entryId, potential, maxLevels]);
   const show = () => {
     setOpen(!open);
-    if (text === null) api.gcsimConfig(entryId).then(setText).catch((e) => setText(errorText(t, e, name)));
+    if (text === null) api.gcsimConfig(entryId, potential, maxLevels).then(setText).catch((e) => setText(errorText(t, e, name)));
   };
   return (
     <section className="tm-config">
@@ -91,14 +93,16 @@ export function ConfigView({ t, entryId, name }: { t: Strings; entryId: string; 
 
 /** Where this team's figures come from: gcsim release, fights, the published rotation
  *  (link to its page on the KQM Sim Database) and gcsim's own viewer. */
-export function SourceBar({ t, lang, entryId, fights, tag }: { t: Strings; lang: string; entryId: string; fights: number; tag: string }) {
+export function SourceBar({ t, lang, entryId, fights, tag, potential = false, maxLevels = false }: {
+  t: Strings; lang: string; entryId: string; fights: number; tag: string; potential?: boolean; maxLevels?: boolean;
+}) {
   const [ask, setAsk] = useState(false);
   const [view, setView] = useState<"idle" | "starting" | "started">("idle");
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { setAsk(false); setView("idle"); setError(null); }, [entryId]);
+  useEffect(() => { setAsk(false); setView("idle"); setError(null); }, [entryId, potential, maxLevels]);
   const start = () => {
     setView("starting"); setError(null);
-    api.gcsimView(entryId).then(() => setView("started"), (e) => { setView("idle"); setError(errorText(t, e)); });
+    api.gcsimView(entryId, potential, maxLevels).then(() => setView("started"), (e) => { setView("idle"); setError(errorText(t, e)); });
   };
   return (
     <div className="tm-source">

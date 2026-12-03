@@ -21,6 +21,7 @@ fn main() {
         workers: 3,
         cancel: None,
         known: &known,
+        weapon_lvl90: false,
     };
     let t = std::time::Instant::now();
     let (members, measured) = weapons(

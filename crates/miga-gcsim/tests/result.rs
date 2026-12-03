@@ -250,3 +250,74 @@ fn potential_prefers_owned_constellations_and_kqm_sets_and_max_levels() {
     assert_eq!(wp.level, 90);
     assert_eq!(wp.refinement, 3);
 }
+
+#[test]
+fn parses_kqm_assumptions_and_replaces_placeholder_gear() {
+    use miga_gcsim::analysis::{
+        Measured, auto_equip_for_entry_opts, entry_assumptions, is_constellation_stall,
+    };
+    use miga_gcsim::kqm::Entry;
+
+    let acc = miga_account::import_good_str(
+        r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[
+            {"key":"Yelan","level":90,"constellation":0,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}}
+        ],
+        "weapons":[
+            {"key":"HuntersBow","level":1,"ascension":0,"refinement":1,"location":"Yelan","lock":false},
+            {"key":"AquaSimulacra","level":20,"ascension":0,"refinement":1,"location":"","lock":true},
+            {"key":"FavoniusWarbow","level":90,"ascension":6,"refinement":5,"location":"","lock":true}
+        ],
+        "artifacts":[
+            {"setKey":"Instructors","slotKey":"flower","level":0,"rarity":4,"mainStatKey":"hp","location":"Yelan","substats":[]},
+            {"setKey":"EmblemOfSeveredFate","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"","substats":[{"key":"critRate_","value":10}]}
+        ]}"#,
+    )
+    .unwrap()
+    .account;
+
+    let entry = Entry {
+        id: "y1".into(),
+        config: "yelan char lvl=90/90 cons=1 talent=9,9,9;\n\
+                 target lvl=100 resist=0.1;\n\
+                 energy every interval=480,720 amount=1;\n"
+            .into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["yelan".into()],
+        published_dps: 70_000.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let by_key = std::collections::BTreeMap::from([("yelan".into(), "Yelan".into())]);
+    let assump = entry_assumptions(&entry, &by_key);
+    assert_eq!(assump.constellations.get("Yelan"), Some(&1));
+    assert_eq!(assump.target_level, Some(100));
+    assert_eq!(assump.target_resist, Some(10.0));
+    assert_eq!(assump.energy_interval.as_deref(), Some("480–720f · +1"));
+
+    // C1 script with heavy cooldown stall at C0 is flagged as constellation stall.
+    let mut stalled = Measured::timeout();
+    stalled.timed_out = false;
+    stalled.dps.mean = 20_000.0;
+    stalled.waits.insert(
+        "yelan".into(),
+        std::collections::BTreeMap::from([("cooldown".into(), 5.2)]),
+    );
+    assert!(is_constellation_stall(&entry, &acc, &by_key, &stalled));
+
+    // Placeholder lvl-1 bow and lvl-0 4★ flower get replaced; with ignore_weapon_level=true,
+    // 5★ AquaSimulacra (lvl 20) beats 4★ FavoniusWarbow (lvl 90).
+    let gd = miga_gamedata::embedded();
+    let team = vec!["Yelan".into()];
+    let (eq_90, who) = auto_equip_for_entry_opts(gd, &acc, &team, Some(&entry), true);
+    assert_eq!(who, vec!["Yelan"]);
+    assert_eq!(eq_90.weapon_of("Yelan").unwrap().1.key, "AquaSimulacra");
+    assert_eq!(
+        eq_90.artifacts_of("Yelan").next().unwrap().1.set_key,
+        "EmblemOfSeveredFate"
+    );
+}

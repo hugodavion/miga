@@ -72,6 +72,8 @@ fn entry_config(
     state: &AppState,
     entry_id: &str,
     iterations: u32,
+    potential: bool,
+    max_levels: bool,
 ) -> CmdResult<(String, BTreeMap<String, String>)> {
     let cache = rotations(app, state)?.ok_or(CmdError::NoRotations)?;
     let entry = cache
@@ -79,7 +81,14 @@ fn entry_config(
         .iter()
         .find(|e| e.id == entry_id)
         .ok_or("configuration not found")?;
-    let acc = account(state)?;
+    let raw_acc = account(state)?;
+    let acc = miga_gcsim::analysis::prepare_entry_account(
+        embedded(),
+        &raw_acc,
+        entry,
+        potential,
+        potential && max_levels,
+    );
     let owned = owned_map(&acc);
     let yours: Vec<String> = entry
         .team
@@ -103,8 +112,18 @@ pub fn gcsim_config(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<String> {
-    Ok(entry_config(&app, &state, &entry_id, RANK_ITERATIONS)?.0)
+    Ok(entry_config(
+        &app,
+        &state,
+        &entry_id,
+        RANK_ITERATIONS,
+        potential.unwrap_or(false),
+        max_levels.unwrap_or(false),
+    )?
+    .0)
 }
 
 /// Runs a published configuration with the player's builds, 1,000 fights.
@@ -113,9 +132,18 @@ pub async fn gcsim_simulate(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<SimView> {
     let gcsim = gcsim(&app, &state)?;
-    let (cfg, owned) = entry_config(&app, &state, &entry_id, PRECISE_ITERATIONS)?;
+    let (cfg, owned) = entry_config(
+        &app,
+        &state,
+        &entry_id,
+        PRECISE_ITERATIONS,
+        potential.unwrap_or(false),
+        max_levels.unwrap_or(false),
+    )?;
     // One folder per rotation: two precise runs never share a result file.
     let work = data_dir(&app)?.join("gcsim").join("runs").join(format!(
         "sim-{}",
@@ -159,9 +187,18 @@ pub fn gcsim_view(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
     entry_id: String,
+    potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<()> {
     let gcsim = gcsim(&app, &state)?;
-    let (cfg, _) = entry_config(&app, &state, &entry_id, PRECISE_ITERATIONS)?;
+    let (cfg, _) = entry_config(
+        &app,
+        &state,
+        &entry_id,
+        PRECISE_ITERATIONS,
+        potential.unwrap_or(false),
+        max_levels.unwrap_or(false),
+    )?;
     let work = data_dir(&app)?.join("gcsim").join("runs").join("view");
     let mut slot = state.viewer.lock().map_err(|e| e.to_string())?;
     if let Some(mut old) = slot.take() {

@@ -51,6 +51,9 @@ pub struct SolvedBuild {
     pub weapon_key: String,
     pub refinement: u32,
     pub weapon_level: u32,
+    /// True when the solver simulated this weapon raised to level 90 (owned level < 90).
+    #[serde(default)]
+    pub weapon_simulated_at90: bool,
     pub weapon_current: bool,
     pub weapon_held_by: Option<String>,
     /// Active set bonuses of the 5 pieces (1 for 4pc, 2 for 2+2, 0 for rainbow).
@@ -754,7 +757,11 @@ fn solve_team_inner(
                 for (i, p) in best.pieces.iter().enumerate() {
                     pieces[i] = p.artifact;
                 }
-                let next_acc = with_full_build(&working_acc, character, best.weapon, &pieces);
+                let next_acc = maybe_weapon_90(
+                    with_full_build(&working_acc, character, best.weapon, &pieces),
+                    best.weapon,
+                    opts.weapon_lvl90,
+                );
                 if let (Ok(next_cfg), Ok(next_confirm_cfg)) = (
                     fight_config(gd, &next_acc, entry, opts.iterations),
                     fight_config(gd, &next_acc, entry, opts.confirm_iterations),
@@ -794,6 +801,15 @@ fn solve_team_inner(
         working_acc,
         measured,
     ))
+}
+
+/// Raises weapon `wi` to lvl 90 / asc 6 when `lvl90` is enabled (preserving refinement).
+fn maybe_weapon_90(mut acc: Account, wi: usize, lvl90: bool) -> Account {
+    if lvl90 && let Some(w) = acc.weapons.get_mut(wi) {
+        w.level = w.level.max(90);
+        w.ascension = w.ascension.max(6);
+    }
+    acc
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1021,6 +1037,7 @@ fn solve_member(
         } else {
             super::with_weapon(acc, character, wi)
         };
+        let a = maybe_weapon_90(a, wi, opts.weapon_lvl90);
         let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
         let r = measure(gcsim, &cfg, &workdir.join(format!("wp{w}")), opts, new);
         tick();
@@ -1102,7 +1119,11 @@ fn solve_member(
 
     // 6. Measure all concrete candidate builds in gcsim (30 fights, parallel).
     let cand_res = parallel(&candidates, opts.workers, stopped, &|w, &(wi, pieces)| {
-        let a = with_full_build(acc, character, wi, &pieces);
+        let a = maybe_weapon_90(
+            with_full_build(acc, character, wi, &pieces),
+            wi,
+            opts.weapon_lvl90,
+        );
         let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
         let r = measure(gcsim, &cfg, &workdir.join(format!("cand{w}")), opts, new);
         tick();
@@ -1151,7 +1172,11 @@ fn solve_member(
     }
     if !retries.is_empty() {
         let retry_res = parallel(&retries, opts.workers, stopped, &|w, &(wi, pieces)| {
-            let a = with_full_build(acc, character, wi, &pieces);
+            let a = maybe_weapon_90(
+                with_full_build(acc, character, wi, &pieces),
+                wi,
+                opts.weapon_lvl90,
+            );
             let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
             let r = measure(gcsim, &cfg, &workdir.join(format!("retry{w}")), opts, new);
             tick();
@@ -1176,7 +1201,11 @@ fn solve_member(
         if stopped() {
             return None;
         }
-        let a = with_full_build(acc, character, wi, &pieces);
+        let a = maybe_weapon_90(
+            with_full_build(acc, character, wi, &pieces),
+            wi,
+            opts.weapon_lvl90,
+        );
         let Some(cfg) = fight_config(gd, &a, entry, opts.confirm_iterations).ok() else {
             continue;
         };
@@ -1190,6 +1219,7 @@ fn solve_member(
             weapon_key: w.key.clone(),
             refinement: w.refinement,
             weapon_level: w.level,
+            weapon_simulated_at90: opts.weapon_lvl90 && w.level < 90,
             weapon_current: wi == cur_weapon,
             weapon_held_by: w.equipped_by.clone().filter(|h| h != character),
             sets: active_sets_of(acc, &pieces),

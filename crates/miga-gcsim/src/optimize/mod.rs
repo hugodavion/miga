@@ -30,13 +30,16 @@ pub use sets::*;
 pub use solver::*;
 pub use weapons::*;
 
-/// How a weapon test runs.
+/// How an optimization test runs.
 pub struct Options<'a> {
     pub iterations: u32,
     pub confirm_iterations: u32,
     pub workers: usize,
     pub cancel: Option<&'a AtomicBool>,
     pub known: &'a BTreeMap<String, Measured>,
+    /// When true, candidate weapons below level 90 are simulated at 90/90 in the solver
+    /// (preserving owned refinement; `SolvedBuild.weapon_level` still reports owned level).
+    pub weapon_lvl90: bool,
 }
 
 fn fight_config(
