@@ -93,7 +93,11 @@ export interface Profile { reactions: Record<string, number>; amplified: Record<
 export interface SimView { result: { simVersion: string; iterations: number; duration: number; dps: SimStat; characterDps: Record<string, SimStat>; waits: Record<string, Record<string, number>>; profile: Profile } }
 export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number; profile: Profile;
   /** Targets of the fight: dps is the total over all of them, publishedDps is per target. */
-  targets?: number }
+  targets?: number;
+  /** Members auto-equipped from inventory in potential mode. */
+  autoEquipped?: string[];
+  /** Whether an ER-stalled member was rescued with owned ER gear in potential mode. */
+  erRescued?: boolean; }
 export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
@@ -165,8 +169,8 @@ export const api = {
   appUpdateCheck: () => invoke<AppUpdate | null>("app_update_check"),
   appUpdateInstall: () => invoke<void>("app_update_install"),
   kqmSync: () => invoke<number>("kqm_sync"),
-  gcsimAnalysis: () => invoke<SavedAnalysis | null>("gcsim_analysis"),
-  gcsimAnalyze: () => invoke<SavedAnalysis>("gcsim_analyze"),
+  gcsimAnalysis: (potential = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential }),
+  gcsimAnalyze: (potential = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
   gcsimView: (entryId: string) => invoke<void>("gcsim_view", { entryId }),

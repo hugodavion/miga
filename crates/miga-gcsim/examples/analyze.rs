@@ -26,6 +26,7 @@ fn main() {
             confirm: 10,
             confirm_multi: 3,
             confirm_iterations: 1000,
+            potential: a.iter().any(|x| x == "--potential"),
         };
         let r = analyze(
             miga_gamedata::embedded(),

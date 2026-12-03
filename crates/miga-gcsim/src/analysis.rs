@@ -38,6 +38,12 @@ pub struct Ranked {
     /// What gcsim measured for the team (empty for analyses saved before it existed).
     #[serde(default)]
     pub profile: crate::profile::Profile,
+    /// Members auto-equipped from inventory in potential mode (missing weapon or pieces).
+    #[serde(default)]
+    pub auto_equipped: Vec<String>,
+    /// Whether an ER-stalled member was rescued with owned ER gear in potential mode.
+    #[serde(default)]
+    pub er_rescued: bool,
 }
 
 fn one() -> u32 {
@@ -109,6 +115,182 @@ pub fn candidates<'a>(
         }
     }
     (groups.into_values().collect(), unequipped)
+}
+
+/// Fully owned published variants grouped by composition, including compositions
+/// whose members lack a weapon (used in potential mode, where missing gear is
+/// filled from inventory).
+pub fn candidates_all<'a>(entries: &'a [Entry], acc: &Account) -> Vec<Vec<&'a Entry>> {
+    let by_key: BTreeMap<String, String> = acc
+        .characters
+        .iter()
+        .map(|c| (char_key(&c.key), c.key.clone()))
+        .collect();
+    let mut groups: BTreeMap<Vec<String>, Vec<&Entry>> = BTreeMap::new();
+    for e in entries
+        .iter()
+        .filter(|e| e.valid && e.team.iter().all(|k| by_key.contains_key(k)))
+    {
+        let mut k = e.team.clone();
+        k.sort();
+        k.push(format!("targets={}", e.target_count.max(1)));
+        groups.entry(k).or_default().push(e);
+    }
+    groups.into_values().collect()
+}
+
+/// Equips concrete owned gear from inventory onto any member of `team` missing a
+/// weapon or artifact slots (never stealing from a teammate). Returns the updated
+/// account and the GOOD keys of members who received gear.
+pub fn auto_equip_team(gd: &GameData, acc: &Account, team: &[String]) -> (Account, Vec<String>) {
+    use miga_account::model::Slot;
+    let mut a = acc.clone();
+    let mut touched = Vec::new();
+    let k = crate::keys();
+
+    for c in team {
+        let mut changed = false;
+        if a.weapon_of(c).is_none()
+            && let Some(kind) = gd.character(c).map(|d| d.weapon_type)
+        {
+            let best_wp = a
+                .weapons
+                .iter()
+                .enumerate()
+                .filter(|(_, w)| {
+                    gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
+                        && k.weapons.contains(&w.key.to_lowercase())
+                        && w.equipped_by
+                            .as_deref()
+                            .is_none_or(|h| !team.iter().any(|t| t == h))
+                })
+                .max_by_key(|(_, w)| {
+                    let rar = gd.weapon(&w.key).map(|d| d.rarity).unwrap_or(0);
+                    (w.level, rar, w.refinement, w.equipped_by.is_none())
+                })
+                .map(|(i, _)| i);
+            if let Some(wi) = best_wp {
+                a.weapons[wi].equipped_by = Some(c.clone());
+                changed = true;
+            }
+        }
+        for slot in Slot::ALL {
+            let has_slot = a.artifacts_of(c).any(|(_, art)| art.slot == slot);
+            if has_slot {
+                continue;
+            }
+            let best_art = a
+                .artifacts
+                .iter()
+                .enumerate()
+                .filter(|(_, art)| {
+                    art.slot == slot
+                        && art.rarity == 5
+                        && k.sets.contains(&art.set_key.to_lowercase())
+                        && art
+                            .equipped_by
+                            .as_deref()
+                            .is_none_or(|h| !team.iter().any(|t| t == h))
+                })
+                .max_by(|(_, x), (_, y)| {
+                    let score = |art: &miga_account::model::Artifact| -> f64 {
+                        let cv: f64 = art
+                            .substats
+                            .iter()
+                            .map(|s| match s.key.good_key() {
+                                "critRate_" => s.value * 2.0,
+                                "critDMG_" => s.value,
+                                "enerRech_" => s.value * 0.5,
+                                _ => 0.0,
+                            })
+                            .sum();
+                        (art.level as f64) * 10.0 + cv
+                    };
+                    score(x).total_cmp(&score(y))
+                })
+                .map(|(i, _)| i);
+            if let Some(ai) = best_art {
+                a.artifacts[ai].equipped_by = Some(c.clone());
+                changed = true;
+            }
+        }
+        if changed {
+            touched.push(c.clone());
+        }
+    }
+    (a, touched)
+}
+
+/// Builds up to 2 concrete ER-rescue variants for members stalling on energy
+/// (`energy_wait >= 3.0s`): (1) highest-ER owned 5★ Sands on each stalled member,
+/// (2) owned Favonius weapon (plus ER Sands) on each stalled member.
+pub fn er_rescue_variants(
+    gd: &GameData,
+    acc: &Account,
+    team: &[String],
+    stalled: &[String],
+) -> Vec<Account> {
+    use miga_account::model::Slot;
+    let k = crate::keys();
+    let mut sands_acc = acc.clone();
+    let mut sands_changed = false;
+    for c in stalled {
+        let best_er_sands = sands_acc
+            .artifacts
+            .iter()
+            .enumerate()
+            .filter(|(_, art)| {
+                art.slot == Slot::Sands
+                    && art.rarity == 5
+                    && art.main_stat.good_key() == "enerRech_"
+                    && k.sets.contains(&art.set_key.to_lowercase())
+                    && art
+                        .equipped_by
+                        .as_deref()
+                        .is_none_or(|h| h != c && !team.iter().any(|t| t == h))
+            })
+            .max_by_key(|(_, art)| art.level)
+            .map(|(i, _)| i);
+        if let Some(ai) = best_er_sands {
+            sands_acc = crate::optimize::with_artifact(&sands_acc, c, ai);
+            sands_changed = true;
+        }
+    }
+
+    let mut fav_acc = sands_acc.clone();
+    let mut fav_changed = false;
+    for c in stalled {
+        let Some(kind) = gd.character(c).map(|d| d.weapon_type) else {
+            continue;
+        };
+        let fav = fav_acc
+            .weapons
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| {
+                gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
+                    && w.key.to_lowercase().contains("favonius")
+                    && k.weapons.contains(&w.key.to_lowercase())
+                    && w.equipped_by
+                        .as_deref()
+                        .is_none_or(|h| h != c && !team.iter().any(|t| t == h))
+            })
+            .max_by_key(|(_, w)| (w.refinement, w.level))
+            .map(|(i, _)| i);
+        if let Some(wi) = fav {
+            fav_acc = crate::optimize::with_weapon(&fav_acc, c, wi);
+            fav_changed = true;
+        }
+    }
+
+    let mut out = Vec::new();
+    if sands_changed {
+        out.push(sands_acc);
+    }
+    if fav_changed {
+        out.push(fav_acc);
+    }
+    out
 }
 
 /// What a ranking keeps of one gcsim run, so an unchanged configuration is not
@@ -190,6 +372,9 @@ pub struct Options<'a> {
     /// Same, for each number of targets above one.
     pub confirm_multi: usize,
     pub confirm_iterations: u32,
+    /// When true, unequipped members are auto-equipped with concrete owned gear from
+    /// inventory and ER-stalled teams get a concrete ER-sands / Favonius rescue pass.
+    pub potential: bool,
 }
 
 /// Result of one variant: measured (and whether reused), or `true` if too long.
@@ -212,7 +397,11 @@ pub fn analyze(
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(Analysis, BTreeMap<String, Measured>)> {
     let started = std::time::Instant::now();
-    let (groups, unequipped) = candidates(entries, acc);
+    let (groups, unequipped) = if opts.potential {
+        (candidates_all(entries, acc), BTreeMap::new())
+    } else {
+        candidates(entries, acc)
+    };
     let jobs: Vec<(usize, &Entry)> = groups
         .iter()
         .enumerate()
@@ -228,9 +417,28 @@ pub fn analyze(
         .map(|c| (char_key(&c.key), c.key.clone()))
         .collect();
     let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
-    // The variant's exact gcsim configuration with the player's builds, as a
+
+    // In potential mode, precompute one concrete auto-equipped account per composition.
+    let group_accounts: Vec<Option<(Account, Vec<String>)>> = if opts.potential {
+        groups
+            .iter()
+            .map(|es| {
+                let e = es.first()?;
+                let mine: Vec<String> = e
+                    .team
+                    .iter()
+                    .filter_map(|k| by_key.get(k).cloned())
+                    .collect();
+                Some(auto_equip_team(gd, acc, &mine))
+            })
+            .collect()
+    } else {
+        vec![None; groups.len()]
+    };
+
+    // The variant's exact gcsim configuration with `use_acc`'s builds, as a
     // fixed-length fight (published length, or 90 s when unknown).
-    let config_of = |e: &Entry, iterations: u32| -> Option<String> {
+    let config_for = |use_acc: &Account, e: &Entry, iterations: u32| -> Option<String> {
         let mine: Vec<String> = e
             .team
             .iter()
@@ -241,19 +449,27 @@ pub fn analyze(
         } else {
             90.0
         };
-        with_account_builds(gd, acc, e, &mine)
+        with_account_builds(gd, use_acc, e, &mine)
             .ok()
             .map(|cfg| with_iterations(&with_duration(&cfg, secs), iterations))
     };
     std::thread::scope(|s| {
         for w in 0..opts.workers.max(1) {
-            let (jobs, next, done, results, stopped, config_of) =
-                (&jobs, &next, &done, &results, &stopped, &config_of);
+            let (jobs, next, done, results, stopped, config_for, group_accounts) = (
+                &jobs,
+                &next,
+                &done,
+                &results,
+                &stopped,
+                &config_for,
+                &group_accounts,
+            );
             s.spawn(move || {
                 while !stopped() {
                     let i = next.fetch_add(1, Ordering::SeqCst);
                     let Some(&(g, e)) = jobs.get(i) else { break };
-                    let (key, r) = match config_of(e, opts.iterations) {
+                    let use_acc = group_accounts[g].as_ref().map_or(acc, |(a, _)| a);
+                    let (key, r) = match config_for(use_acc, e, opts.iterations) {
                         None => (None, Err(false)),
                         Some(cfg) => {
                             let key = config_key(&cfg);
@@ -289,7 +505,9 @@ pub fn analyze(
     let timed_out = count(&|r| matches!(r, Err(true)));
     let reused = count(&|r| matches!(r, Ok((_, true))));
     let mut measured = BTreeMap::new();
-    let mut best: BTreeMap<usize, (&Entry, Measured, usize)> = BTreeMap::new();
+    // g → (best entry, measured, variant count, optional rescued account, er_rescued)
+    type BestEntry<'a> = (&'a Entry, Measured, usize, Option<Account>, bool);
+    let mut best: BTreeMap<usize, BestEntry> = BTreeMap::new();
     for (g, e, key, r) in results {
         let (Some(key), r) = (key, r) else {
             continue;
@@ -306,12 +524,92 @@ pub fn analyze(
         measured.insert(key, m.clone());
         let n = groups[g].len();
         match best.get(&g) {
-            Some((_, b, _)) if b.dps.mean >= m.dps.mean => {}
+            Some((_, b, _, _, _)) if b.dps.mean >= m.dps.mean => {}
             _ => {
-                best.insert(g, (e, m, n));
+                best.insert(g, (e, m, n, None, false));
             }
         }
     }
+
+    // Potential mode: quick concrete ER-rescue pass for compositions stalling on energy.
+    if opts.potential {
+        let mut rescue_jobs: Vec<(usize, &Entry, Account)> = Vec::new();
+        for (&g, (e, m, _, _, _)) in &best {
+            let stalled: Vec<String> = m
+                .waits
+                .iter()
+                .filter(|(_, w)| w.get("energy").copied().unwrap_or(0.0) >= 3.0)
+                .filter_map(|(ck, _)| by_key.get(ck).cloned())
+                .collect();
+            if stalled.is_empty() {
+                continue;
+            }
+            let base_acc = group_accounts[g].as_ref().map_or(acc, |(a, _)| a);
+            let mine: Vec<String> = e
+                .team
+                .iter()
+                .filter_map(|k| by_key.get(k).cloned())
+                .collect();
+            for rescued in er_rescue_variants(gd, base_acc, &mine, &stalled) {
+                rescue_jobs.push((g, *e, rescued));
+            }
+        }
+        if !rescue_jobs.is_empty() {
+            let r_next = AtomicUsize::new(0);
+            let r_out: Mutex<Vec<(usize, Account, String, Measured)>> = Mutex::new(Vec::new());
+            std::thread::scope(|s| {
+                for w in 0..opts.workers.max(1) {
+                    let (rescue_jobs, r_next, r_out, stopped, config_for) =
+                        (&rescue_jobs, &r_next, &r_out, &stopped, &config_for);
+                    s.spawn(move || {
+                        while !stopped() {
+                            let i = r_next.fetch_add(1, Ordering::SeqCst);
+                            let Some((g, e, r_acc)) = rescue_jobs.get(i) else {
+                                break;
+                            };
+                            let Some(cfg) = config_for(r_acc, e, opts.iterations) else {
+                                continue;
+                            };
+                            let key = config_key(&cfg);
+                            let m = match opts.known.get(&key) {
+                                Some(m) if !m.timed_out => Some(m.clone()),
+                                Some(_) => None,
+                                None => crate::run::run_cancellable(
+                                    gcsim,
+                                    &cfg,
+                                    &workdir.join(format!("er{w}")),
+                                    std::time::Duration::from_secs(60),
+                                    opts.cancel,
+                                )
+                                .ok()
+                                .map(Measured::from),
+                            };
+                            if let Some(m) = m {
+                                r_out
+                                    .lock()
+                                    .expect("rescue")
+                                    .push((*g, r_acc.clone(), key, m));
+                            }
+                        }
+                    });
+                }
+            });
+            if stopped() {
+                return None;
+            }
+            for (g, r_acc, key, m) in r_out.into_inner().expect("rescue") {
+                measured.insert(key, m.clone());
+                if let Some(b) = best.get_mut(&g)
+                    && m.dps.mean > b.1.dps.mean
+                {
+                    b.1 = m;
+                    b.3 = Some(r_acc);
+                    b.4 = true;
+                }
+            }
+        }
+    }
+
     // Confirmation: the best compositions replayed at many fights (one gcsim at a
     // time, each already uses every core); reused like any other measurement.
     let mut order: Vec<usize> = best.keys().copied().collect();
@@ -335,7 +633,12 @@ pub fn analyze(
             return None;
         }
         let e = best[&g].0;
-        if let Some(cfg) = config_of(e, opts.confirm_iterations) {
+        let use_acc = best[&g]
+            .3
+            .as_ref()
+            .or_else(|| group_accounts[g].as_ref().map(|(a, _)| a))
+            .unwrap_or(acc);
+        if let Some(cfg) = config_for(use_acc, e, opts.confirm_iterations) {
             let key = config_key(&cfg);
             let m = match opts.known.get(&key) {
                 Some(m) if !m.timed_out => Some(m.clone()),
@@ -369,8 +672,8 @@ pub fn analyze(
     }
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
-        .into_values()
-        .map(|(e, m, n)| Ranked {
+        .into_iter()
+        .map(|(g, (e, m, n, _, er_rescued))| Ranked {
             team: e.team.iter().map(good).collect(),
             entry_id: e.id.clone(),
             description: e.description.clone(),
@@ -385,6 +688,11 @@ pub fn analyze(
             iterations: m.iterations,
             targets: e.target_count.max(1),
             profile: m.profile,
+            auto_equipped: group_accounts[g]
+                .as_ref()
+                .map(|(_, who)| who.clone())
+                .unwrap_or_default(),
+            er_rescued,
         })
         .collect();
     // Single target first, then 2, 3… targets; best DPS first within each.

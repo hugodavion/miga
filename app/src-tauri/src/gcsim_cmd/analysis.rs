@@ -50,13 +50,22 @@ struct Progress {
     total: usize,
 }
 
+fn analysis_file(app: &tauri::AppHandle, potential: bool) -> Result<PathBuf, String> {
+    if potential {
+        Ok(gcsim_dir(app)?.join("analysis-potential.json"))
+    } else {
+        analysis_path(app)
+    }
+}
+
 /// The last analysis, if any (flagged when the builds or rotations changed since).
 #[tauri::command]
 pub fn gcsim_analysis(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
+    potential: Option<bool>,
 ) -> CmdResult<Option<SavedAnalysis>> {
-    let Ok(t) = std::fs::read_to_string(analysis_path(&app)?) else {
+    let Ok(t) = std::fs::read_to_string(analysis_file(&app, potential.unwrap_or(false))?) else {
         return Ok(None);
     };
     let mut saved: SavedAnalysis = serde_json::from_str(&t).map_err(|e| e.to_string())?;
@@ -75,20 +84,22 @@ pub fn gcsim_analysis(
 pub async fn gcsim_analyze(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
+    potential: Option<bool>,
 ) -> CmdResult<SavedAnalysis> {
     use tauri::Emitter;
+    let potential = potential.unwrap_or(false);
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let acc = account(&state)?;
     let work = data_dir(&app)?.join("gcsim").join("runs");
-    let out = analysis_path(&app)?;
+    let out = analysis_file(&app, potential)?;
     let measured_out = measured_path(&app)?;
     let tag = active_release(&app)?.tag;
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
-        let known = read_measured(&measured_out);
+        let mut known = read_measured(&measured_out);
         let opts = Options {
             iterations: RANK_ITERATIONS,
             workers: RANK_WORKERS,
@@ -97,6 +108,7 @@ pub async fn gcsim_analyze(
             confirm: CONFIRM_TOP,
             confirm_multi: CONFIRM_TOP_MULTI,
             confirm_iterations: PRECISE_ITERATIONS,
+            potential,
         };
         let (analysis, measured) = miga_gcsim::analysis::analyze(
             embedded(),
@@ -110,9 +122,10 @@ pub async fn gcsim_analyze(
             },
         )
         .ok_or(CmdError::Cancelled)?;
+        known.extend(measured);
         std::fs::write(
             &measured_out,
-            serde_json::to_string(&measured).map_err(|e| e.to_string())?,
+            serde_json::to_string(&known).map_err(|e| e.to_string())?,
         )
         .map_err(|e| e.to_string())?;
         let saved = SavedAnalysis {

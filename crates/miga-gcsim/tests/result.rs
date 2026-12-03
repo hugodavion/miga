@@ -93,3 +93,42 @@ fn one_and_two_target_variants_are_ranked_apart() {
         "same team: one group on 1 target, one on 2"
     );
 }
+
+#[test]
+fn potential_auto_equips_naked_member_without_stealing_from_teammate() {
+    use miga_gcsim::analysis::{auto_equip_team, er_rescue_variants};
+    let acc = miga_account::import_good_str(
+        r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[
+            {"key":"Bennett","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}},
+            {"key":"Xingqiu","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}}
+        ],
+        "weapons":[
+            {"key":"SkywardBlade","level":90,"ascension":6,"refinement":1,"location":"Bennett","lock":true},
+            {"key":"FavoniusSword","level":90,"ascension":6,"refinement":5,"location":"","lock":true}
+        ],
+        "artifacts":[
+            {"setKey":"NoblesseOblige","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"atk_","location":"Bennett","substats":[]},
+            {"setKey":"EmblemOfSeveredFate","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"enerRech_","location":"","substats":[]}
+        ]}"#,
+    )
+    .unwrap()
+    .account;
+    let gd = miga_gamedata::embedded();
+    let team = vec!["Bennett".into(), "Xingqiu".into()];
+    // Xingqiu is naked: auto_equip gives him FavoniusSword and the free Emblem ER sands,
+    // without touching Bennett's SkywardBlade.
+    let (equipped, who) = auto_equip_team(gd, &acc, &team);
+    assert_eq!(who, vec!["Xingqiu"]);
+    assert_eq!(equipped.weapon_of("Bennett").unwrap().1.key, "SkywardBlade");
+    assert_eq!(
+        equipped.weapon_of("Xingqiu").unwrap().1.key,
+        "FavoniusSword"
+    );
+    assert_eq!(equipped.artifacts_of("Xingqiu").count(), 1);
+
+    // ER rescue builds a concrete variant when Bennett stalls on energy.
+    let rescues = er_rescue_variants(gd, &acc, &team, &["Bennett".into()]);
+    assert_eq!(rescues.len(), 2);
+    assert_eq!(rescues[1].weapon_of("Bennett").unwrap().1.key, "FavoniusSword");
+}

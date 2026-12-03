@@ -25,6 +25,7 @@ interface Props {
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: Props) {
   const [status, setStatus] = useState<GcsimStatus | null>(null);
+  const [potential, setPotential] = useState(false);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [busy, setBusy] = useState<"install" | "sync" | "analyze" | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -42,11 +43,11 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const shownId = selected ?? "";
   useEffect(() => { detailRef.current?.scrollTo?.(0, 0); }, [shownId]);
 
-  const refresh = () => Promise.all([
+  const refresh = (pot = potential) => Promise.all([
     api.gcsimStatus().then(setStatus),
-    api.gcsimAnalysis().then(setSaved),
+    api.gcsimAnalysis(pot).then(setSaved),
   ]).catch((e) => setError(errorText(t, e)));
-  useEffect(() => { refresh(); }, [view]);
+  useEffect(() => { refresh(potential); }, [view, potential]);
   useEffect(() => {
     const un = listen<{ done: number; total: number }>("gcsim-progress", (e) => setProgress(e.payload));
     return () => { un.then((f) => f()); };
@@ -60,7 +61,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
     if (what === "analyze") setPrecise({});
     setError(null);
     setProgress(null);
-    f().then(refresh).catch((e) => setError(errorText(t, e, name))).finally(() => { setBusy(null); setProgress(null); });
+    f().then(() => refresh(potential)).catch((e) => setError(errorText(t, e, name))).finally(() => { setBusy(null); setProgress(null); });
   };
   const runPrecise = (id: string) => {
     setRunning(id);
@@ -96,7 +97,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", api.gcsimAnalyze)}>
+    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
@@ -107,12 +108,18 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
         <div>
           <p className="muted">{ranked.length ? fill(t.gc_heroCount, { n: ranked.length }) : t.gc_heroText}</p>
         </div>
-        {setupDone && (
-          <div className="tm-head-side">
+        <div className="tm-head-side">
+          {ready && (
+            <div className="segmented small-seg" role="group">
+              <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(false)}>{t.gc_modeCurrent}</button>
+              <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(true)}>{t.gc_modePotential}</button>
+            </div>
+          )}
+          {setupDone && (
             <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRanking, { it: saved!.iterations, n: ranked.filter((r) => (r.targets ?? 1) === targets && r.iterations > saved!.iterations).length })}{saved!.analysis.reused ? " " + fill(t.gc_reused, { n: saved!.analysis.reused, total: saved!.analysis.simulated }) : ""}</span>
-            {analyzeButton}
-          </div>
-        )}
+          )}
+          {setupDone && analyzeButton}
+        </div>
       </header>
 
       {!setupDone && (
@@ -228,6 +235,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
   const carry = carryOf(r);
   const reactions = reactionsOf(r.profile);
   const known = Object.keys(r.profile.elements).length > 0;
+  const maxErWait = Math.max(0, ...Object.values(r.waits ?? {}).map((w) => w.energy ?? 0));
   return (
     <button className={`tm-row ${on ? "on" : ""}`} aria-current={on} onClick={onPick}>
       <span className={`tm-medal m${rank}`}>{rank}</span>
@@ -236,7 +244,10 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
           <span key={k} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
         ))}
       </span>
-      <span className="tm-dps">{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">DPS</span></span>
+      <span className="tm-dps">
+        {fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">DPS</span>
+        {maxErWait >= 3 && <span className="warn small"> · {fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
+      </span>
       <span className="tm-measures">
         {!known ? <span className="muted">{t.gc_noMeasures}</span>
           : reactions.length === 0 ? <span className="muted">{t.gc_noReaction}</span>
@@ -296,6 +307,14 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
 
       <SourceBar t={t} lang={lang} entryId={r.entryId} fights={fights}
         tag={precise?.result.simVersion ?? simTag ?? ""} />
+
+      {((r.autoEquipped?.length ?? 0) > 0 || r.erRescued) && (
+        <p className="small muted">
+          {(r.autoEquipped?.length ?? 0) > 0 && fill(t.gc_autoEquipped, { who: r.autoEquipped!.map(name).join(", ") })}
+          {(r.autoEquipped?.length ?? 0) > 0 && r.erRescued ? " · " : ""}
+          {r.erRescued && t.gc_erRescued}
+        </p>
+      )}
 
       <div className="tm-tabs" role="tablist" aria-label={t.tab_label} onKeyDown={(e) => onArrows(e, "[role=tab]")}>
         {TABS.map((k) => (
