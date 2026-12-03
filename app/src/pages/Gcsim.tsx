@@ -5,6 +5,7 @@ import { api, type GcsimStatus, type ImportView, type ArtifactAdvice, type SetAd
 import { fill, tr, type Strings } from "../i18n";
 import { errorText, Loading, margin, Margin, num, onArrows, problemText, Step, Verdict } from "../ui";
 import { auraName, elementName, reactionName } from "../names";
+import { Bars, GainChart, Ring, TwinBars, type GainRow } from "../charts";
 
 interface Props {
   t: Strings;
@@ -20,10 +21,6 @@ const fmt = num;
 const pct = (x: number) => (x > 0 && x < 0.005 ? "< 1 %" : `${Math.round(x * 100)} %`);
 /** Mean count per fight, as gcsim gives it (one decimal under 10). */
 const count = (n: number, lang: string) => (n >= 10 ? num(n, lang) : (Math.round(n * 10) / 10).toLocaleString(lang));
-const WAIT_LABEL: Record<string, string> = {
-  insufficient_energy: "gc_waitEnergy", skill_cd: "gc_waitSkill", burst_cd: "gc_waitBurst",
-  swap_cd: "gc_waitSwap", dash_cd: "gc_waitDash", insufficient_stamina: "gc_waitStamina",
-};
 
 /** Every value gcsim measured, largest first. */
 const sorted = (m: Record<string, number>) => Object.entries(m).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
@@ -272,6 +269,10 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
   useEffect(() => { setOpen(null); }, [entryId]);
   const members = a.result?.filter((m) => !only || m.character === only);
   const label = (w: WeaponTrial) => `${name(w.weapon)} R${w.refinement} · ${fill(w.level < 90 ? t.wp_levelOwned : t.ro_level, { n: w.level })}`;
+  const weaponGain = (w: WeaponTrial, cur: WeaponTrial): GainRow => ({
+    key: `${w.weapon}${w.refinement}${w.level}`, label: `${name(w.weapon)} R${w.refinement}`, note: label(w),
+    gain: (w.dps ?? 0) - (cur.dps ?? 0), pm: 1.96 * Math.hypot(se(w.sd, w.iterations), se(cur.sd, cur.iterations)),
+  });
   // The same copy raised to level 90: a separate measurement, said as such.
   const at90 = (w?: WeaponTrial) => w?.at90 && (
     <p className="small wp-at90">{fill(t.wp_at90, { weapon: name(w.weapon), dps: num(w.at90.dps, lang), pm: num(1.96 * se(w.at90.sd, w.at90.iterations), lang), it: num(w.at90.iterations, lang) })}</p>
@@ -303,6 +304,7 @@ export function WeaponTest({ t, lang, entryId, name, only, caption }: { t: Strin
                   <p className="small muted">{cur ? fill(t.wp_keep, { weapon: label(cur), n: tried }) : t.wp_noCurrent}</p>
                 )}
                 {m.gain !== null && best && cur ? at90(best) : at90(cur)}
+                {cur?.dps != null && <GainChart rows={m.trials.filter((w) => !w.current && w.dps !== null).slice(0, 6).map((w) => weaponGain(w, cur))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />}
                 <WhyView t={t} lang={lang} name={name} before={m.before} after={m.after} />
                 <button className="btn ghost small" onClick={() => setOpen(open === m.character ? null : m.character)} aria-expanded={open === m.character}>
                   {open === m.character ? t.wp_hideAll : fill(t.wp_showAll, { n: m.trials.length })}
@@ -344,6 +346,7 @@ function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; en
         <p className="small muted">{fill(t.ar_none, { n: num(advice.tried, lang) })}</p>
       ) : (
         <>
+          <GainChart rows={advice.swaps.map((s, i) => ({ key: String(i), label: `${i + 1}. ${name(s.character)} · ${tr(t, `slot_${s.slot}`)}`, gain: s.dps - s.baseDps, pm: 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
           <ol className="ar-list">
             {advice.swaps.map((s, i) => (
               <li key={i}>
@@ -403,7 +406,10 @@ function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId
               <div className="wp-member" key={m.character}>
                 <p><strong>{name(m.character)}</strong></p>
                 {m.sets.length === 0 ? <p className="small muted">{t.st_none}</p> : (
-                  <ol className="ar-list">{confirmed.map(row)}</ol>
+                  <>
+                    <GainChart rows={confirmed.map((s, i) => ({ key: s.set + (s.second ?? ""), label: `${i + 1}. ` + (s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)), gain: s.dps - s.baseDps, pm: 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
+                    <ol className="ar-list">{confirmed.map(row)}</ol>
+                  </>
                 )}
                 {rest.length > 0 && (
                   <>
@@ -432,7 +438,8 @@ function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string;
       <h4>{t.pg_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.pg_text}</p></details>
       <AdviceControls t={t} lang={lang} kind="progression" entryId={entryId} state={a} label={t.pg_run} name={name} />
-      {gains && (gains.length === 0 ? <p className="small muted">{t.pg_none}</p> : (
+      {gains && (gains.length === 0 ? <p className="small muted">{t.pg_none}</p> : (<>
+        <GainChart rows={gains.map((g, i) => ({ key: String(i), label: `${name(g.character)} · ${label(g)}`, gain: g.dps - g.baseDps, pm: 1.96 * Math.hypot(se(g.sd, g.iterations), se(g.baseSd, g.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
         <ol className="wp-list small">
           {gains.map((g, i) => {
             const pm = 1.96 * Math.hypot(se(g.sd, g.iterations), se(g.baseSd, g.iterations));
@@ -448,7 +455,7 @@ function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string;
             );
           })}
         </ol>
-      ))}
+      </>))}
     </section>
   );
 }
@@ -578,6 +585,14 @@ function Compare({ t, lang, r, others, rankOf, name, element }: {
       </label>
       {o && (
         <>
+          <TwinBars names={[fill(t.gc_rankOf, { n: rankOf.get(r.entryId) ?? 0 }), fill(t.gc_rankOf, { n: rankOf.get(o.entryId) ?? 0 })]}
+            format={(v) => fmt(v, lang)}
+            rows={[{ key: "dps", label: t.cmp_dps, a: r.dps / (r.targets ?? 1), b: o.dps / (o.targets ?? 1) }]} />
+          <TwinBars names={[fill(t.gc_rankOf, { n: rankOf.get(r.entryId) ?? 0 }), fill(t.gc_rankOf, { n: rankOf.get(o.entryId) ?? 0 })]}
+            format={(v) => count(v, lang)} legend={false}
+            rows={[...new Set([...Object.keys(r.profile.reactions), ...Object.keys(o.profile.reactions)])]
+              .map((k) => ({ key: k, label: `${reactionName(t, k)} ${t.gc_perFight}`, a: r.profile.reactions[k] ?? 0, b: o.profile.reactions[k] ?? 0 }))
+              .filter((x) => x.a > 0 || x.b > 0).sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b))} />
           <div className="cmp-grid">{col(r)}{col(o)}</div>
           <p className="small">{fill(t.cmp_diff, {
             diff: fmt(Math.abs(r.dps - o.dps) / (r.targets ?? 1), lang),
@@ -711,27 +726,28 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
               <div>
                 <span className="tm-fact-head">{t.gc_reactionsPerFight}</span>
                 {reactions.length === 0 ? <span className="muted">{t.gc_noReaction}</span>
-                  : <ul>{reactions.map(([k, n]) => <li key={k}><span>{reactionName(t, k)}</span><strong>{count(n, lang)}</strong></li>)}</ul>}
+                  : <Bars label={t.gc_reactionsPerFight} format={(n) => count(n, lang)}
+                      rows={reactions.map(([k, n]) => ({ key: k, label: reactionName(t, k), value: n, color: "var(--gold)" }))} />}
               </div>
               {amplified.length > 0 && (
                 <div>
                   <span className="tm-fact-head">{t.gc_amplifiedShare}</span>
-                  <ul>{amplified.map(([k, v]) => <li key={k}><span>{reactionName(t, k)}</span><strong>{pct(v)}</strong></li>)}</ul>
+                  <Bars label={t.gc_amplifiedShare} format={pct}
+                    rows={amplified.map(([k, v]) => ({ key: k, label: reactionName(t, k), value: v, color: "var(--bronze)" }))} />
                 </div>
               )}
               {auras.length > 0 && (
                 <div>
                   <span className="tm-fact-head">{t.gc_auraUptime}</span>
-                  <ul>{auras.map(([k, v]) => <li key={k}><span>{auraName(t, k)}</span><strong>{pct(v)}</strong></li>)}</ul>
+                  <Bars label={t.gc_auraUptime} format={pct}
+                    rows={auras.map(([k, v]) => ({ key: k, label: auraName(t, k), value: v, color: `var(--${k}, var(--ash))` }))} />
                 </div>
               )}
-            </div>
-            <span className="tm-fact-head">{t.gc_damageByElement}</span>
-            <div className="tm-split" aria-hidden="true">
-              {elems.map(([e, v]) => <span key={e} style={{ width: `${v * 100}%`, background: `var(--${e}, var(--ash))` }} />)}
-            </div>
-            <div className="tm-split-legend small">
-              {elems.map(([e, v]) => <span key={e}><strong>{pct(v)}</strong> {elementName(t, e)}</span>)}
+              <div>
+                <span className="tm-fact-head">{t.gc_damageByElement}</span>
+                <Ring label={t.gc_damageByElement} format={pct}
+                  parts={elems.map(([e, v]) => ({ key: e, label: elementName(t, e), value: v, color: `var(--${e}, var(--ash))` }))} />
+              </div>
             </div>
           </>
         )}
@@ -753,9 +769,9 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
       {waits.length > 0 && (
         <section className="tm-waits">
           <h4>{t.gc_slowsYou}</h4>
-          <ul>
-            {waits.map((w) => <li key={w.k + w.why}>{fill(tr(t, WAIT_LABEL[w.why] ?? w.why), { name: name(w.k), s: w.s.toFixed(1) })}</li>)}
-          </ul>
+          <p className="small muted">{t.gc_waitsNote}</p>
+          <Bars label={t.gc_slowsYou} format={(s) => `${s.toLocaleString(lang, { maximumFractionDigits: 1 })} s`}
+            rows={[...waits].sort((x, y) => y.s - x.s).map((w) => ({ key: w.k + w.why, label: `${name(w.k)} · ${tr(t, `why_wait_${w.why}`)}`, value: w.s, color: `var(--${element[w.k] || "ash"}, var(--ash))` }))} />
         </section>
       )}
 

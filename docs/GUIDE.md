@@ -81,6 +81,9 @@ de certain n'est disponible, l'appli ne dit rien plutôt que de deviner.
 - **Rotation publiée, cible de niveau 100** : les équipes sont jouées comme leur auteur les a
   publiées, contre la cible de la rotation, pas contre les ennemis du moment. Ton jeu réel
   peut différer.
+- **Graphiques de gain** : la ligne « Actuel » est ton build tel qu'exporté ; chaque barre va
+  jusqu'au gain mesuré, et le trait qui la traverse montre la marge. Si ce trait coupe la
+  ligne « Actuel », il n'y a pas de différence mesurable (barre grise).
 - **Meilleur trouvé, pas optimum** : pour les artefacts et les sets, il y a trop de
   combinaisons pour toutes les simuler. M.I.G.A. montre le meilleur assemblage que ses
   mesures ont trouvé, jamais « le meilleur possible ».

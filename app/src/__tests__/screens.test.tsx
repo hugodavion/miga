@@ -87,7 +87,8 @@ describe("screens", () => {
     render(<Gcsim t={t} lang="fr" view={view} />);
     expect(await screen.findByText(t.gc_measuresTitle)).toBeTruthy();
     expect(screen.getAllByText("Évaporation").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Bennett attend son énergie 2.5 s/)).toBeTruthy();
+    expect(screen.getByText("Bennett · énergie (déchaînement)")).toBeTruthy();
+    expect(screen.getByText("2,5 s")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: t.tab_weapons }));
     expect(await screen.findByText(t.wp_run)).toBeTruthy();
   });

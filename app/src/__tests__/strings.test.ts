@@ -20,7 +20,7 @@ const DYNAMIC: Record<string, string[]> = {
   issue_: ["unknownCharacter", "unknownWeapon", "unknownArtifactSet", "weaponTypeMismatch"],
   nav_: ["home", "gcsim", "roster"],
   pg_: ["attack", "skill", "burst", "level90", "weaponLevel90"],
-  gc_wait: ["Energy", "Skill", "Burst", "Swap", "Dash", "Stamina"],
+  why_wait_: ["insufficient_energy", "skill_cd", "burst_cd", "swap_cd", "dash_cd", "insufficient_stamina"],
 };
 
 describe("strings", () => {

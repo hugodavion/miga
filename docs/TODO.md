@@ -241,19 +241,33 @@ pour de l'intox faute de source ou d'explication visibles.
   Fait : un seul sens pour ± dans toute l'appli, « marge ± x » = marge à 95 % de la moyenne (avant, l'en-tête et l'accueil montraient l'écart-type des combats), expliquée au survol et sous chaque résultat ; pastilles « Gain mesuré » / « Pas de différence mesurable » / « Perte mesurée » sur les armes, artefacts, sets et la progression.
 
 ### C. Visuels
-- [ ] **8.7 Graphiques des mesures gcsim** (M)
+- [x] **8.7 Graphiques des mesures gcsim** (M)
   DPS par personnage (barres), dégâts par élément (anneau), réactions et auras (barres),
   attentes par personnage (barres). Chiffres exacts au survol ; aucune donnée ajoutée.
-- [ ] **8.8 Gains des tests en barres** (M)
+  Fait : `app/src/charts.tsx` (HTML/CSS + un anneau SVG, sans bibliothèque) ; chaque valeur
+  exacte est écrite à côté de sa barre. Réactions, part amplifiée, auras, attentes en barres ;
+  dégâts par élément en anneau.
+- [x] **8.8 Gains des tests en barres** (M)
   Armes, artefacts, sets, progression : barres horizontales du DPS d'équipe, avec la marge
   dessinée (barre d'erreur) et l'actuel repéré ; on voit d'un coup d'œil ce qui dépasse la
   marge.
-- [ ] **8.9 Comparaison de deux équipes côte à côte** (S)
+  Fait : barres centrées sur « Actuel » (gain par rapport au build exporté), moustache =
+  marge à 95 % de l'écart ; dorée si gain mesuré, rouge si perte, grise sinon (mêmes règles
+  que les pastilles). Armes (6 meilleures autres), artefacts, sets confirmés, progression.
+- [x] **8.9 Comparaison de deux équipes côte à côte** (S)
   Barres jumelles (DPS, par personnage, réactions) au lieu d'une phrase.
+  Fait : barres jumelles du DPS et des réactions par combat. Les personnages diffèrent d'une
+  équipe à l'autre : leur part reste dans chaque colonne.
 - [ ] **8.10 Images du jeu** (étude S, décision)
   Portraits, icônes d'armes et de sets rendraient l'appli plus parlante. Avant tout : source
   et droits (images de HoYoverse ; voir ce que les outils de la communauté font et sous
   quelle licence). Sans source sûre, on n'en met pas.
+  Étude (2026-12-03) : les règles de HoYoverse connues par la presse autorisent l'usage
+  personnel non commercial et, sous conditions, les produits de fans ; aucun texte trouvé ne
+  traite d'un logiciel distribué qui embarque les images. Les outils de la communauté
+  (Genshin Optimizer…) les extraient du jeu sans licence explicite. **Décision à prendre** :
+  rester sans images (actuel), ou lire les règles officielles de HoYoLAB et demander, avant
+  toute image.
 
 ### D. Confiance : montrer d'où vient chaque chiffre et pourquoi
 - [x] **8.11 « Pourquoi ce gain ? »** (M)
