@@ -81,7 +81,17 @@ export function App() {
           <OniMark className="brand-logo" />
           <span className="brand-name">M<b>.</b>I<b>.</b>G<b>.</b>A<b>.</b></span>
         </button>
-        <h1 className="page-title" key={page}>{label(page)}</h1>
+
+        <nav className="topnav" aria-label={t.navLabel}>
+          {PAGES.map((p, i) => (
+            <button key={p.id} className={`topnav-item ${page === p.id ? "on" : ""}`} aria-current={page === p.id ? "page" : undefined}
+              onClick={() => setPage(p.id)} title={`${label(p.id)} (${i + 1})`}>
+              <span className="topnav-icon">{p.icon}</span>
+              <span>{label(p.id)}</span>
+            </button>
+          ))}
+        </nav>
+
         <div className="topbar-right">
           <button className="btn ghost small" onClick={() => setAboutOpen(true)}>{t.ab_title}</button>
           <div className="segmented small-seg">
@@ -93,6 +103,10 @@ export function App() {
 
       <main className="viewport" key={`${page}-${epoch}`}>
         <div className="page-enter" key={page}>
+          <div className="page-header">
+            <span className="page-eyebrow">M.I.G.A. · {page === "home" ? "GENSHIN IMPACT" : page === "gcsim" ? "GCSIM" : "ROSTER"}</span>
+            <h1 className="page-title">{label(page)}</h1>
+          </div>
           {page === "home" && (
             <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} nav={nav}
               onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
@@ -104,18 +118,6 @@ export function App() {
       </main>
 
       {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} onChanged={() => { forgetAdvice(); setEpoch((e) => e + 1); }} />}
-
-      <nav className="dock" aria-label={t.navLabel}>
-        <div className="dock-items">
-          {PAGES.map((p, i) => (
-            <button key={p.id} className={`dock-item ${page === p.id ? "on" : ""}`} aria-current={page === p.id ? "page" : undefined}
-              onClick={() => setPage(p.id)} title={`${label(p.id)} (${i + 1})`}>
-              <span className="dock-icon">{p.icon}</span>
-              <span className="dock-label">{label(p.id)}</span>
-            </button>
-          ))}
-        </div>
-      </nav>
     </div>
   );
 }
