@@ -93,8 +93,7 @@ export function Home(p: Props) {
           ) : (
             <ul className="todo">
               {view.actions.slice(0, 10).map((a, i) => (
-                <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={"character" in a ? "link" : ""}>
-                  <span className={`prio p${Math.min(a.priority, 5)}`} />
+                <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={`prio-p${Math.min(a.priority, 5)} ${"character" in a ? "link" : ""}`}>
                   <span className="todo-text">{actionText(a, t, name)}</span>
                   {a.active && <span className="tag">{t.activeTag}</span>}
                 </li>

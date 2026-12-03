@@ -63,12 +63,13 @@
 .todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .todo li {
   display: flex; align-items: center; gap: 12px; padding: 11px 14px;
-  border-radius: 6px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--line);
   transition: border-color 0.14s ease, background 0.14s ease;
 }
+.todo li.prio-p0, .todo li.prio-p1 { border-left-color: var(--red); }
+.todo li.prio-p2 { border-left-color: var(--gold); }
 .todo li.link:hover { background: var(--panel-2); border-color: rgba(224, 58, 72, 0.5); }
 .todo-text { flex: 1; font-size: 0.92rem; }
-.prio { width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); flex-shrink: 0; }
 
 .hm-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .hm-top-row {
@@ -84,6 +85,7 @@
 
 .hm-pairs { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 12px; }
 .home .tm-unlock { margin: 0 0 28px; }
+.home .col .tm-unlock { margin: 16px 0 0; }
 .hm-pair { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
 .hm-pair .hm-top-row { grid-template-columns: minmax(0, 1fr) auto; background: var(--panel-2); }
 

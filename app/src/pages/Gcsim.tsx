@@ -109,109 +109,123 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
 
   return (
     <div className={`tm-page ${ranked.length ? "split" : ""}`}>
-      <header className="tm-head">
-        <div>
-          <p className="muted">{ranked.length ? fill(t.gc_heroCount, { n: ranked.length }) : t.gc_heroText}</p>
-        </div>
-        <div className="tm-head-side">
-          {ready && (
-            <div className="segmented small-seg" role="group">
-              <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(false)}>{t.gc_modeCurrent}</button>
-              <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(true)}>{t.gc_modePotential}</button>
-            </div>
-          )}
-          {setupDone && (
-            <span className="small muted">{fill(t.gc_analysisDone, { n: ranked.length, date: new Date(saved!.created * 1000).toLocaleDateString(lang) })} {fill(t.gc_metaRanking, { it: saved!.iterations, n: ranked.filter((r) => (r.targets ?? 1) === targets && r.iterations > saved!.iterations).length })}{saved!.analysis.reused ? " " + fill(t.gc_reused, { n: saved!.analysis.reused, total: saved!.analysis.simulated }) : ""}</span>
-          )}
-          {setupDone && analyzeButton}
-        </div>
-      </header>
-
-      {!setupDone && (
-        <section className="gc-steps">
-          <Step n={1} done={status.installed} now={!status.installed} title={t.gc_step1}
-            text={status.installed ? fill(t.gc_installed, { tag: status.tag }) : fill(t.gc_installAsk, { tag: status.tag, mb: (status.size / 1048576).toFixed(1) })}
-            action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
-          <Step n={2} done={status.cached > 0} now={status.installed && !status.cached} title={t.gc_step2}
-            text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
-            action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : status.cached ? t.gc_resync : t.gc_sync}</button>} />
-          <Step n={3} done={!!saved?.current} now={ready && !saved?.current} title={t.gc_step3}
-            text={saved ? (saved.current ? fill(t.gc_analysisDone, { n: saved.analysis.ranked.length, date: new Date(saved.created * 1000).toLocaleDateString(lang) }) : t.gc_analysisStale) : t.gc_analysisAsk}
-            action={analyzeButton || null} />
-        </section>
-      )}
-
-      {status.cached > 0 && !status.durationsKnown && (
-        <div className="tm-unlock">
-          <strong>{t.gc_durationsTitle}</strong>
-          <p className="small muted">{t.gc_durationsText}</p>
-          <button className="btn small" disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : t.gc_resync}</button>
-        </div>
-      )}
-
-      {busy === "analyze" && progress && (
-        <div className="gc-progress">
-          <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
-          <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
-          <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
-        </div>
-      )}
-      {error && <p className="small warn">{error}</p>}
-
-      {ready && (
-        <details className="method">
-          <summary>{fill(t.gc_customTitle, { n: customs.length })}</summary>
-          <div className="tm-box" style={{ marginTop: 8 }}>
-            <div className="row" style={{ gap: 8, marginBottom: 8 }}>
-              <input className="select" style={{ flex: 1 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
-              <button className="btn small" disabled={!customCfg.trim()} onClick={() => {
-                setError(null);
-                api.customRotationAdd(customDesc, customCfg)
-                  .then(() => { setCustomDesc(""); setCustomCfg(""); refresh(potential); })
-                  .catch((e) => setError(errorText(t, e, name)));
-              }}>{t.gc_customAdd}</button>
-            </div>
-            <textarea className="tm-config-text" rows={4} style={{ width: "100%", resize: "vertical" }}
-              value={customCfg} onChange={(e) => setCustomCfg(e.target.value)} placeholder={t.gc_customPlaceholder} />
-            {customs.length > 0 && (
-              <ul className="small" style={{ marginTop: 8 }}>
-                {customs.map((c) => (
-                  <li key={c.id} className="row" style={{ justifyContent: "space-between", gap: 8 }}>
-                    <span><strong>{c.team.join(" · ")}</strong>{c.description ? ` — ${c.description}` : ""}</span>
-                    <button className="btn ghost small" onClick={() => api.customRotationRemove(c.id).then(() => refresh(potential)).catch((e) => setError(errorText(t, e, name)))}>{t.gc_customRemove}</button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </details>
-      )}
-
-      {ranked.length > 0 && (
+      {!ranked.length ? (
         <>
-          <div className="tm-filters">
-            {targetCounts.length > 1 && (
-              <div className="segmented" role="group" aria-label={t.gc_targets}>
-                {targetCounts.map(([n, c]) => (
-                  <button key={n} className={targets === n ? "on" : ""} aria-pressed={targets === n}
-                    onClick={() => { setTargets(n); setSelected(null) }}>
-                    {fill(n === 1 ? t.gc_oneTarget : t.gc_nTargets, { n })} ({c})
-                  </button>
-                ))}
+          <header className="tm-head">
+            <div>
+              <p className="muted">{t.gc_heroText}</p>
+            </div>
+            {ready && (
+              <div className="tm-head-side">
+                <div className="segmented small-seg" role="group">
+                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(false)}>{t.gc_modeCurrent}</button>
+                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(true)}>{t.gc_modePotential}</button>
+                </div>
               </div>
             )}
-            <label className="tm-with">
-              <strong>{t.gc_with}</strong>
-              <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value) }}>
-                <option value="">{t.gc_anyone}</option>
-                {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
-              </select>
-            </label>
-            <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
-          </div>
-          {saved && !saved.current && <p className="small warn">{t.gc_analysisStale}</p>}
+          </header>
 
-          <div className="tm-layout">
+          {!setupDone && (
+            <section className="gc-steps">
+              <Step n={1} done={status.installed} now={!status.installed} title={t.gc_step1}
+                text={status.installed ? fill(t.gc_installed, { tag: status.tag }) : fill(t.gc_installAsk, { tag: status.tag, mb: (status.size / 1048576).toFixed(1) })}
+                action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
+              <Step n={2} done={status.cached > 0} now={status.installed && !status.cached} title={t.gc_step2}
+                text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
+                action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : status.cached ? t.gc_resync : t.gc_sync}</button>} />
+              <Step n={3} done={!!saved?.current} now={ready && !saved?.current} title={t.gc_step3}
+                text={saved ? (saved.current ? fill(t.gc_analysisDone, { n: saved.analysis.ranked.length, date: new Date(saved.created * 1000).toLocaleDateString(lang) }) : t.gc_analysisStale) : t.gc_analysisAsk}
+                action={analyzeButton || null} />
+            </section>
+          )}
+          {busy === "analyze" && progress && (
+            <div className="gc-progress">
+              <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
+              <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
+              <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+            </div>
+          )}
+          {error && <p className="small warn">{error}</p>}
+        </>
+      ) : (
+        <div className="tm-layout">
+          {/* Left sidebar: compact controls, filters, and scrolling ranking list */}
+          <aside className="tm-sidebar">
+            <div className="tm-sidebar-controls">
+              <div className="tm-ctrl-row">
+                <div className="segmented small-seg" role="group">
+                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(false)}>{t.gc_modeCurrent}</button>
+                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(true)}>{t.gc_modePotential}</button>
+                </div>
+                {analyzeButton}
+              </div>
+
+              {status.cached > 0 && !status.durationsKnown && (
+                <div className="tm-unlock compact">
+                  <span className="small"><strong>{t.gc_durationsTitle}</strong></span>
+                  <button className="btn small" disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : t.gc_resync}</button>
+                </div>
+              )}
+
+              {busy === "analyze" && progress && (
+                <div className="gc-progress">
+                  <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
+                  <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
+                  <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+                </div>
+              )}
+              {error && <p className="small warn">{error}</p>}
+              {saved && !saved.current && <p className="small warn">{t.gc_analysisStale}</p>}
+
+              <div className="tm-filters">
+                {targetCounts.length > 1 && (
+                  <div className="segmented small-seg" role="group" aria-label={t.gc_targets}>
+                    {targetCounts.map(([n, c]) => (
+                      <button key={n} className={targets === n ? "on" : ""} aria-pressed={targets === n}
+                        onClick={() => { setTargets(n); setSelected(null); }}>
+                        {fill(n === 1 ? t.gc_oneTarget : t.gc_nTargets, { n })} ({c})
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <label className="tm-with">
+                  <span className="small muted">{t.gc_with}</span>
+                  <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); }}>
+                    <option value="">{t.gc_anyone}</option>
+                    {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
+                  </select>
+                </label>
+                <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
+              </div>
+
+              <details className="method">
+                <summary>{fill(t.gc_customTitle, { n: customs.length })}</summary>
+                <div className="tm-box" style={{ marginTop: 6 }}>
+                  <div className="row" style={{ gap: 6, marginTop: 0 }}>
+                    <input className="select" style={{ flex: 1, minWidth: 0 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
+                    <button className="btn small" disabled={!customCfg.trim()} onClick={() => {
+                      setError(null);
+                      api.customRotationAdd(customDesc, customCfg)
+                        .then(() => { setCustomDesc(""); setCustomCfg(""); refresh(potential); })
+                        .catch((e) => setError(errorText(t, e, name)));
+                    }}>{t.gc_customAdd}</button>
+                  </div>
+                  <textarea className="tm-config-text" rows={3} style={{ width: "100%", resize: "vertical" }}
+                    value={customCfg} onChange={(e) => setCustomCfg(e.target.value)} placeholder={t.gc_customPlaceholder} />
+                  {customs.length > 0 && (
+                    <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 16 }}>
+                      {customs.map((c) => (
+                        <li key={c.id} className="row" style={{ justifyContent: "space-between", gap: 6, marginTop: 4 }}>
+                          <span><strong>{c.team.join(" · ")}</strong>{c.description ? ` — ${c.description}` : ""}</span>
+                          <button className="btn ghost small" onClick={() => api.customRotationRemove(c.id).then(() => refresh(potential)).catch((e) => setError(errorText(t, e, name)))}>{t.gc_customRemove}</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
+            </div>
+
             <section className="tm-list tm-pane" aria-label={t.gc_ranking} onKeyDown={(e) => onArrows(e, ".tm-row")}>
               {filtered.length === 0 && <p className="tm-empty">{t.gc_noMatch}</p>}
               <ol>
@@ -237,16 +251,17 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
               )}
               {saved && saved.analysis.failed + saved.analysis.timedOut > 0 && <p className="muted small">{fill(t.gc_failed, { n: saved.analysis.failed + saved.analysis.timedOut })}</p>}
             </section>
+          </aside>
 
-            <div className="tm-pane tm-detail-pane" ref={detailRef}>
-              {current && (
-                <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element}
-                  precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
-                  others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag} />
-              )}
-            </div>
+          {/* Right pane: full-height team detail from topbar to bottom */}
+          <div className="tm-pane tm-detail-pane" ref={detailRef}>
+            {current && (
+              <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element}
+                precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
+                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag} />
+            )}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
