@@ -27,8 +27,9 @@ pub(super) fn fingerprint(acc: &miga_account::Account, fetched_at: u64, tag: &st
 
 /// Bumped when a saved analysis lacks something the page needs or was made under
 /// other rules, so it shows as out of date (3: unknown sets now block a build;
-/// 4: the best compositions are confirmed at 1,000 fights; 5: multi-target rotations).
-const ANALYSIS_FORMAT: u32 = 5;
+/// 4: the best compositions are confirmed at 1,000 fights; 5: multi-target rotations;
+/// 6: KQM-aware auto-equip, constellation matching, Favonius deadlock filter).
+const ANALYSIS_FORMAT: u32 = 6;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,8 +51,14 @@ struct Progress {
     total: usize,
 }
 
-fn analysis_file(app: &tauri::AppHandle, potential: bool) -> Result<PathBuf, String> {
-    if potential {
+fn analysis_file(
+    app: &tauri::AppHandle,
+    potential: bool,
+    max_levels: bool,
+) -> Result<PathBuf, String> {
+    if potential && max_levels {
+        Ok(gcsim_dir(app)?.join("analysis-potential-max.json"))
+    } else if potential {
         Ok(gcsim_dir(app)?.join("analysis-potential.json"))
     } else {
         analysis_path(app)
@@ -64,8 +71,11 @@ pub fn gcsim_analysis(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
     potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<Option<SavedAnalysis>> {
-    let Ok(t) = std::fs::read_to_string(analysis_file(&app, potential.unwrap_or(false))?) else {
+    let pot = potential.unwrap_or(false);
+    let max_lv = pot && max_levels.unwrap_or(false);
+    let Ok(t) = std::fs::read_to_string(analysis_file(&app, pot, max_lv)?) else {
         return Ok(None);
     };
     let mut saved: SavedAnalysis = serde_json::from_str(&t).map_err(|e| e.to_string())?;
@@ -85,9 +95,11 @@ pub async fn gcsim_analyze(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     potential: Option<bool>,
+    max_levels: Option<bool>,
 ) -> CmdResult<SavedAnalysis> {
     use tauri::Emitter;
     let potential = potential.unwrap_or(false);
+    let max_levels = potential && max_levels.unwrap_or(false);
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let acc = account(&state)?;
@@ -107,7 +119,7 @@ pub async fn gcsim_analyze(
     }
     let _running_guard = Guard(state.analyzing.clone());
     let work = data_dir(&app)?.join("gcsim").join("runs");
-    let out = analysis_file(&app, potential)?;
+    let out = analysis_file(&app, potential, max_levels)?;
     let measured_out = measured_path(&app)?;
     let tag = active_release(&app)?.tag;
     let cancel = state.cancel.clone();
@@ -115,9 +127,9 @@ pub async fn gcsim_analyze(
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
         let mut known = read_measured(&measured_out);
-        // Potential mode evaluates hundreds of compositions: screen at 10 fights with
-        // more parallel workers (~5x faster), then confirm the top teams at 1,000 fights.
-        let screen_iters = if potential { 10 } else { RANK_ITERATIONS };
+        // Potential mode evaluates hundreds of compositions: screen at 15 fights with
+        // more parallel workers, then confirm the top teams at 1,000 fights.
+        let screen_iters = if potential { 15 } else { RANK_ITERATIONS };
         let workers = if potential {
             std::thread::available_parallelism()
                 .map(|n| (n.get() / 2).clamp(4, 8))
@@ -134,6 +146,7 @@ pub async fn gcsim_analyze(
             confirm_multi: CONFIRM_TOP_MULTI,
             confirm_iterations: PRECISE_ITERATIONS,
             potential,
+            max_levels,
         };
         let (analysis, measured) = miga_gcsim::analysis::analyze(
             embedded(),

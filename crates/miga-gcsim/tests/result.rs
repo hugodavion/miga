@@ -162,3 +162,91 @@ fn detects_favonius_script_loops_and_deadlocks() {
     stalled.dps.mean = 40_000.0;
     assert!(!is_script_deadlock(&entry, &stalled));
 }
+
+#[test]
+fn potential_prefers_owned_constellations_and_kqm_sets_and_max_levels() {
+    use miga_gcsim::analysis::{
+        auto_equip_for_entry, candidates_all, entry_constellations, with_max_levels,
+    };
+    use miga_gcsim::kqm::Entry;
+
+    let acc = miga_account::import_good_str(
+        r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[
+            {"key":"KaedeharaKazuha","level":50,"constellation":0,"ascension":2,"talent":{"auto":1,"skill":4,"burst":10}}
+        ],
+        "weapons":[
+            {"key":"SkywardBlade","level":90,"ascension":6,"refinement":1,"location":"","lock":true},
+            {"key":"IronSting","level":70,"ascension":4,"refinement":3,"location":"","lock":true}
+        ],
+        "artifacts":[
+            {"setKey":"ViridescentVenerer","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"","substats":[{"key":"eleMas","value":40}]},
+            {"setKey":"ViridescentVenerer","slotKey":"plume","level":20,"rarity":5,"mainStatKey":"atk","location":"","substats":[{"key":"eleMas","value":40}]},
+            {"setKey":"ViridescentVenerer","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"eleMas","location":"","substats":[]},
+            {"setKey":"ViridescentVenerer","slotKey":"goblet","level":20,"rarity":5,"mainStatKey":"eleMas","location":"","substats":[]},
+            {"setKey":"GladiatorsFinale","slotKey":"circlet","level":20,"rarity":5,"mainStatKey":"eleMas","location":"","substats":[]},
+            {"setKey":"GladiatorsFinale","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"atk_","location":"","substats":[{"key":"critRate_","value":15},{"key":"critDMG_","value":20}]}
+        ]}"#,
+    )
+    .unwrap()
+    .account;
+
+    let c0_entry = Entry {
+        id: "c0".into(),
+        config: "kaedeharakazuha char lvl=90/90 cons=0 talent=9,9,9;\n\
+                 kaedeharakazuha add weapon=\"ironsting\" refine=1 lvl=90/90;\n\
+                 kaedeharakazuha add set=\"viridescentvenerer\" count=4;\n\
+                 kaedeharakazuha add stats em=560 er=0.40;\n"
+            .into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["kaedeharakazuha".into()],
+        published_dps: 60_000.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let c2_entry = Entry {
+        id: "c2".into(),
+        config: "kaedeharakazuha char lvl=90/90 cons=2 talent=9,9,9;\n".into(),
+        published_dps: 95_000.0,
+        ..c0_entry.clone()
+    };
+
+    assert_eq!(entry_constellations(&c2_entry).get("kaedeharakazuha"), Some(&2));
+    // C0 variant must be ranked ahead of C2 whale variant for a C0 player.
+    let entries = [c2_entry, c0_entry.clone()];
+    let groups = candidates_all(&entries, &acc);
+    assert_eq!(groups[0][0].id, "c0");
+
+    // KQM-aware auto-equip picks IronSting (exact match) and 4pc ViridescentVenerer + EM circlet.
+    let gd = miga_gamedata::embedded();
+    let team = vec!["KaedeharaKazuha".into()];
+    let (equipped, who) = auto_equip_for_entry(gd, &acc, &team, Some(&c0_entry));
+    assert_eq!(who, vec!["KaedeharaKazuha"]);
+    assert_eq!(
+        equipped.weapon_of("KaedeharaKazuha").unwrap().1.key,
+        "IronSting"
+    );
+    let vv_count = equipped
+        .artifacts_of("KaedeharaKazuha")
+        .filter(|(_, a)| a.set_key == "ViridescentVenerer")
+        .count();
+    assert_eq!(vv_count, 4);
+
+    // with_max_levels raises char & weapon to 90, talents to >= 9, keeps crowned 10 & refinement 3.
+    let maxed = with_max_levels(&equipped, &team);
+    let kz = maxed.character("KaedeharaKazuha").unwrap();
+    assert_eq!(kz.level, 90);
+    assert_eq!(kz.ascension, 6);
+    assert_eq!(kz.constellation, 0);
+    assert_eq!(
+        (kz.talents.auto, kz.talents.skill, kz.talents.burst),
+        (9, 9, 10)
+    );
+    let wp = maxed.weapon_of("KaedeharaKazuha").unwrap().1;
+    assert_eq!(wp.level, 90);
+    assert_eq!(wp.refinement, 3);
+}

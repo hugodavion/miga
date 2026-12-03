@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { runAnalysisAction, setAnalysisError, setPotentialMode, useAnalysisStore } from "../analysis_store";
+import { runAnalysisAction, setAnalysisError, setMaxLevelsMode, setPotentialMode, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
@@ -25,7 +25,7 @@ interface Props {
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: Props) {
-  const { potential, busy, progress, error, epoch } = useAnalysisStore();
+  const { potential, maxLevels, busy, progress, error, epoch } = useAnalysisStore();
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
@@ -44,12 +44,12 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const shownId = selected ?? "";
   useEffect(() => { detailRef.current?.scrollTo?.(0, 0); }, [shownId]);
 
-  const refresh = (pot = potential) => Promise.all([
+  const refresh = (pot = potential, maxLv = maxLevels) => Promise.all([
     api.gcsimStatus().then(setStatus),
-    api.gcsimAnalysis(pot).then(setSaved),
+    api.gcsimAnalysis(pot, pot && maxLv).then(setSaved),
     api.customRotationsList?.().then(setCustoms).catch(() => {}),
   ]).catch((e) => setAnalysisError(errorText(t, e)));
-  useEffect(() => { refresh(potential); }, [view, potential, epoch]);
+  useEffect(() => { refresh(potential, maxLevels); }, [view, potential, maxLevels, epoch]);
 
   const name = (k: string) => view?.names[k] ?? k;
   const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
@@ -92,9 +92,15 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential))}>
+    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential && maxLevels))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
+  );
+  const maxLevelsToggle = potential && (
+    <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: busy ? "default" : "pointer" }}>
+      <input type="checkbox" checked={maxLevels} disabled={!!busy} onChange={(e) => setMaxLevelsMode(e.target.checked)} />
+      {t.gc_maxLevels}
+    </label>
   );
 
   return (
@@ -111,6 +117,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
                   <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
                   <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
                 </div>
+                {maxLevelsToggle}
               </div>
             )}
           </header>
@@ -149,6 +156,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
                 </div>
                 {analyzeButton}
               </div>
+              {maxLevelsToggle}
 
               {status.cached > 0 && !status.durationsKnown && (
                 <div className="tm-unlock compact">
@@ -248,7 +256,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
             {current && (
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
-                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag} />
+                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
+                maxLevels={!!saved?.analysis.maxLevels} />
             )}
           </div>
         </div>
@@ -314,9 +323,11 @@ interface DetailProps {
   setTab: (t: Tab) => void;
   /** gcsim release the ranking was measured with. */
   simTag?: string;
+  /** Whether potential mode simulated members/weapons at lvl 90 / 9-9-9. */
+  maxLevels?: boolean;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise, others, rankOf, tab, setTab, simTag }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, maxLevels }: DetailProps) {
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
   const profile = precise?.result.profile ?? r.profile;
@@ -350,13 +361,17 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
       <SourceBar t={t} lang={lang} entryId={r.entryId} fights={fights}
         tag={precise?.result.simVersion ?? simTag ?? ""} />
 
-      {((r.autoEquipped?.length ?? 0) > 0 || r.erRescued) && (
+      {((r.autoEquipped?.length ?? 0) > 0 || r.erRescued || maxLevels) && (
         <p className="small muted">
-          {(r.autoEquipped?.length ?? 0) > 0 && fill(t.gc_autoEquipped, { who: r.autoEquipped!.map(name).join(", ") })}
-          {(r.autoEquipped?.length ?? 0) > 0 && r.erRescued ? " · " : ""}
-          {r.erRescued && t.gc_erRescued}
+          {[(r.autoEquipped?.length ?? 0) > 0 ? fill(t.gc_autoEquipped, { who: r.autoEquipped!.map(name).join(", ") }) : null,
+            r.erRescued ? t.gc_erRescued : null,
+            maxLevels ? t.gc_maxLevelsNote : null].filter(Boolean).join(" · ")}
         </p>
       )}
+      {(() => {
+        const maxCd = Math.max(0, ...waits.filter((w) => w.why === "cooldown").map((w) => w.s));
+        return maxCd >= 3 ? <p className="small warn">{fill(t.gc_cdWarn, { s: Math.round(maxCd) })}</p> : null;
+      })()}
 
       <div className="tm-tabs" role="tablist" aria-label={t.tab_label} onKeyDown={(e) => onArrows(e, "[role=tab]")}>
         {TABS.map((k) => (

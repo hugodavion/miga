@@ -98,7 +98,7 @@ export interface Ranked { team: string[]; entryId: string; description: string; 
   autoEquipped?: string[];
   /** Whether an ER-stalled member was rescued with owned ER gear in potential mode. */
   erRescued?: boolean; }
-export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number } }
+export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
   weapon: string; refinement: number; level: number; current: boolean; heldBy: string | null;
@@ -175,8 +175,8 @@ export const api = {
   customRotationsList: () => invoke<CustomRotation[]>("custom_rotations_list"),
   customRotationAdd: (description: string, config: string) => invoke<CustomRotation>("custom_rotation_add", { description, config }),
   customRotationRemove: (id: string) => invoke<void>("custom_rotation_remove", { id }),
-  gcsimAnalysis: (potential = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential }),
-  gcsimAnalyze: (potential = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential }),
+  gcsimAnalysis: (potential = false, maxLevels = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential, maxLevels }),
+  gcsimAnalyze: (potential = false, maxLevels = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, maxLevels }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimConfig: (entryId: string) => invoke<string>("gcsim_config", { entryId }),
   gcsimView: (entryId: string) => invoke<void>("gcsim_view", { entryId }),

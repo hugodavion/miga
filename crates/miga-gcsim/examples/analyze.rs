@@ -27,6 +27,7 @@ fn main() {
             confirm_multi: 3,
             confirm_iterations: 1000,
             potential: a.iter().any(|x| x == "--potential"),
+            max_levels: a.iter().any(|x| x == "--max-levels"),
         };
         let r = analyze(
             miga_gamedata::embedded(),

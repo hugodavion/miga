@@ -8,6 +8,7 @@ export type BusyKind = "install" | "sync" | "analyze" | null;
 
 export interface AnalysisUiState {
   potential: boolean;
+  maxLevels: boolean;
   busy: BusyKind;
   progress: { done: number; total: number } | null;
   error: string | null;
@@ -17,6 +18,7 @@ export interface AnalysisUiState {
 
 let state: AnalysisUiState = {
   potential: sessionStorage.getItem("teams-potential") === "1",
+  maxLevels: sessionStorage.getItem("teams-max-levels") === "1",
   busy: null,
   progress: null,
   error: null,
@@ -48,6 +50,11 @@ function ensureProgressListener() {
 export function setPotentialMode(potential: boolean) {
   sessionStorage.setItem("teams-potential", potential ? "1" : "0");
   patch({ potential });
+}
+
+export function setMaxLevelsMode(maxLevels: boolean) {
+  sessionStorage.setItem("teams-max-levels", maxLevels ? "1" : "0");
+  patch({ maxLevels });
 }
 
 export function setAnalysisError(error: string | null) {
