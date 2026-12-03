@@ -138,3 +138,60 @@ pub fn swap_builds(
 /// Placeholder for the character's name in generated build lines (see
 /// [`crate::char_block`]).
 pub const NAME: &str = "@@NAME@@";
+
+/// Parses a user-supplied raw gcsim configuration into an [`Entry`] so it can be
+/// ranked and optimized alongside KQM Sim Database rotations.
+pub fn parse_custom_entry(id: String, description: String, config: &str) -> Result<Entry, String> {
+    let mut team: Vec<String> = Vec::new();
+    let mut targets: u32 = 0;
+    let mut duration: f64 = 90.0;
+    for raw in config.lines() {
+        let line = raw.split('#').next().unwrap_or("").trim();
+        if line.is_empty() {
+            continue;
+        }
+        let mut w = line.split_whitespace();
+        let first = w.next().unwrap_or_default();
+        let second = w.next().unwrap_or_default();
+        if second == "char" && !first.is_empty() {
+            let key = first.to_lowercase();
+            if !team.contains(&key) {
+                team.push(key);
+            }
+        } else if first == "target" {
+            targets += 1;
+        } else if first == "options" {
+            for tok in line.split_whitespace() {
+                if let Some(v) = tok.strip_prefix("duration=")
+                    && let Ok(secs) = v.trim_end_matches(';').parse::<f64>()
+                    && secs > 0.0
+                {
+                    duration = secs;
+                }
+            }
+        }
+    }
+    if team.is_empty() || team.len() > 4 {
+        return Err(format!(
+            "expected 1 to 4 character lines in gcsim config, found {}",
+            team.len()
+        ));
+    }
+    let created = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    Ok(Entry {
+        id,
+        config: config.to_string(),
+        description,
+        submitter: "custom".to_string(),
+        created,
+        share_key: String::new(),
+        team,
+        published_dps: 0.0,
+        target_count: targets.max(1),
+        valid: true,
+        sim_duration: duration,
+    })
+}

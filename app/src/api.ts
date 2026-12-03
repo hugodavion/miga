@@ -149,6 +149,8 @@ export interface StepGain {
 export interface CharacterStats { stats: Record<string, number>; simVersion: string }
 
 /** Versions of everything the app relies on (app/src-tauri/src/lib.rs, `About`). */
+export interface CustomRotation { id: string; description: string; team: string[]; targetCount: number; simDuration: number }
+/** Versions of everything the app relies on (app/src-tauri/src/lib.rs, `About`). */
 export interface AboutInfo {
   app: string; gcsimTag: string; gcsimCommit: string;
   data: { gameVersion: string; source: { name: string; commit: string; license: string } };
@@ -169,6 +171,9 @@ export const api = {
   appUpdateCheck: () => invoke<AppUpdate | null>("app_update_check"),
   appUpdateInstall: () => invoke<void>("app_update_install"),
   kqmSync: () => invoke<number>("kqm_sync"),
+  customRotationsList: () => invoke<CustomRotation[]>("custom_rotations_list"),
+  customRotationAdd: (description: string, config: string) => invoke<CustomRotation>("custom_rotation_add", { description, config }),
+  customRotationRemove: (id: string) => invoke<void>("custom_rotation_remove", { id }),
   gcsimAnalysis: (potential = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential }),
   gcsimAnalyze: (potential = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),

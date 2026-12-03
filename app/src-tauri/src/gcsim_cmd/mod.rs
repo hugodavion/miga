@@ -148,6 +148,18 @@ fn cache_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("kqm_db.json"))
 }
 
+fn custom_rotations_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(data_dir(app)?.join("custom_rotations.json"))
+}
+
+fn read_custom_rotations(app: &tauri::AppHandle) -> Vec<Entry> {
+    custom_rotations_path(app)
+        .ok()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str::<Vec<Entry>>(&t).ok())
+        .unwrap_or_default()
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Cache {
@@ -182,14 +194,26 @@ fn gcsim(app: &tauri::AppHandle, state: &AppState) -> CmdResult<PathBuf> {
     checked_gcsim(app, state)?.ok_or(CmdError::NotInstalled)
 }
 
-/// The community configurations, read from disk once and kept in memory.
+/// The community configurations + user's custom rotations, read from disk once and kept in memory.
 fn rotations(app: &tauri::AppHandle, state: &AppState) -> Result<Option<Arc<Cache>>, String> {
     let mut slot = state.rotations.lock().map_err(|e| e.to_string())?;
     if slot.is_none() {
-        *slot = std::fs::read_to_string(cache_path(app)?)
+        let mut cache = std::fs::read_to_string(cache_path(app)?)
             .ok()
-            .and_then(|t| serde_json::from_str::<Cache>(&t).ok())
-            .map(Arc::new);
+            .and_then(|t| serde_json::from_str::<Cache>(&t).ok());
+        let custom = read_custom_rotations(app);
+        if !custom.is_empty() {
+            match &mut cache {
+                Some(c) => c.entries.extend(custom),
+                None => {
+                    cache = Some(Cache {
+                        fetched_at: now(),
+                        entries: custom,
+                    });
+                }
+            }
+        }
+        *slot = cache.map(Arc::new);
     }
     Ok(slot.clone())
 }
@@ -360,8 +384,58 @@ pub async fn kqm_sync(
     .await
     .map_err(|e| e.to_string())??;
     let n = cache.entries.len();
-    *state.rotations.lock().map_err(|e| e.to_string())? = Some(Arc::new(cache));
+    // Clear in-memory cache so the next read merges KQM + custom rotations cleanly.
+    *state.rotations.lock().map_err(|e| e.to_string())? = None;
     Ok(n)
+}
+
+/// Lists the player's custom gcsim rotations (stored apart from the KQM DB cache).
+#[tauri::command]
+pub fn custom_rotations_list(app: tauri::AppHandle) -> CmdResult<Vec<Entry>> {
+    Ok(read_custom_rotations(&app))
+}
+
+/// Adds a user-supplied gcsim configuration so it is ranked and optimized alongside KQM rotations.
+#[tauri::command]
+pub fn custom_rotation_add(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+    description: String,
+    config: String,
+) -> CmdResult<Entry> {
+    let id = format!("custom-{}", miga_gcsim::analysis::config_key(&config));
+    let entry = miga_gcsim::kqm::parse_custom_entry(id, description.trim().to_string(), &config)
+        .map_err(CmdError::from)?;
+    let mut list = read_custom_rotations(&app);
+    list.retain(|e| e.id != entry.id);
+    list.push(entry.clone());
+    let path = custom_rotations_path(&app)?;
+    std::fs::write(
+        path,
+        serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    *state.rotations.lock().map_err(|e| e.to_string())? = None;
+    Ok(entry)
+}
+
+/// Removes a custom rotation by id.
+#[tauri::command]
+pub fn custom_rotation_remove(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+    id: String,
+) -> CmdResult<()> {
+    let mut list = read_custom_rotations(&app);
+    list.retain(|e| e.id != id);
+    let path = custom_rotations_path(&app)?;
+    std::fs::write(
+        path,
+        serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    *state.rotations.lock().map_err(|e| e.to_string())? = None;
+    Ok(())
 }
 
 /// gcsim key → the account's GOOD key, for the characters it owns.

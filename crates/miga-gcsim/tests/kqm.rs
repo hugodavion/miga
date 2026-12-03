@@ -70,3 +70,15 @@ fn query_url_is_encoded() {
     assert!(u.starts_with("https://db.kqm.gg/api/db?q=%7B"));
     assert!(u.contains("skirk"));
 }
+
+#[test]
+fn parses_custom_gcsim_config_into_entry() {
+    let e = miga_gcsim::kqm::parse_custom_entry("custom-1".into(), "My team".into(), CONFIG)
+        .unwrap();
+    assert_eq!(e.id, "custom-1");
+    assert_eq!(e.team, ["kazuha", "bennett"]);
+    assert_eq!(e.target_count, 1);
+    assert_eq!(e.sim_duration, 90.0);
+    assert!(e.valid);
+    assert!(miga_gcsim::kqm::parse_custom_entry("bad".into(), String::new(), "target lvl=100;").is_err());
+}

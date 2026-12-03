@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
+import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
 import { auraName, elementName, reactionName } from "../names";
@@ -27,6 +27,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [potential, setPotential] = useState(false);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
+  const [customs, setCustoms] = useState<CustomRotation[]>([]);
+  const [customDesc, setCustomDesc] = useState("");
+  const [customCfg, setCustomCfg] = useState("");
   const [busy, setBusy] = useState<"install" | "sync" | "analyze" | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +49,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
   const refresh = (pot = potential) => Promise.all([
     api.gcsimStatus().then(setStatus),
     api.gcsimAnalysis(pot).then(setSaved),
+    api.customRotationsList?.().then(setCustoms).catch(() => {}),
   ]).catch((e) => setError(errorText(t, e)));
   useEffect(() => { refresh(potential); }, [view, potential]);
   useEffect(() => {
@@ -152,6 +156,35 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
         </div>
       )}
       {error && <p className="small warn">{error}</p>}
+
+      {ready && (
+        <details className="method">
+          <summary>{fill(t.gc_customTitle, { n: customs.length })}</summary>
+          <div className="tm-box" style={{ marginTop: 8 }}>
+            <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+              <input className="select" style={{ flex: 1 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
+              <button className="btn small" disabled={!customCfg.trim()} onClick={() => {
+                setError(null);
+                api.customRotationAdd(customDesc, customCfg)
+                  .then(() => { setCustomDesc(""); setCustomCfg(""); refresh(potential); })
+                  .catch((e) => setError(errorText(t, e, name)));
+              }}>{t.gc_customAdd}</button>
+            </div>
+            <textarea className="tm-config-text" rows={4} style={{ width: "100%", resize: "vertical" }}
+              value={customCfg} onChange={(e) => setCustomCfg(e.target.value)} placeholder={t.gc_customPlaceholder} />
+            {customs.length > 0 && (
+              <ul className="small" style={{ marginTop: 8 }}>
+                {customs.map((c) => (
+                  <li key={c.id} className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+                    <span><strong>{c.team.join(" · ")}</strong>{c.description ? ` — ${c.description}` : ""}</span>
+                    <button className="btn ghost small" onClick={() => api.customRotationRemove(c.id).then(() => refresh(potential)).catch((e) => setError(errorText(t, e, name)))}>{t.gc_customRemove}</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </details>
+      )}
 
       {ranked.length > 0 && (
         <>

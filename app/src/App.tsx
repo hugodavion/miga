@@ -57,7 +57,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "SELECT") return;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
       const i = Number(e.key) - 1;
       if (i >= 0 && i < PAGES.length) setPage(PAGES[i].id);
     };
