@@ -60,6 +60,18 @@ fn main() {
             );
         }
     }
+    if let Some(c) = &advice.combined {
+        let se = |sd: f64| sd / (c.iterations as f64).sqrt();
+        println!(
+            "  COMBINED ({:?}, {} fights): {:.0} -> {:.0} ({:+.0} ± {:.0})",
+            c.changed,
+            c.iterations,
+            c.base_dps,
+            c.dps,
+            c.dps - c.base_dps,
+            1.96 * se(c.sd).hypot(se(c.base_sd))
+        );
+    }
     if let Some(out) = a.get(6) {
         std::fs::write(out, serde_json::to_string(&advice).unwrap()).unwrap();
     }

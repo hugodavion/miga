@@ -246,3 +246,79 @@ pub async fn gcsim_solve(
     )
     .await
 }
+
+/// Joint conflict-free build solver for a pair of Spiral Abyss teams (8 characters,
+/// zero shared weapons or artifacts across both halves).
+#[tauri::command]
+pub async fn gcsim_solve_pair(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_a: String,
+    entry_b: String,
+) -> CmdResult<miga_gcsim::optimize::AbyssPairAdvice> {
+    use tauri::Emitter;
+    let gcsim = gcsim(&app, &state)?;
+    let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
+    let a = cache
+        .entries
+        .iter()
+        .find(|e| e.id == entry_a)
+        .cloned()
+        .ok_or("configuration not found")?;
+    let b = cache
+        .entries
+        .iter()
+        .find(|e| e.id == entry_b)
+        .cloned()
+        .ok_or("configuration not found")?;
+    let acc = account(&state)?;
+    let work = data_dir(&app)?.join("gcsim").join("runs").join("pair");
+    let (analysis_measured, saved_path) =
+        (measured_path(&app)?, advice_measured_path(&app, "solver")?);
+    let cancel = state.cancel.clone();
+    cancel.store(false, Ordering::SeqCst);
+    let app2 = app.clone();
+    let pair_key = format!("{entry_a}+{entry_b}");
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut known = read_measured(&analysis_measured);
+        let mut saved = read_measured(&saved_path);
+        known.extend(saved.clone());
+        let opts = miga_gcsim::optimize::Options {
+            iterations: RANK_ITERATIONS,
+            confirm_iterations: PRECISE_ITERATIONS,
+            workers: RANK_WORKERS,
+            cancel: Some(&cancel),
+            known: &known,
+        };
+        let (out, measured) = miga_gcsim::optimize::solve_abyss_pair(
+            embedded(),
+            &acc,
+            &a,
+            &b,
+            &gcsim,
+            &work,
+            &opts,
+            &|done, total| {
+                let _ = app2.emit(
+                    "gcsim-advice-progress",
+                    AdviceProgress {
+                        kind: "pair",
+                        entry_id: pair_key.clone(),
+                        done,
+                        total,
+                    },
+                );
+            },
+        )
+        .ok_or(CmdError::Cancelled)?;
+        saved.extend(measured);
+        std::fs::write(
+            &saved_path,
+            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}

@@ -259,6 +259,7 @@ fn solver_finds_globally_optimal_er_constrained_four_piece_build() {
     // With 50% ER constraint, solver switches to ER sands #3 while keeping 4pc Emblem + best off-piece goblet!
     let json = r#"{"format":"GOOD","version":2,"source":"synthetic",
         "characters":[{"key":"Xiangling","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}}],
+        "weapons":[{"key":"TheCatch","level":90,"ascension":6,"refinement":5,"location":"Xiangling"}],
         "artifacts":[
             {"setKey":"EmblemOfSeveredFate","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"Xiangling","substats":[{"key":"critRate_","value":10.0}]},
             {"setKey":"EmblemOfSeveredFate","slotKey":"plume","level":20,"rarity":5,"mainStatKey":"atk","location":"Xiangling","substats":[{"key":"critRate_","value":10.0}]},
@@ -289,4 +290,11 @@ fn solver_finds_globally_optimal_er_constrained_four_piece_build() {
     assert_eq!(p_er[2], 3);
     assert_eq!(p_er[3], 5);
     assert!(er1 >= 0.50);
+
+    // Joint / Abyss lock check: once Xiangling equips her build, a second character
+    // whose exclusion list includes Xiangling cannot take any of Xiangling's 5 pieces.
+    let updated = miga_gcsim::optimize::with_full_build(&acc, "Xiangling", 0, &p_er);
+    let locked_team = vec!["Xiangling".to_string(), "Bennett".to_string()];
+    let bennett_cands = artifact_candidates(&updated, "Bennett", Slot::Goblet, &locked_team);
+    assert!(!bennett_cands.contains(&5));
 }

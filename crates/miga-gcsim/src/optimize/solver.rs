@@ -84,12 +84,44 @@ pub struct MemberSolved {
     pub builds: Vec<SolvedBuild>,
 }
 
-/// Coupled build optimization result for a whole team (one member changed at a time).
+/// Combined conflict-free 4-character result when all winning builds are applied together.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CombinedTeam {
+    pub base_dps: f64,
+    pub base_sd: f64,
+    pub dps: f64,
+    pub sd: f64,
+    pub iterations: u64,
+    /// Members whose build was upgraded in the combined loadout (GOOD keys).
+    pub changed: Vec<String>,
+}
+
+/// Coupled build optimization result for a whole team (applied jointly, zero conflicts).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SolverAdvice {
     pub measured: usize,
     pub members: Vec<MemberSolved>,
+    /// All winning member builds applied together, measured at confirmation fights.
+    #[serde(default)]
+    pub combined: Option<CombinedTeam>,
+}
+
+/// Joint conflict-free optimization of two Spiral Abyss teams (8 characters, zero
+/// shared weapons or artifacts across both halves).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AbyssPairAdvice {
+    pub measured: usize,
+    pub entry_a: String,
+    pub entry_b: String,
+    pub team_a: SolverAdvice,
+    pub team_b: SolverAdvice,
+    pub base_min_dps: f64,
+    pub new_min_dps: f64,
+    pub base_total_dps: f64,
+    pub new_total_dps: f64,
 }
 
 // --- Pure Rust helpers & fast exact artifact solver --------------------------------
@@ -502,8 +534,9 @@ fn element_stat_of(gd: &GameData, character: &str) -> Option<(&'static str, &'st
 }
 
 /// Runs coupled global build optimization (weapon × set × 5★ artifacts under the
-/// rotation's ER threshold) for every owned member of `entry`'s team.
-/// `None` when cancelled.
+/// rotation's ER threshold) for every owned member of `entry`'s team, applying
+/// winning builds jointly in carry-first order so no two teammates share a weapon
+/// or artifact. `None` when cancelled.
 pub fn solve_team(
     gd: &GameData,
     acc: &Account,
@@ -513,12 +546,125 @@ pub fn solve_team(
     opts: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(SolverAdvice, BTreeMap<String, Measured>)> {
+    let (advice, _, measured) =
+        solve_team_inner(gd, acc, entry, &[], gcsim, workdir, opts, progress)?;
+    Some((advice, measured))
+}
+
+/// Optimizes a pair of Spiral Abyss teams (8 distinct characters) jointly with zero
+/// weapon or artifact conflicts across both halves. The weaker half gets first pick
+/// of contested gear so the bottleneck half improves as much as possible.
+#[allow(clippy::too_many_arguments)]
+pub fn solve_abyss_pair(
+    gd: &GameData,
+    acc: &Account,
+    entry_a: &Entry,
+    entry_b: &Entry,
+    gcsim: &Path,
+    workdir: &Path,
+    opts: &Options,
+    progress: &(dyn Fn(usize, usize) + Sync),
+) -> Option<(AbyssPairAdvice, BTreeMap<String, Measured>)> {
+    let new: Mutex<BTreeMap<String, Measured>> = Mutex::new(BTreeMap::new());
+    let cfg_a = fight_config(gd, acc, entry_a, opts.iterations).ok()?;
+    let cfg_b = fight_config(gd, acc, entry_b, opts.iterations).ok()?;
+    let base_a = measure(gcsim, &cfg_a, &workdir.join("pair-base-a"), opts, &new)?;
+    let base_b = measure(gcsim, &cfg_b, &workdir.join("pair-base-b"), opts, &new)?;
+
+    // Optimize the weaker half first so it gets priority on contested gear.
+    let a_first = base_a.dps.mean <= base_b.dps.mean;
+    let (first_entry, second_entry) = if a_first {
+        (entry_a, entry_b)
+    } else {
+        (entry_b, entry_a)
+    };
+
+    let (first_adv, acc_after_first, m1) = solve_team_inner(
+        gd,
+        acc,
+        first_entry,
+        &[],
+        gcsim,
+        &workdir.join("half1"),
+        opts,
+        &|d, t| progress(d, t * 2),
+    )?;
+
+    let first_locked: Vec<String> = first_adv
+        .members
+        .iter()
+        .map(|m| m.character.clone())
+        .collect();
+    let (second_adv, _, m2) = solve_team_inner(
+        gd,
+        &acc_after_first,
+        second_entry,
+        &first_locked,
+        gcsim,
+        &workdir.join("half2"),
+        opts,
+        &|d, t| progress(t + d, t * 2),
+    )?;
+
+    let (team_a, team_b) = if a_first {
+        (first_adv, second_adv)
+    } else {
+        (second_adv, first_adv)
+    };
+    let (base_a_dps, new_a_dps) = team_dps_summary(&team_a, base_a.dps.mean);
+    let (base_b_dps, new_b_dps) = team_dps_summary(&team_b, base_b.dps.mean);
+
+    let mut all_measured = new.into_inner().expect("measured");
+    all_measured.extend(m1);
+    all_measured.extend(m2);
+    let measured_count = all_measured.len();
+
+    Some((
+        AbyssPairAdvice {
+            measured: measured_count,
+            entry_a: entry_a.id.clone(),
+            entry_b: entry_b.id.clone(),
+            team_a,
+            team_b,
+            base_min_dps: base_a_dps.min(base_b_dps),
+            new_min_dps: new_a_dps.min(new_b_dps),
+            base_total_dps: base_a_dps + base_b_dps,
+            new_total_dps: new_a_dps + new_b_dps,
+        },
+        all_measured,
+    ))
+}
+
+fn team_dps_summary(adv: &SolverAdvice, fallback: f64) -> (f64, f64) {
+    if let Some(c) = &adv.combined {
+        return (c.base_dps, c.dps);
+    }
+    let base = adv
+        .members
+        .first()
+        .and_then(|m| m.builds.first())
+        .map(|b| b.base_dps)
+        .unwrap_or(fallback);
+    (base, base)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn solve_team_inner(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    locked_chars: &[String],
+    gcsim: &Path,
+    workdir: &Path,
+    opts: &Options,
+    progress: &(dyn Fn(usize, usize) + Sync),
+) -> Option<(SolverAdvice, Account, BTreeMap<String, Measured>)> {
     let owned: BTreeMap<String, String> = acc
         .characters
         .iter()
         .map(|c| (char_key(&c.key), c.key.clone()))
         .collect();
-    let team: Vec<String> = entry
+    let mut team: Vec<String> = entry
         .team
         .iter()
         .filter_map(|k| owned.get(k).cloned())
@@ -534,27 +680,56 @@ pub fn solve_team(
     };
 
     let run_cfg = |cfg: &str, dir: &str| measure(gcsim, cfg, &workdir.join(dir), opts, &new);
-    let base_cfg = fight_config(gd, acc, entry, opts.iterations).ok()?;
-    let base_short = run_cfg(&base_cfg, "base")?;
+    let initial_cfg = fight_config(gd, acc, entry, opts.iterations).ok()?;
+    let initial_short = run_cfg(&initial_cfg, "base")?;
     tick();
-    let base_confirm_cfg = fight_config(gd, acc, entry, opts.confirm_iterations).ok()?;
-    let base_confirm = run_cfg(&base_confirm_cfg, "base-confirm")?;
+    let initial_confirm_cfg = fight_config(gd, acc, entry, opts.confirm_iterations).ok()?;
+    let initial_confirm = run_cfg(&initial_confirm_cfg, "base-confirm")?;
     tick();
 
+    // Carry-first order: highest personal DPS gets first pick of shared weapons/artifacts.
+    team.sort_by(|a, b| {
+        let da = initial_short
+            .character_dps
+            .get(&char_key(a))
+            .copied()
+            .unwrap_or(0.0);
+        let db = initial_short
+            .character_dps
+            .get(&char_key(b))
+            .copied()
+            .unwrap_or(0.0);
+        db.total_cmp(&da)
+    });
+
+    // Exclusion list: all members of this team + any locked characters from another half.
+    let mut exclude: Vec<String> = team.clone();
+    for c in locked_chars {
+        if !exclude.contains(c) {
+            exclude.push(c.clone());
+        }
+    }
+
+    let mut working_acc = acc.clone();
+    let mut working_cfg = initial_cfg;
+    let mut working_short = initial_short;
+    let mut working_confirm = initial_confirm.clone();
+    let mut changed: Vec<String> = Vec::new();
     let mut members = Vec::new();
+
     for character in &team {
         if stopped() {
             return None;
         }
         let m = solve_member(
             gd,
-            acc,
+            &working_acc,
             entry,
-            &team,
+            &exclude,
             character,
-            &base_cfg,
-            &base_short,
-            &base_confirm,
+            &working_cfg,
+            &working_short,
+            &working_confirm,
             gcsim,
             workdir,
             opts,
@@ -562,13 +737,63 @@ pub fn solve_team(
             &stopped,
             &tick,
         )?;
+        // If this member's best confirmed build beats the current working team by more
+        // than its 95% confidence margin, apply it to `working_acc` so subsequent
+        // teammates build on top of it and cannot steal its weapon or artifacts.
+        if let Some(best) = m.builds.first()
+            && best.pieces.len() == 5
+        {
+            let pm = super::interval(
+                best.sd,
+                best.iterations,
+                working_confirm.dps.sd,
+                working_confirm.iterations,
+            );
+            if best.dps - working_confirm.dps.mean > pm {
+                let mut pieces = [0usize; 5];
+                for (i, p) in best.pieces.iter().enumerate() {
+                    pieces[i] = p.artifact;
+                }
+                let next_acc = with_full_build(&working_acc, character, best.weapon, &pieces);
+                if let (Ok(next_cfg), Ok(next_confirm_cfg)) = (
+                    fight_config(gd, &next_acc, entry, opts.iterations),
+                    fight_config(gd, &next_acc, entry, opts.confirm_iterations),
+                ) && let (Some(ns), Some(nc)) = (
+                    run_cfg(&next_cfg, "step-short"),
+                    run_cfg(&next_confirm_cfg, "step-confirm"),
+                ) {
+                    working_acc = next_acc;
+                    working_cfg = next_cfg;
+                    working_short = ns;
+                    working_confirm = nc;
+                    changed.push(character.clone());
+                }
+            }
+        }
         members.push(m);
     }
+
+    let combined = (!changed.is_empty()).then_some(CombinedTeam {
+        base_dps: initial_confirm.dps.mean,
+        base_sd: initial_confirm.dps.sd,
+        dps: working_confirm.dps.mean,
+        sd: working_confirm.dps.sd,
+        iterations: working_confirm.iterations,
+        changed,
+    });
 
     let measured = new.into_inner().expect("measured");
     let count = measured.len();
     progress(total.load(Ordering::SeqCst), total.load(Ordering::SeqCst));
-    Some((SolverAdvice { measured: count, members }, measured))
+    Some((
+        SolverAdvice {
+            measured: count,
+            members,
+            combined,
+        },
+        working_acc,
+        measured,
+    ))
 }
 
 #[allow(clippy::too_many_arguments)]

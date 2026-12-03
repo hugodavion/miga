@@ -128,7 +128,13 @@ export interface SolvedBuild {
   before?: Why | null; after?: Why | null;
 }
 export interface MemberSolved { character: string; erTarget: number; baseEr: number; baseEnergyWait: number; builds: SolvedBuild[] }
-export interface SolverAdvice { measured: number; members: MemberSolved[] }
+export interface CombinedTeam { baseDps: number; baseSd: number; dps: number; sd: number; iterations: number; changed: string[] }
+export interface SolverAdvice { measured: number; members: MemberSolved[]; combined?: CombinedTeam | null }
+export interface AbyssPairAdvice {
+  measured: number; entryA: string; entryB: string;
+  teamA: SolverAdvice; teamB: SolverAdvice;
+  baseMinDps: number; newMinDps: number; baseTotalDps: number; newTotalDps: number;
+}
 /** One step of a member measured alone (talent, level, weapon level). */
 export interface StepGain {
   character: string; step: "attack" | "skill" | "burst" | "level90" | "weaponLevel90"; from: number; to: number;
@@ -169,6 +175,7 @@ export const api = {
   gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
   gcsimSets: (entryId: string) => invoke<SetAdvice>("gcsim_sets", { entryId }),
   gcsimSolve: (entryId: string) => invoke<SolverAdvice>("gcsim_solve", { entryId }),
+  gcsimSolvePair: (entryA: string, entryB: string) => invoke<AbyssPairAdvice>("gcsim_solve_pair", { entryA, entryB }),
   gcsimProgression: (entryId: string) => invoke<StepGain[]>("gcsim_progression", { entryId }),
   gcsimSavedAdvice: (kind: string, entryId: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),

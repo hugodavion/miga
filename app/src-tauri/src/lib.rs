@@ -282,6 +282,7 @@ pub fn run() {
             gcsim_cmd::advice::gcsim_artifacts,
             gcsim_cmd::advice::gcsim_sets,
             gcsim_cmd::advice::gcsim_solve,
+            gcsim_cmd::advice::gcsim_solve_pair,
             gcsim_cmd::advice::gcsim_saved_advice,
             gcsim_cmd::advice::gcsim_progression,
             gcsim_cmd::simulate::gcsim_character_stats,

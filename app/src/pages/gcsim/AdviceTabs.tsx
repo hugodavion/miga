@@ -226,6 +226,16 @@ export function SolverTest({ t, lang, entryId, name }: { t: Strings; lang: strin
       <h4>{t.sv_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.sv_text}</p></details>
       <AdviceControls t={t} lang={lang} kind="solver" entryId={entryId} state={a} label={t.sv_run} name={name} />
+      {advice?.combined && (
+        <p className="ar-total">{fill(t.sv_combined, {
+          who: advice.combined.changed.map(name).join(", "),
+          gain: num(advice.combined.dps - advice.combined.baseDps, lang),
+          from: num(advice.combined.baseDps, lang),
+          to: num(advice.combined.dps, lang),
+          pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
+          it: num(advice.combined.iterations, lang),
+        })}</p>
+      )}
       {advice && (
         <div className="wp-members">
           {advice.members.map((m) => (

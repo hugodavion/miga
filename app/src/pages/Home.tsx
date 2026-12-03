@@ -3,7 +3,7 @@ import type { Nav } from "../App";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { OniMark } from "../Icons";
-import { Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
+import { Loading, Margin, Step, errorText, margin, num, onArrows, problemText } from "../ui";
 import { abyssPairs } from "../pairs";
 
 interface Props {
@@ -153,7 +153,19 @@ function AbyssPairs({ t, lang, ranked, name, element, nav }: {
   element: Map<string, string | null>; nav: Nav;
 }) {
   const pairs = useMemo(() => abyssPairs(ranked, 5), [ranked]);
+  const [running, setRunning] = useState<string | null>(null);
+  const [results, setResults] = useState<Record<string, import("../api").AbyssPairAdvice>>({});
+  const [pairErr, setPairErr] = useState<string | null>(null);
   if (pairs.length === 0) return null;
+  const runPair = (aId: string, bId: string) => {
+    const key = `${aId}+${bId}`;
+    setRunning(key);
+    setPairErr(null);
+    api.gcsimSolvePair(aId, bId)
+      .then((res) => setResults((r) => ({ ...r, [key]: res })))
+      .catch((e) => setPairErr(errorText(t, e, name)))
+      .finally(() => setRunning(null));
+  };
   const team = (r: (typeof pairs)[number]["a"]) => (
     <button className="hm-top-row" onClick={() => nav.openTeams(null, r.entryId)}>
       <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
@@ -164,14 +176,37 @@ function AbyssPairs({ t, lang, ranked, name, element, nav }: {
     <section>
       <h2 className="section-title">{t.ab_pairsTitle}</h2>
       <p className="muted small">{t.ab_pairsText}</p>
+      {pairErr && <p className="small warn">{pairErr}</p>}
       <ol className="hm-pairs">
-        {pairs.map((p, i) => (
-          <li key={i} className="hm-pair">
-            <span className="small muted">{fill(t.ab_pairWeaker, { dps: fmt(p.weaker, lang) })}</span>
-            {team(p.a)}
-            {team(p.b)}
-          </li>
-        ))}
+        {pairs.map((p, i) => {
+          const key = `${p.a.entryId}+${p.b.entryId}`;
+          const res = results[key];
+          const busy = running === key;
+          const gain = res ? res.newMinDps - res.baseMinDps : 0;
+          return (
+            <li key={i} className="hm-pair">
+              <div className="row">
+                <span className="small muted">{fill(t.ab_pairWeaker, { dps: fmt(p.weaker, lang) })}</span>
+                <button className="btn ghost small" disabled={running !== null} onClick={() => runPair(p.a.entryId, p.b.entryId)}>
+                  {busy ? t.ab_pairRunning : t.ab_pairOptimize}
+                </button>
+              </div>
+              {team(p.a)}
+              {team(p.b)}
+              {res && (
+                <p className="small ar-total">
+                  {fill(t.ab_pairResult, {
+                    from: fmt(res.baseMinDps, lang),
+                    to: fmt(res.newMinDps, lang),
+                    gain: `${gain >= 0 ? "+" : "−"}${fmt(Math.abs(gain), lang)} DPS`,
+                    totFrom: fmt(res.baseTotalDps, lang),
+                    totTo: fmt(res.newTotalDps, lang),
+                  })}
+                </p>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </section>
   );
