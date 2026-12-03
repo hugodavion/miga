@@ -97,7 +97,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential))}>
+    <button className={setupDone ? "btn ghost small" : "btn"} style={{ width: "100%" }} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
@@ -139,21 +139,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
           {/* Left sidebar: compact controls, filters, and scrolling ranking list */}
           <aside className="tm-sidebar">
             <div className="tm-sidebar-controls">
-              <div className="tm-ctrl-row">
-                {analyzeButton}
-                {ready && ranked.length > 0 && (
-                  <button className="btn ghost small" disabled={!!busy} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential, 5))}>
-                    {t.gc_refineTop}
-                  </button>
-                )}
-              </div>
-
-              {status.cached > 0 && !status.durationsKnown && (
-                <div className="tm-unlock compact">
-                  <span className="small"><strong>{t.gc_durationsTitle}</strong></span>
-                  <button className="btn small" disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : t.gc_resync}</button>
-                </div>
-              )}
+              {analyzeButton}
+              {saved && !saved.current && !busy && <p className="small warn" style={{ margin: 0 }}>{t.gc_analysisStale}</p>}
 
               {busy === "analyze" && progress && (
                 <div className="gc-progress">
@@ -162,8 +149,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
                 </div>
               )}
-              {error && <p className="small warn">{error}</p>}
-              {saved && !saved.current && <p className="small warn">{t.gc_analysisStale}</p>}
+              {error && <p className="small warn" style={{ margin: 0 }}>{error}</p>}
 
               <div className="tm-filters">
                 {targetCounts.length > 1 && (
@@ -187,8 +173,19 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               </div>
 
               <details className="method">
-                <summary>{fill(t.gc_customTitle, { n: customs.length })}</summary>
-                <div className="tm-box" style={{ marginTop: 6 }}>
+                <summary>{t.gc_moreOptions}</summary>
+                <div className="tm-box" style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div className="row" style={{ gap: 6, marginTop: 0 }}>
+                    {ready && ranked.length > 0 && (
+                      <button className="btn ghost small" disabled={!!busy} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential, 5))}>
+                        {t.gc_refineTop}
+                      </button>
+                    )}
+                    <button className="btn ghost small" disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>
+                      {busy === "sync" ? t.gc_syncing : t.gc_resync}
+                    </button>
+                  </div>
+                  <div className="small muted">{fill(t.gc_customTitle, { n: customs.length })}</div>
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
                     <input className="select" style={{ flex: 1, minWidth: 0 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
                     <button className="btn small" disabled={!customCfg.trim()} onClick={() => {
@@ -286,8 +283,8 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
         ))}
       </span>
       <span className="tm-dps">
-        {fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">DPS</span>
-        {maxErWait >= 3 && <span className="warn small"> · {fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
+        <span>{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">DPS</span></span>
+        {maxErWait >= 3 && <span className="warn small">{fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
       </span>
       <span className="tm-measures">
         {!known ? <span className="muted">{t.gc_noMeasures}</span>
