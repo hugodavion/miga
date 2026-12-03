@@ -101,7 +101,10 @@ function Drawer({ t, lang, view, k, onClose, nav }: { t: Strings; lang: Lang; vi
       </header>
       {b && (
         <div className="drawer-body">
-          <button className="btn" onClick={() => nav.openTeams(k)}>{fill(t.sg_teamsWith, { name: row?.name ?? k })}</button>
+          <div className="row" style={{ marginTop: 0 }}>
+            <button className="btn" onClick={() => { sessionStorage.setItem("teams-tab", "solver"); nav.openTeams(k); }}>{t.ro_optimizeFull}</button>
+            <button className="btn ghost" onClick={() => nav.openTeams(k)}>{fill(t.sg_teamsWith, { name: row?.name ?? k })}</button>
+          </div>
           <GcsimStats t={t} lang={lang} k={k} build={b} name={name} />
           <SheetWeapons t={t} lang={lang} k={k} name={name} />
           <h3>{t.ro_fromExport}</h3>

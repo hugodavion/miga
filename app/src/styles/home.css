@@ -73,6 +73,7 @@
 .hm-saved-team button.link { background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; }
 
 .hm-pairs { list-style: none; margin: 0 0 28px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 12px; }
+.home .tm-unlock { margin: 0 0 28px; }
 .hm-pair { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
 .hm-pair .hm-top-row { grid-template-columns: minmax(0, 1fr) auto; background: var(--panel-2); }
 

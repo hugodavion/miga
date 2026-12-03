@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { OniMark } from "../Icons";
 import { Loading, Margin, Step, errorText, margin, num, onArrows, problemText } from "../ui";
 import { abyssPairs } from "../pairs";
 
@@ -325,7 +324,6 @@ function Hero({ t, busy, error, onFile }: Props) {
         if (f) onFile(await f.text());
       }}
     >
-      <OniMark className="hero-mark" />
       <h2>{t.hero_title}</h2>
       <p className="muted">{over ? t.hero_drop : t.hero_text}</p>
       <FilePick label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
