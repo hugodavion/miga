@@ -51,7 +51,7 @@ export function App() {
       .then((v) => { forgetAdvice(); setView(v); api.saveAccount(json).catch(() => {}); })
       .catch((e) => { setView(null); setError(String(e)); })
       .finally(() => setBusy(false));
-  }, [json, lang]);
+  }, [json, lang, epoch]);
 
   // Keyboard: 1–3 switch pages.
   useEffect(() => {

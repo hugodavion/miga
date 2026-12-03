@@ -36,9 +36,9 @@ struct ImportView {
     audit: Audit,
     /// What the export says about each owned character (GOOD key → build).
     builds: BTreeMap<String, BuildView>,
-    /// What the pinned gcsim cannot simulate in this account, and its version.
+    /// What the active gcsim cannot simulate in this account, and its version.
     gcsim_gaps: Vec<miga_gcsim::Problem>,
-    gcsim_version: &'static str,
+    gcsim_version: String,
     actions: Vec<RankedAction>,
     extras: Extras,
     /// Localized names of every character, weapon and set key (for action texts).
@@ -113,17 +113,25 @@ fn build_view(a: &miga_account::Account, c: &miga_account::model::Character) -> 
 /// Imports a GOOD/Leyline document passed as text and audits it.
 #[tauri::command]
 fn import_good(
+    app: tauri::AppHandle,
     state: tauri::State<AppState>,
     json: String,
     lang: String,
 ) -> Result<ImportView, String> {
-    let (view, account) = view_of(&json, &lang).inspect_err(|e| log::error("import", e))?;
+    gcsim_cmd::load_active_keys(&app);
+    let gcsim_version = gcsim_cmd::active_tag(&app);
+    let (view, account) =
+        view_of(&json, &lang, gcsim_version).inspect_err(|e| log::error("import", e))?;
     *state.account.lock().map_err(|e| e.to_string())? = Some(account);
     Ok(view)
 }
 
 /// What the screens show for an export, and the account it was read into.
-fn view_of(json: &str, lang: &str) -> Result<(ImportView, miga_account::Account), String> {
+fn view_of(
+    json: &str,
+    lang: &str,
+    gcsim_version: String,
+) -> Result<(ImportView, miga_account::Account), String> {
     let report = import_good_str(json).map_err(|e| e.to_string())?;
     let lang = if lang == "en" {
         miga_gamedata::Lang::En
@@ -157,7 +165,7 @@ fn view_of(json: &str, lang: &str) -> Result<(ImportView, miga_account::Account)
         audit: miga_audit::audit(a, gd, lang),
         builds: known.map(|c| (c.key.clone(), build_view(a, c))).collect(),
         gcsim_gaps: miga_gcsim::account_gaps(gd, a),
-        gcsim_version: miga_gcsim::run::PINNED_TAG,
+        gcsim_version,
         actions: actions(a, gd),
         extras: a.extras.clone(),
         names,
@@ -248,6 +256,7 @@ pub fn run() {
             if let Ok(dir) = app.path().app_data_dir() {
                 log::init(dir);
             }
+            gcsim_cmd::load_active_keys(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -294,7 +303,7 @@ mod tests {
             "/../../fixtures/synthetic/beginner.json"
         ))
         .unwrap();
-        let (v, a) = view_of(&json, "fr").unwrap();
+        let (v, a) = view_of(&json, "fr", miga_gcsim::run::PINNED_TAG.into()).unwrap();
         assert_eq!(v.builds.len(), a.characters.len());
         let amber = &v.builds["Amber"];
         assert_eq!(amber.weapon.as_ref().unwrap().key, "HuntersBow");
@@ -312,7 +321,12 @@ mod tests {
         ) else {
             return;
         };
-        let (v, _) = view_of(&std::fs::read_to_string(i).unwrap(), "fr").unwrap();
+        let (v, _) = view_of(
+            &std::fs::read_to_string(i).unwrap(),
+            "fr",
+            miga_gcsim::run::PINNED_TAG.into(),
+        )
+        .unwrap();
         std::fs::write(o, serde_json::to_string(&v).unwrap()).unwrap();
     }
 }

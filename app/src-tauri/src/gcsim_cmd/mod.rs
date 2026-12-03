@@ -112,6 +112,38 @@ fn active_release(app: &tauri::AppHandle) -> Result<Release, String> {
         .unwrap_or(PINNED))
 }
 
+/// Tag of the gcsim release currently active (adopted or pinned).
+pub(crate) fn active_tag(app: &tauri::AppHandle) -> String {
+    active_release(app)
+        .map(|r| r.tag.to_string())
+        .unwrap_or_else(|_| PINNED.tag.to_string())
+}
+
+fn keys_path(dir: &std::path::Path, tag: &str) -> PathBuf {
+    dir.join(format!("keys-{tag}.json"))
+}
+
+/// Loads the cached key catalog of the active gcsim release (or restores the
+/// bundled catalog when the pinned release is active).
+pub(crate) fn load_active_keys(app: &tauri::AppHandle) {
+    let Ok(release) = active_release(app) else {
+        miga_gcsim::reset_keys();
+        return;
+    };
+    if release.tag == PINNED.tag {
+        miga_gcsim::reset_keys();
+        return;
+    }
+    let loaded = gcsim_dir(app)
+        .ok()
+        .and_then(|d| std::fs::read_to_string(keys_path(&d, &release.tag)).ok())
+        .and_then(|t| serde_json::from_str::<miga_gcsim::Keys>(&t).ok());
+    match loaded {
+        Some(k) => miga_gcsim::set_keys(k),
+        None => miga_gcsim::reset_keys(),
+    }
+}
+
 fn cache_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("kqm_db.json"))
 }
@@ -263,7 +295,22 @@ pub async fn gcsim_update(
         }
         if latest.tag == PINNED.tag {
             let _ = std::fs::remove_file(&adopted);
+            miga_gcsim::reset_keys();
         } else {
+            // Fetch the catalog of known characters/weapons/sets for this release
+            // so newly added items become simulable without rebuilding M.I.G.A.
+            match net::fetch_catalog_keys(&latest.tag) {
+                Ok(k) => {
+                    if let Ok(json) = serde_json::to_string(&k) {
+                        let _ = std::fs::write(keys_path(&dir, &latest.tag), json);
+                    }
+                    miga_gcsim::set_keys(k);
+                }
+                Err(e) => {
+                    crate::log::error("gcsim keys", &format!("{}: {e}", latest.tag));
+                    miga_gcsim::reset_keys();
+                }
+            }
             let text = serde_json::to_string(&latest).map_err(|e| e.to_string())?;
             std::fs::write(&adopted, text).map_err(|e| e.to_string())?;
         }
@@ -282,6 +329,7 @@ pub fn gcsim_use_pinned(app: tauri::AppHandle, state: tauri::State<AppState>) ->
     if p.exists() {
         std::fs::remove_file(p).map_err(|e| e.to_string())?;
     }
+    miga_gcsim::reset_keys();
     *state.gcsim_checked.lock().map_err(|e| e.to_string())? = None;
     Ok(())
 }

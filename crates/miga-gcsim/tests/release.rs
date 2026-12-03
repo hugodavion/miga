@@ -63,3 +63,29 @@ fn pinned_release_passes_the_compatibility_check() {
     let found = compat::check(std::path::Path::new(&gcsim), &dir).unwrap();
     assert!(found.is_empty(), "{found:?}");
 }
+
+#[test]
+fn extracts_catalog_keys_from_go_definitions() {
+    let sample = r#"
+        var CharMap = map[keys.Char]*Character{
+            keys.Amber: { Key: "amber", Rarity: 4 },
+            keys.Skirk: { Key:"skirk", Rarity: 5 },
+            keys.Bad:   { Key: "not valid!", Rarity: 5 },
+        }
+    "#;
+    let found = miga_gcsim::net::parse_catalog_keys(sample);
+    assert_eq!(
+        found.into_iter().collect::<Vec<_>>(),
+        vec!["amber", "skirk"]
+    );
+}
+
+#[test]
+fn active_keys_can_be_overridden_and_reset() {
+    let mut custom = (*miga_gcsim::embedded_keys()).clone();
+    custom.characters.insert("future_char".into());
+    miga_gcsim::set_keys(custom);
+    assert!(miga_gcsim::keys().characters.contains("future_char"));
+    miga_gcsim::reset_keys();
+    assert!(!miga_gcsim::keys().characters.contains("future_char"));
+}

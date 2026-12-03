@@ -111,8 +111,9 @@ impl Default for Settings {
     }
 }
 
-/// Keys gcsim knows (`gamedata/gcsim_keys.json`, from its catalog).
-#[derive(Debug, Deserialize)]
+/// Keys gcsim knows (`gamedata/gcsim_keys.json` for the pinned release, or
+/// fetched from gcsim's catalog when a newer release is adopted).
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Keys {
     pub characters: std::collections::BTreeSet<String>,
     pub weapons: std::collections::BTreeSet<String>,
@@ -120,12 +121,41 @@ pub struct Keys {
     pub source: serde_json::Value,
 }
 
-pub fn keys() -> &'static Keys {
-    static K: std::sync::OnceLock<Keys> = std::sync::OnceLock::new();
-    K.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../gamedata/gcsim_keys.json"))
-            .expect("gcsim_keys.json is valid")
-    })
+/// Keys bundled with M.I.G.A. for [`crate::run::PINNED`].
+pub fn embedded_keys() -> std::sync::Arc<Keys> {
+    static EMBEDDED: std::sync::OnceLock<std::sync::Arc<Keys>> = std::sync::OnceLock::new();
+    EMBEDDED
+        .get_or_init(|| {
+            std::sync::Arc::new(
+                serde_json::from_str(include_str!("../../../gamedata/gcsim_keys.json"))
+                    .expect("gcsim_keys.json is valid"),
+            )
+        })
+        .clone()
+}
+
+fn active_keys_lock() -> &'static std::sync::RwLock<std::sync::Arc<Keys>> {
+    static ACTIVE: std::sync::OnceLock<std::sync::RwLock<std::sync::Arc<Keys>>> =
+        std::sync::OnceLock::new();
+    ACTIVE.get_or_init(|| std::sync::RwLock::new(embedded_keys()))
+}
+
+/// Keys known to the active gcsim release.
+pub fn keys() -> std::sync::Arc<Keys> {
+    active_keys_lock()
+        .read()
+        .expect("gcsim keys lock")
+        .clone()
+}
+
+/// Replaces the active gcsim key catalog (called when a newer gcsim release is adopted).
+pub fn set_keys(k: Keys) {
+    *active_keys_lock().write().expect("gcsim keys lock") = std::sync::Arc::new(k);
+}
+
+/// Restores the bundled key catalog for [`crate::run::PINNED`].
+pub fn reset_keys() {
+    *active_keys_lock().write().expect("gcsim keys lock") = embedded_keys();
 }
 
 /// gcsim build lines (char, weapon, sets, artifact stats) of one character of the

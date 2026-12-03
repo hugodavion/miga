@@ -128,3 +128,67 @@ pub fn fetch_all(page: u32, max_pages: u32) -> Result<Vec<Entry>, String> {
     }
     Ok(all)
 }
+
+/// Extracts `Key: "<name>"` identifiers from a gcsim `pkg/catalog/*.dm.go` file.
+/// Reads names only (no gcsim code is executed or copied).
+pub fn parse_catalog_keys(source: &str) -> std::collections::BTreeSet<String> {
+    let mut out = std::collections::BTreeSet::new();
+    let mut rest = source;
+    while let Some(pos) = rest.find("Key:") {
+        rest = &rest[pos + 4..];
+        let trimmed = rest.trim_start();
+        if let Some(after_quote) = trimmed.strip_prefix('"')
+            && let Some(end) = after_quote.find('"')
+        {
+            let key = &after_quote[..end];
+            if !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+                out.insert(key.to_string());
+            }
+            rest = &after_quote[end + 1..];
+        }
+    }
+    out
+}
+
+/// Fetches the character, weapon and artifact-set keys known to gcsim release `tag`
+/// from its public GitHub catalog (`pkg/catalog/*.dm.go`).
+pub fn fetch_catalog_keys(tag: &str) -> Result<crate::Keys, String> {
+    if tag.is_empty()
+        || !tag
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    {
+        return Err(format!("invalid release tag: {tag}"));
+    }
+    let fetch = |file: &str| -> Result<std::collections::BTreeSet<String>, String> {
+        let url = format!(
+            "https://raw.githubusercontent.com/genshinsim/gcsim/{tag}/pkg/catalog/{file}"
+        );
+        let body = ureq::get(&url)
+            .call()
+            .map_err(|e| format!("{file}: {e}"))?
+            .body_mut()
+            .with_config()
+            .limit(5 * 1024 * 1024)
+            .read_to_string()
+            .map_err(|e| format!("{file}: {e}"))?;
+        let keys = parse_catalog_keys(&body);
+        if keys.is_empty() {
+            return Err(format!("{file}: no catalog keys found"));
+        }
+        Ok(keys)
+    };
+    let characters = fetch("character.dm.go")?;
+    let weapons = fetch("weapon.dm.go")?;
+    let sets = fetch("artifact.dm.go")?;
+    Ok(crate::Keys {
+        characters,
+        weapons,
+        sets,
+        source: serde_json::json!({
+            "name": "gcsim",
+            "release": tag,
+            "url": format!("https://github.com/genshinsim/gcsim/tree/{tag}/pkg/catalog"),
+        }),
+    })
+}
