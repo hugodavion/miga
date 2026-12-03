@@ -136,7 +136,16 @@ pub fn candidates_all<'a>(entries: &'a [Entry], acc: &Account) -> Vec<Vec<&'a En
         k.push(format!("targets={}", e.target_count.max(1)));
         groups.entry(k).or_default().push(e);
     }
-    groups.into_values().collect()
+    // Keep at most the 2 highest-published-DPS variants per composition so potential
+    // mode stays fast instead of simulating 8 redundant variants of the same team.
+    groups
+        .into_values()
+        .map(|mut es| {
+            es.sort_by(|a, b| b.published_dps.total_cmp(&a.published_dps));
+            es.truncate(2);
+            es
+        })
+        .collect()
 }
 
 /// Equips concrete owned gear from inventory onto any member of `team` missing a

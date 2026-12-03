@@ -107,7 +107,7 @@ export function Home(p: Props) {
               <ul>
                 {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => (
                   <li key={k} className="link" onClick={() => p.nav.openCharacter(k)}>
-                    <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">+{n}</span>
+                    <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
                   </li>
                 ))}
               </ul>

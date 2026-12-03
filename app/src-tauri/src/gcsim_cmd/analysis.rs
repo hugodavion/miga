@@ -115,9 +115,19 @@ pub async fn gcsim_analyze(
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
         let mut known = read_measured(&measured_out);
+        // Potential mode evaluates hundreds of compositions: screen at 10 fights with
+        // more parallel workers (~5x faster), then confirm the top teams at 1,000 fights.
+        let screen_iters = if potential { 10 } else { RANK_ITERATIONS };
+        let workers = if potential {
+            std::thread::available_parallelism()
+                .map(|n| (n.get() / 2).clamp(4, 8))
+                .unwrap_or(4)
+        } else {
+            RANK_WORKERS
+        };
         let opts = Options {
-            iterations: RANK_ITERATIONS,
-            workers: RANK_WORKERS,
+            iterations: screen_iters,
+            workers,
             cancel: Some(&cancel),
             known: &known,
             confirm: CONFIRM_TOP,

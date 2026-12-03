@@ -234,7 +234,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
                   <p className="muted small">{t.gc_unlockText}</p>
                   <ul>
                     {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => (
-                      <li key={k}><span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">+{n}</span></li>
+                      <li key={k}><span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span></li>
                     ))}
                   </ul>
                 </div>
