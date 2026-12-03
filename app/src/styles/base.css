@@ -32,9 +32,8 @@
   --display: "Dela Gothic One", Impact, sans-serif;
   --ui: "Zen Kaku Gothic New", "Segoe UI", sans-serif;
   --body: "Zen Kaku Gothic New", "Segoe UI", sans-serif;
-  /* Itto's Redhorn Stonethresher (player-supplied art); hotspot at the club tip. */
-  --cursor: url("./assets/cursor-itto.png") 2 2, auto;
-  --cursor-hot: url("./assets/cursor-itto-hot.png") 2 4, pointer;
+  --cursor: auto;
+  --cursor-hot: pointer;
   font-family: var(--body);
   color: var(--ink);
   background: var(--black);

@@ -13,3 +13,22 @@ export const IconTeams = () => (
 export const IconClose = () => (
   <svg {...base} width={18} height={18}><path d="M6 6l12 12M18 6L6 18" /></svg>
 );
+
+/** Original geometric oni mask emblem (no third-party or game art). */
+export const OniMark = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    {/* Horns */}
+    <path d="M16 24 C10 14, 13 6, 20 8 C19 14, 21 18, 25 20 Z" fill="#bb4334" stroke="#070305" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M48 24 C54 14, 51 6, 44 8 C45 14, 43 18, 39 20 Z" fill="#bb4334" stroke="#070305" strokeWidth="3" strokeLinejoin="round" />
+    {/* Mask silhouette */}
+    <path d="M14 26 C14 17, 50 17, 50 26 L52 40 C52 51, 42 58, 32 58 C22 58, 12 51, 12 40 Z" fill="#2a1420" stroke="#856039" strokeWidth="3" strokeLinejoin="round" />
+    {/* Brow accent */}
+    <path d="M19 28 L29 33 M45 28 L35 33" stroke="#e9be62" strokeWidth="3" strokeLinecap="round" />
+    {/* Eyes */}
+    <path d="M20 35 L28 37 L23 41 Z" fill="#e9be62" />
+    <path d="M44 35 L36 37 L41 41 Z" fill="#e9be62" />
+    {/* Fanged grin */}
+    <path d="M22 46 Q32 51 42 46" stroke="#bb4334" strokeWidth="3" strokeLinecap="round" />
+    <path d="M25 47 L27 43 L29 48 M35 48 L37 43 L39 47" fill="#f8f7f6" />
+  </svg>
+);

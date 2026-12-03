@@ -2,8 +2,7 @@ import { forgetAdvice } from "./advice";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type ImportView } from "./api";
 import { strings, type Lang } from "./i18n";
-import { IconHome, IconRoster, IconTeams } from "./Icons";
-import ittoChibi from "./assets/itto-chibi.png";
+import { IconHome, IconRoster, IconTeams, OniMark } from "./Icons";
 import { Home } from "./pages/Home";
 import { Roster } from "./pages/Roster";
 import { Gcsim } from "./pages/Gcsim";
@@ -79,7 +78,7 @@ export function App() {
 
       <header className="topbar">
         <button className="brand" onClick={() => setPage("home")}>
-          <img src={ittoChibi} alt="" className="brand-logo custom" />
+          <OniMark className="brand-logo" />
           <span className="brand-name">M<b>.</b>I<b>.</b>G<b>.</b>A<b>.</b></span>
         </button>
         <h1 className="page-title" key={page}>{label(page)}</h1>

@@ -2,6 +2,7 @@ node_modules/
 dist/
 out/
 fixtures/private/
+leyline-*.json
 *.log
 .env
 app/src-tauri/gen/
