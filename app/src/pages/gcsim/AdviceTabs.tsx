@@ -1,0 +1,208 @@
+import { useAdvice } from "../../advice";
+import { useEffect, useState } from "react";
+import type { ArtifactAdvice, MemberWeapons, SetAdvice, SetTrial, StepGain, WeaponTrial } from "../../api";
+import { GainChart, type GainRow } from "../../charts";
+import { fill, tr, type Strings } from "../../i18n";
+import { num, problemText, Verdict } from "../../ui";
+import { AdviceControls, se, WhyView } from "./shared";
+
+/** Every owned weapon tried on each member with the team's rotation (gcsim).
+ *  `only`: show this member alone (the character sheet); `caption`: which team it is measured in. */
+export function WeaponTest({ t, lang, entryId, name, only, caption }: {
+  t: Strings; lang: string; entryId: string; name: (k: string) => string; only?: string; caption?: string;
+}) {
+  const a = useAdvice<MemberWeapons[]>("weapons", entryId);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { setOpen(null); }, [entryId]);
+  const members = a.result?.filter((m) => !only || m.character === only);
+  const label = (w: WeaponTrial) => `${name(w.weapon)} R${w.refinement} · ${fill(w.level < 90 ? t.wp_levelOwned : t.ro_level, { n: w.level })}`;
+  const weaponGain = (w: WeaponTrial, cur: WeaponTrial): GainRow => ({
+    key: `${w.weapon}${w.refinement}${w.level}`, label: `${name(w.weapon)} R${w.refinement}`, note: label(w),
+    gain: (w.dps ?? 0) - (cur.dps ?? 0), pm: 1.96 * Math.hypot(se(w.sd, w.iterations), se(cur.sd, cur.iterations)),
+  });
+  // The same copy raised to level 90: a separate measurement, said as such.
+  const at90 = (w?: WeaponTrial) => w?.at90 && (
+    <p className="small wp-at90">{fill(t.wp_at90, { weapon: name(w.weapon), dps: num(w.at90.dps, lang), pm: num(1.96 * se(w.at90.sd, w.at90.iterations), lang), it: num(w.at90.iterations, lang) })}</p>
+  );
+  return (
+    <section className="tm-box">
+      <h4>{t.wp_title}</h4>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.wp_text}</p></details>
+      {caption && <p className="small">{caption}</p>}
+      <AdviceControls t={t} lang={lang} kind="weapons" entryId={entryId} state={a} label={t.wp_run} name={name} />
+      {members && (
+        <div className="wp-members">
+          {members.map((m) => {
+            const cur = m.trials.find((w) => w.current);
+            const best = m.trials.find((w) => !w.current && w.dps !== null);
+            const tried = m.trials.filter((w) => w.dps !== null).length;
+            return (
+              <div key={m.character} className="wp-member">
+                <strong>{name(m.character)}</strong>
+                {m.gain !== null && best && cur && <Verdict t={t} gain={m.gain} pm={1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations))} />}
+                {m.gain !== null && best && cur && m.gain <= 1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)) ? (
+                  <p className="small muted">{fill(t.wp_tie, { weapon: label(best), current: label(cur), gain: num(m.gain, lang), pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang) })}</p>
+                ) : m.gain !== null && best && cur ? (
+                  <p className="small">
+                    {fill(t.wp_gain, { weapon: label(best), gain: num(m.gain, lang), pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang), current: label(cur) })}
+                    {best.heldBy && <> {fill(t.wp_heldBy, { name: name(best.heldBy) })}</>}
+                  </p>
+                ) : (
+                  <p className="small muted">{cur ? fill(t.wp_keep, { weapon: label(cur), n: tried }) : t.wp_noCurrent}</p>
+                )}
+                {m.gain !== null && best && cur ? at90(best) : at90(cur)}
+                {cur?.dps != null && <GainChart rows={m.trials.filter((w) => !w.current && w.dps !== null).slice(0, 6).map((w) => weaponGain(w, cur))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />}
+                <WhyView t={t} lang={lang} name={name} before={m.before} after={m.after} />
+                <button className="btn ghost small" onClick={() => setOpen(open === m.character ? null : m.character)} aria-expanded={open === m.character}>
+                  {open === m.character ? t.wp_hideAll : fill(t.wp_showAll, { n: m.trials.length })}
+                </button>
+                {open === m.character && (
+                  <ol className="wp-list small">
+                    {m.trials.map((w, i) => (
+                      <li key={i} className={w.current ? "current" : ""}>
+                        <span>{label(w)}{w.current && ` · ${t.wp_current}`}{w.heldBy && ` · ${fill(t.wp_heldShort, { name: name(w.heldBy) })}`}</span>
+                        <span>{w.dps !== null
+                          ? `${num(w.dps, lang)} · ${fill(t.margin, { pm: num(1.96 * se(w.sd, w.iterations), lang) })} · ${fill(t.wp_fights, { n: num(w.iterations, lang) })}`
+                          : w.problems.length ? w.problems.map((p) => problemText(t, p, name)).join(" ; ") : t.wp_notSimulated}</span>
+                        {w.at90 && <span className="wp-at90-row muted">{fill(t.wp_at90Short, { dps: num(w.at90.dps, lang), pm: num(1.96 * se(w.at90.sd, w.at90.iterations), lang), it: num(w.at90.iterations, lang) })}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Owned 5★ artifacts tried slot by slot; changes kept one at a time (gcsim). */
+export function ArtifactTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const a = useAdvice<ArtifactAdvice>("artifacts", entryId);
+  const advice = a.result;
+  const stat = (k: string) => tr(t, `stat_${k}`);
+  const value = (k: string, v: number) => (k.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %` : num(v, lang));
+  return (
+    <section className="tm-box">
+      <h4>{t.ar_title}</h4>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.ar_text}</p></details>
+      <AdviceControls t={t} lang={lang} kind="artifacts" entryId={entryId} state={a} label={t.ar_run} name={name} />
+      {advice && (advice.swaps.length === 0 ? (
+        <p className="small muted">{fill(t.ar_none, { n: num(advice.tried, lang) })}</p>
+      ) : (
+        <>
+          <GainChart rows={advice.swaps.map((s, i) => ({ key: String(i), label: `${i + 1}. ${name(s.character)} · ${tr(t, `slot_${s.slot}`)}`, gain: s.dps - s.baseDps, pm: 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
+          <ol className="ar-list">
+            {advice.swaps.map((s, i) => (
+              <li key={i}>
+                <div>
+                  <strong>{name(s.character)}</strong> · {tr(t, `slot_${s.slot}`)} : {name(s.set)}, {stat(s.mainStat)}, {s.rarity}★ +{s.level}
+                  {s.heldBy && <span className="muted"> · {fill(t.wp_heldShort, { name: name(s.heldBy) })}</span>}
+                </div>
+                <div className="small muted">{s.substats.map(([k, v]) => `${stat(k)} ${value(k, v)}`).join(" · ")}</div>
+                <div className="small"><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> {fill(t.ar_step, { gain: num(s.dps - s.baseDps, lang), pm: num(1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)), lang) })}</div>
+                <WhyView t={t} lang={lang} name={name} before={s.before} after={s.after} />
+              </li>
+            ))}
+          </ol>
+          {advice.combined && (
+            <p className="ar-total">{fill(t.ar_total, {
+              gain: num(advice.combined.dps - advice.combined.baseDps, lang),
+              from: num(advice.combined.baseDps, lang), to: num(advice.combined.dps, lang),
+              pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
+              it: num(advice.combined.iterations, lang), n: num(advice.tried, lang),
+            })}</p>
+          )}
+        </>
+      ))}
+    </section>
+  );
+}
+
+/** Every 4-piece and 2+2 set each member can wear, measured with the set worn (gcsim). */
+export function SetTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const a = useAdvice<SetAdvice>("sets", entryId);
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const advice = a.result;
+  const line = (s: SetTrial) => {
+    const gain = s.dps - s.baseDps;
+    const pm = 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations));
+    const sign = (gain >= 0 ? "+" : "−") + num(Math.abs(gain), lang);
+    return fill(Math.abs(gain) <= pm ? t.st_tie : t.st_gain, { gain: sign, pm: num(pm, lang), it: num(s.iterations, lang) });
+  };
+  const row = (s: SetTrial) => (
+    <li key={s.set + (s.second ?? "")}>
+      <div><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> <strong>{s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
+      <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${s.second && p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}</div>
+      <WhyView t={t} lang={lang} name={name} before={s.before} after={s.after} />
+    </li>
+  );
+  return (
+    <section className="tm-box">
+      <h4>{t.st_title}</h4>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.st_text}</p></details>
+      <AdviceControls t={t} lang={lang} kind="sets" entryId={entryId} state={a} label={t.st_run} name={name} />
+      {advice && (
+        <div className="wp-members">
+          {advice.members.map((m) => {
+            const confirmed = m.sets.filter((s) => s.iterations > 30);
+            const rest = m.sets.filter((s) => s.iterations <= 30);
+            return (
+              <div className="wp-member" key={m.character}>
+                <p><strong>{name(m.character)}</strong></p>
+                {m.sets.length === 0 ? <p className="small muted">{t.st_none}</p> : (
+                  <>
+                    <GainChart rows={confirmed.map((s, i) => ({ key: s.set + (s.second ?? ""), label: `${i + 1}. ` + (s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)), gain: s.dps - s.baseDps, pm: 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
+                    <ol className="ar-list">{confirmed.map(row)}</ol>
+                  </>
+                )}
+                {rest.length > 0 && (
+                  <>
+                    <button className="btn ghost small" onClick={() => setOpen((o) => ({ ...o, [m.character]: !o[m.character] }))}>
+                      {open[m.character] ? t.st_less : fill(t.st_more, { n: rest.length })}
+                    </button>
+                    {open[m.character] && <ol className="ar-list" start={confirmed.length + 1}>{rest.map(row)}</ol>}
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Each member raised one step at a time, measured alone (gcsim). */
+export function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const a = useAdvice<StepGain[]>("progression", entryId);
+  const gains = a.result;
+  const label = (g: StepGain) => fill(tr(t, `pg_${g.step}`), { from: g.from, to: g.to });
+  return (
+    <section className="tm-box">
+      <h4>{t.pg_title}</h4>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.pg_text}</p></details>
+      <AdviceControls t={t} lang={lang} kind="progression" entryId={entryId} state={a} label={t.pg_run} name={name} />
+      {gains && (gains.length === 0 ? <p className="small muted">{t.pg_none}</p> : (<>
+        <GainChart rows={gains.map((g, i) => ({ key: String(i), label: `${name(g.character)} · ${label(g)}`, gain: g.dps - g.baseDps, pm: 1.96 * Math.hypot(se(g.sd, g.iterations), se(g.baseSd, g.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
+        <ol className="wp-list small">
+          {gains.map((g, i) => {
+            const pm = 1.96 * Math.hypot(se(g.sd, g.iterations), se(g.baseSd, g.iterations));
+            const gain = g.dps - g.baseDps;
+            return (
+              <li key={i}>
+                <span><strong>{name(g.character)}</strong> · {label(g)}</span>
+                <span className={Math.abs(gain) <= pm ? "muted" : gain > 0 ? "" : "warn"}>
+                  <Verdict t={t} gain={gain} pm={pm} /> {fill(t.pg_tie, { gain: `${gain >= 0 ? "+" : "−"}${num(Math.abs(gain), lang)}`, pm: num(pm, lang) })}
+                </span>
+                <WhyView t={t} lang={lang} name={name} before={g.before} after={g.after} />
+              </li>
+            );
+          })}
+        </ol>
+      </>))}
+    </section>
+  );
+}
