@@ -1,0 +1,53 @@
+name: Release Windows Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Run Rust and frontend tests
+        run: |
+          cargo test --workspace
+          npm --prefix app test
+
+      - name: Build Tauri NSIS installer and create GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          MIGA_UPDATER_PUBKEY: ${{ secrets.MIGA_UPDATER_PUBKEY }}
+          MIGA_UPDATER_ENDPOINT: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
+        with:
+          projectPath: app
+          tagName: v__VERSION__
+          releaseName: M.I.G.A. v__VERSION__
+          releaseBody: "Installeur Windows 64 bits de M.I.G.A. Voir `docs/GUIDE.md` pour exporter ton compte Genshin Impact."
+          releaseDraft: true
+          prerelease: false
+          args: --config '{"bundle":{"createUpdaterArtifacts":true}}'
