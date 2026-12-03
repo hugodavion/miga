@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { runAnalysisAction, setAnalysisError, setPotentialMode, useAnalysisStore } from "../analysis_store";
+import { runAnalysisAction, setAnalysisError, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
@@ -20,12 +20,15 @@ interface Props {
   withCharacter?: string | null;
   /** Team to show first (from the home page). */
   entryId?: string | null;
+  /** True for "Équipes potentielles" (lvl 90 / 9-9-9 + smart auto-equip + ER rescue). */
+  potential?: boolean;
 }
 
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
-export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: Props) {
-  const { potential, maxLevels, busy, progress, error, epoch } = useAnalysisStore();
+export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false }: Props) {
+  const { busy, progress, error, epoch } = useAnalysisStore();
+  const maxLevels = potential;
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
@@ -98,7 +101,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
-  const maxLevelsToggle = null;
 
   return (
     <div className={`tm-page ${ranked.length ? "split" : ""}`}>
@@ -106,17 +108,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
         <>
           <header className="tm-head">
             <div>
-              <p className="muted">{t.gc_heroText}</p>
+              <p className="muted">{potential ? t.gc_heroPotential : t.gc_heroText}</p>
             </div>
-            {ready && (
-              <div className="tm-head-side">
-                <div className="segmented small-seg" role="group">
-                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
-                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
-                </div>
-                {maxLevelsToggle}
-              </div>
-            )}
           </header>
 
           {!setupDone && (
@@ -147,16 +140,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
           <aside className="tm-sidebar">
             <div className="tm-sidebar-controls">
               <div className="tm-ctrl-row">
-                <div className="segmented small-seg" role="group">
-                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
-                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
-                </div>
                 {analyzeButton}
-              </div>
-              <div className="tm-ctrl-row">
-                {maxLevelsToggle}
                 {ready && ranked.length > 0 && (
-                  <button className="btn ghost small" disabled={!!busy} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential && maxLevels, 5))}>
+                  <button className="btn ghost small" disabled={!!busy} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential, 5))}>
                     {t.gc_refineTop}
                   </button>
                 )}

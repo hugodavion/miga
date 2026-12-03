@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
-import { WeaponTest } from "./Gcsim";
+import { SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
 import { IconClose } from "../Icons";
@@ -111,12 +111,8 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
       </header>
       {b && (
         <div className="drawer-body">
-          <div className="row" style={{ marginTop: 0 }}>
-            <button className="btn" onClick={() => { sessionStorage.setItem("teams-tab", "solver"); nav.openTeams(k); }}>{t.ro_optimizeFull}</button>
-            <button className="btn ghost" onClick={() => nav.openTeams(k)}>{fill(t.sg_teamsWith, { name: row?.name ?? k })}</button>
-          </div>
+          <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} nav={nav} />
           <GcsimStats t={t} lang={lang} k={k} build={b} name={name} />
-          <SheetWeapons t={t} lang={lang} k={k} name={name} />
           <h3>{t.ro_fromExport}</h3>
           <div className="facts">
             <Fact label={t.ro_levelLabel} value={`${b.level} (${fill(t.ro_ascension, { n: b.ascension })})`} />
@@ -151,21 +147,82 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
   );
 }
 
-/** The weapon test in this character's best analysed team (one target). */
-function SheetWeapons({ t, lang, k, name }: { t: Strings; lang: Lang; k: string; name: (k: string) => string }) {
-  const [team, setTeam] = useState<Ranked | null | undefined>(undefined);
+/** Dedicated character optimization hub directly inside the character drawer:
+ *  runs Full Build (solver), Weapons, and Sets & Farming for this character in
+ *  their best Current or Potential team. */
+function SheetOptimizer({ t, lang, k, charName, name, nav }: {
+  t: Strings; lang: Lang; k: string; charName: string; name: (x: string) => string; nav: Nav;
+}) {
+  const [curTeam, setCurTeam] = useState<Ranked | null | undefined>(undefined);
+  const [potTeam, setPotTeam] = useState<Ranked | null | undefined>(undefined);
+  const [usePot, setUsePot] = useState(false);
+  const [optTab, setOptTab] = useState<"solver" | "weapons" | "sets">("solver");
+
   useEffect(() => {
     let live = true;
-    api.gcsimAnalysis()
-      .then((s) => live && setTeam(s?.current ? s.analysis.ranked.find((r) => (r.targets ?? 1) === 1 && r.team.includes(k)) ?? null : null))
-      .catch(() => live && setTeam(null));
+    setCurTeam(undefined);
+    setPotTeam(undefined);
+    Promise.all([
+      api.gcsimAnalysis(false, false).catch(() => null),
+      api.gcsimAnalysis(true, true).catch(() => null),
+    ]).then(([cur, pot]) => {
+      if (!live) return;
+      const cBest = cur?.analysis.ranked.find((r) => (r.targets ?? 1) === 1 && r.team.includes(k)) ?? null;
+      const pBest = pot?.analysis.ranked.find((r) => (r.targets ?? 1) === 1 && r.team.includes(k)) ?? null;
+      setCurTeam(cBest);
+      setPotTeam(pBest);
+      setUsePot(!cBest && !!pBest);
+    });
     return () => { live = false; };
   }, [k]);
-  if (team === undefined) return <Loading text={t.loading} />;
-  if (team === null) return <p className="small muted">{t.ro_weaponNoTeam}</p>;
+
+  const active = usePot ? (potTeam ?? curTeam) : (curTeam ?? potTeam);
+  const isPot = usePot ? !!potTeam : (!curTeam && !!potTeam);
+  const mode = { potential: isPot, maxLevels: isPot };
+
   return (
-    <WeaponTest t={t} lang={lang} entryId={team.entryId} name={name} only={k}
-      caption={fill(t.ro_weaponTeam, { team: team.team.map(name).join(" · "), name: name(k) })} />
+    <section className="ro-opt-hub">
+      <div className="ro-opt-head">
+        <h3>{fill(t.ro_optTitle, { name: charName })}</h3>
+        <div className="row" style={{ marginTop: 0, gap: 6 }}>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, curTeam?.entryId ?? null, false)}>{t.ro_teamsCurrent}</button>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, potTeam?.entryId ?? null, true)}>{t.ro_teamsPotential}</button>
+        </div>
+      </div>
+
+      {curTeam === undefined || potTeam === undefined ? (
+        <Loading text={t.loading} />
+      ) : !active ? (
+        <p className="small muted">{fill(t.ro_optNoTeam, { name: charName })}</p>
+      ) : (
+        <>
+          <div className="ro-opt-ctx">
+            <span className="small muted">
+              {fill(t.ro_optTeamCtx, {
+                mode: isPot ? t.ro_teamsPotential : t.ro_teamsCurrent,
+                team: active.team.map(name).join(" · "),
+              })}
+            </span>
+            {curTeam && potTeam && (
+              <div className="segmented small-seg" role="group">
+                <button className={!isPot ? "on" : ""} onClick={() => setUsePot(false)}>{t.gc_modeCurrent}</button>
+                <button className={isPot ? "on" : ""} onClick={() => setUsePot(true)}>{t.gc_modePotential}</button>
+              </div>
+            )}
+          </div>
+
+          <div className="tm-tabs" role="tablist">
+            <button role="tab" className={optTab === "solver" ? "on" : ""} aria-selected={optTab === "solver"} onClick={() => setOptTab("solver")}>{t.tab_solver}</button>
+            <button role="tab" className={optTab === "weapons" ? "on" : ""} aria-selected={optTab === "weapons"} onClick={() => setOptTab("weapons")}>{t.tab_weapons}</button>
+            <button role="tab" className={optTab === "sets" ? "on" : ""} aria-selected={optTab === "sets"} onClick={() => setOptTab("sets")}>{t.tab_sets}</button>
+          </div>
+
+          {optTab === "solver" && <SolverTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
+          {optTab === "weapons" && <WeaponTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
+          {optTab === "sets" && <SetTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
+        </>
+      )}
+    </section>
   );
 }
 

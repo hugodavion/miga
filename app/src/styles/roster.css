@@ -53,10 +53,18 @@
 .gm-avatar-lg { width: 46px; height: 46px; border-radius: 6px; object-fit: cover; object-position: top; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
 
 .sheet {
-  position: fixed; top: 64px; right: 0; bottom: 0; width: min(500px, 92vw); z-index: 6; overflow: auto; padding: 24px 26px 48px;
+  position: fixed; top: 64px; right: 0; bottom: 0; width: min(620px, 94vw); z-index: 6; overflow: auto; padding: 24px 26px 48px;
   background: var(--char); border-left: 1px solid rgba(224, 58, 72, 0.45); box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
   animation: sheet-in 0.2s ease-out;
 }
+.ro-opt-hub {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 8px;
+  background: rgba(224, 58, 72, 0.04); border: 1px solid rgba(224, 58, 72, 0.28);
+}
+.ro-opt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.ro-opt-head h3 { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; }
+.ro-opt-ctx { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.ro-opt-hub .tm-box { margin: 0; }
 .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
 .drawer-head h2 { font-size: 1.7rem; font-weight: 900; margin: 0; }
 .close { border: 1px solid var(--line); background: var(--panel); width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; color: var(--ink); transition: background 0.14s, border-color 0.14s; }

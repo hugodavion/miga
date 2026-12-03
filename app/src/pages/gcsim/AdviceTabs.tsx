@@ -123,12 +123,16 @@ export function ArtifactTest({ t, lang, entryId, name, mode }: { t: Strings; lan
 }
 
 /** Every 4-piece and 2+2 set each member can wear, measured with the set worn (gcsim). */
-export function SetTest({ t, lang, entryId, name, mode }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode }) {
+export function SetTest({ t, lang, entryId, name, mode, only, caption }: {
+  t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode; only?: string; caption?: string;
+}) {
   const icons = useIcons();
   const a = useAdvice<SetAdvice>("sets", entryId, mode);
   const farm = useAdvice<FarmAdvice>("farm", entryId, mode);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const advice = a.result;
+  const setMembers = advice?.members.filter((m) => !only || m.character === only);
+  const farmMembers = farm.result?.members.filter((m) => !only || m.character === only);
   const line = (s: SetTrial) => {
     const gain = s.dps - s.baseDps;
     const pm = 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations));
@@ -146,10 +150,11 @@ export function SetTest({ t, lang, entryId, name, mode }: { t: Strings; lang: st
     <section className="tm-box">
       <h4>{t.st_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.st_text}</p></details>
+      {caption && <p className="small">{caption}</p>}
       <AdviceControls t={t} lang={lang} kind="sets" entryId={entryId} state={a} label={t.st_run} name={name} mode={mode} />
-      {advice && (
+      {setMembers && (
         <div className="wp-members">
-          {advice.members.map((m) => {
+          {setMembers.map((m) => {
             const confirmed = m.sets.filter((s) => s.iterations > 30);
             const rest = m.sets.filter((s) => s.iterations <= 30);
             return (
@@ -179,9 +184,9 @@ export function SetTest({ t, lang, entryId, name, mode }: { t: Strings; lang: st
       <h4>{t.fm_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.fm_text}</p></details>
       <AdviceControls t={t} lang={lang} kind="farm" entryId={entryId} state={farm} label={t.fm_run} name={name} mode={mode} />
-      {farm.result && (
+      {farmMembers && (
         <div className="wp-members">
-          {farm.result.members.map((m) => (
+          {farmMembers.map((m) => (
             <div className="wp-member" key={m.character}>
               <p><strong>{name(m.character)}</strong></p>
               {m.sets.length === 0 ? <p className="small muted">{t.fm_none}</p> : (
@@ -244,13 +249,16 @@ export function ProgressionTest({ t, lang, entryId, name, mode }: { t: Strings; 
 }
 
 /** Coupled global build solver: weapon × sets × 5★ artifacts under the rotation's ER threshold. */
-export function SolverTest({ t, lang, entryId, name, mode }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode }) {
+export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
+  t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode; only?: string; caption?: string;
+}) {
   const icons = useIcons();
   const [weaponLvl90, setWeaponLvl90] = useState(!!mode?.maxLevels);
   useEffect(() => { if (mode?.maxLevels) setWeaponLvl90(true); }, [mode?.maxLevels]);
   const solverMode: AdviceMode = { ...mode, weaponLvl90 };
   const a = useAdvice<SolverAdvice>("solver", entryId, solverMode);
   const advice = a.result;
+  const members = advice?.members.filter((m) => !only || m.character === only);
   const setLabel = (sets: string[]) =>
     sets.length === 0 ? t.sv_rainbow
       : sets.length === 1 ? name(sets[0])
@@ -265,12 +273,13 @@ export function SolverTest({ t, lang, entryId, name, mode }: { t: Strings; lang:
     <section className="tm-box">
       <h4>{t.sv_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.sv_text}</p></details>
+      {caption && <p className="small">{caption}</p>}
       <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 8, cursor: a.busy ? "default" : "pointer" }}>
         <input type="checkbox" checked={weaponLvl90} disabled={a.busy} onChange={(e) => setWeaponLvl90(e.target.checked)} />
         {t.sv_weaponLvl90}
       </label>
       <AdviceControls t={t} lang={lang} kind="solver" entryId={entryId} state={a} label={t.sv_run} name={name} mode={solverMode} />
-      {advice?.combined && (
+      {!only && advice?.combined && (
         <div className="tm-box" style={{ marginTop: 10 }}>
           <p className="ar-total" style={{ margin: 0 }}>{fill(t.sv_combined, {
             who: advice.combined.changed.map(name).join(", "),
@@ -307,9 +316,9 @@ export function SolverTest({ t, lang, entryId, name, mode }: { t: Strings; lang:
           </ul>
         </div>
       )}
-      {advice && (
+      {members && (
         <div className="wp-members">
-          {advice.members.map((m) => (
+          {members.map((m) => (
             <div className="wp-member" key={m.character}>
               <p>
                 <strong>{name(m.character)}</strong>{" "}

@@ -1,4 +1,5 @@
 import { forgetAdvice } from "./advice";
+import { setPotentialMode } from "./analysis_store";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, type ImportView } from "./api";
 import { strings, type Lang } from "./i18n";
@@ -9,12 +10,13 @@ import { Gcsim } from "./pages/Gcsim";
 import { About } from "./About";
 
 /** The app links the player's export (JSON) to gcsim: their account, their best
- *  teams as gcsim simulates them, and each character as exported and as gcsim sees it. */
-export type Page = "home" | "gcsim" | "roster";
+ *  teams (current & potential) as gcsim simulates them, and each character. */
+export type Page = "home" | "gcsim" | "potential" | "roster";
 
 const PAGES: { id: Page; icon: ReactNode }[] = [
   { id: "home", icon: <IconHome /> },
   { id: "gcsim", icon: <IconTeams /> },
+  { id: "potential", icon: <IconTeams /> },
   { id: "roster", icon: <IconRoster /> },
 ];
 
@@ -22,8 +24,8 @@ const PAGES: { id: Page; icon: ReactNode }[] = [
 export interface Nav {
   go: (p: Page) => void;
   openCharacter: (k: string) => void;
-  /** "My teams", optionally filtered on teams with this character. */
-  openTeams: (withCharacter?: string | null, entryId?: string | null) => void;
+  /** Opens Current or Potential teams, optionally filtered on one character or team. */
+  openTeams: (withCharacter?: string | null, entryId?: string | null, potential?: boolean) => void;
 }
 
 export function App() {
@@ -65,11 +67,20 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const goPage = (p: Page) => {
+    if (p === "gcsim") setPotentialMode(false);
+    if (p === "potential") setPotentialMode(true);
+    setPage(p);
+  };
   const label = (p: Page) => t[`nav_${p}` as const];
   const nav: Nav = {
-    go: setPage,
+    go: goPage,
     openCharacter: (k) => { setSelected(k); setPage("roster"); },
-    openTeams: (k = null, entry = null) => { setTeamsWith(k); setTeamsEntry(entry); setPage("gcsim"); },
+    openTeams: (k = null, entry = null, pot = false) => {
+      setTeamsWith(k);
+      setTeamsEntry(entry);
+      goPage(pot ? "potential" : "gcsim");
+    },
   };
 
   return (
@@ -84,7 +95,7 @@ export function App() {
         <nav className="topnav" aria-label={t.navLabel}>
           {PAGES.map((p, i) => (
             <button key={p.id} className={`topnav-item ${page === p.id ? "on" : ""}`} aria-current={page === p.id ? "page" : undefined}
-              onClick={() => setPage(p.id)} title={`${label(p.id)} (${i + 1})`}>
+              onClick={() => goPage(p.id)} title={`${label(p.id)} (${i + 1})`}>
               <span className="topnav-icon">{p.icon}</span>
               <span>{label(p.id)}</span>
             </button>
@@ -103,14 +114,15 @@ export function App() {
       <main className="viewport" key={`${page}-${epoch}`}>
         <div className="page-enter" key={page}>
           <div className="page-header">
-            <span className="page-eyebrow">M.I.G.A. · {page === "home" ? "GENSHIN IMPACT" : page === "gcsim" ? "GCSIM" : "ROSTER"}</span>
+            <span className="page-eyebrow">M.I.G.A. · {page === "home" ? "GENSHIN IMPACT" : page === "gcsim" ? "GCSIM · ACTUEL" : page === "potential" ? "GCSIM · POTENTIEL" : "ROSTER"}</span>
             <h1 className="page-title">{label(page)}</h1>
           </div>
           {page === "home" && (
             <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} nav={nav}
               onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
           )}
-          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} />}
+          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={false} />}
+          {page === "potential" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={true} />}
           {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} nav={nav} />}
           <p className="disclaimer">{t.disclaimer}</p>
         </div>
