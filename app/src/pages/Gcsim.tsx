@@ -1,5 +1,5 @@
-import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { runAnalysisAction, setAnalysisError, setPotentialMode, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
@@ -25,15 +25,12 @@ interface Props {
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: Props) {
+  const { potential, busy, progress, error, epoch } = useAnalysisStore();
   const [status, setStatus] = useState<GcsimStatus | null>(null);
-  const [potential, setPotential] = useState(false);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
   const [customDesc, setCustomDesc] = useState("");
   const [customCfg, setCustomCfg] = useState("");
-  const [busy, setBusy] = useState<"install" | "sync" | "analyze" | null>(null);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
   useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
   const [selected, setSelected] = useState<string | null>(entryId);
@@ -51,26 +48,19 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
     api.gcsimStatus().then(setStatus),
     api.gcsimAnalysis(pot).then(setSaved),
     api.customRotationsList?.().then(setCustoms).catch(() => {}),
-  ]).catch((e) => setError(errorText(t, e)));
-  useEffect(() => { refresh(potential); }, [view, potential]);
-  useEffect(() => {
-    const un = listen<{ done: number; total: number }>("gcsim-progress", (e) => setProgress(e.payload));
-    return () => { un.then((f) => f()); };
-  }, []);
+  ]).catch((e) => setAnalysisError(errorText(t, e)));
+  useEffect(() => { refresh(potential); }, [view, potential, epoch]);
 
   const name = (k: string) => view?.names[k] ?? k;
   const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
-    setBusy(what);
     // A new analysis replaces the precise runs of the old one.
     if (what === "analyze") setPrecise({});
-    setError(null);
-    setProgress(null);
-    f().then(() => refresh(potential)).catch((e) => setError(errorText(t, e, name))).finally(() => { setBusy(null); setProgress(null); });
+    runAnalysisAction(what, f, (e) => errorText(t, e, name));
   };
   const runPrecise = (id: string) => {
     setRunning(id);
-    api.gcsimSimulate(id).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setError(errorText(t, e, name))).finally(() => setRunning(null));
+    api.gcsimSimulate(id).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
   };
 
   const ranked = saved?.analysis.ranked ?? [];
@@ -118,8 +108,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
             {ready && (
               <div className="tm-head-side">
                 <div className="segmented small-seg" role="group">
-                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(false)}>{t.gc_modeCurrent}</button>
-                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(true)}>{t.gc_modePotential}</button>
+                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
+                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
                 </div>
               </div>
             )}
@@ -154,8 +144,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
             <div className="tm-sidebar-controls">
               <div className="tm-ctrl-row">
                 <div className="segmented small-seg" role="group">
-                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(false)}>{t.gc_modeCurrent}</button>
-                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotential(true)}>{t.gc_modePotential}</button>
+                  <button className={!potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
+                  <button className={potential ? "on" : ""} disabled={!!busy} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
                 </div>
                 {analyzeButton}
               </div>
@@ -204,10 +194,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
                     <input className="select" style={{ flex: 1, minWidth: 0 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
                     <button className="btn small" disabled={!customCfg.trim()} onClick={() => {
-                      setError(null);
+                      setAnalysisError(null);
                       api.customRotationAdd(customDesc, customCfg)
                         .then(() => { setCustomDesc(""); setCustomCfg(""); refresh(potential); })
-                        .catch((e) => setError(errorText(t, e, name)));
+                        .catch((e) => setAnalysisError(errorText(t, e, name)));
                     }}>{t.gc_customAdd}</button>
                   </div>
                   <textarea className="tm-config-text" rows={3} style={{ width: "100%", resize: "vertical" }}
@@ -217,7 +207,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
                       {customs.map((c) => (
                         <li key={c.id} className="row" style={{ justifyContent: "space-between", gap: 6, marginTop: 4 }}>
                           <span><strong>{c.team.join(" · ")}</strong>{c.description ? ` — ${c.description}` : ""}</span>
-                          <button className="btn ghost small" onClick={() => api.customRotationRemove(c.id).then(() => refresh(potential)).catch((e) => setError(errorText(t, e, name)))}>{t.gc_customRemove}</button>
+                          <button className="btn ghost small" onClick={() => api.customRotationRemove(c.id).then(() => refresh(potential)).catch((e) => setAnalysisError(errorText(t, e, name)))}>{t.gc_customRemove}</button>
                         </li>
                       ))}
                     </ul>

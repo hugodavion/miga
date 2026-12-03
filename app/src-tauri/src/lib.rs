@@ -23,6 +23,8 @@ struct AppState {
     rotations: Mutex<Option<std::sync::Arc<gcsim_cmd::Cache>>>,
     /// Set to stop the running analysis.
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// True while an account analysis is running, preventing overlapping runs.
+    analyzing: std::sync::Arc<std::sync::atomic::AtomicBool>,
     /// gcsim serving a result to its viewer, if one is running.
     viewer: Mutex<Option<gcsim_cmd::simulate::ViewerRun>>,
 }

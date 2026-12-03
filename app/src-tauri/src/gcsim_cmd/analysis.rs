@@ -91,6 +91,21 @@ pub async fn gcsim_analyze(
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let acc = account(&state)?;
+    // Prevent two analyses from running concurrently and emitting interleaved progress.
+    if state
+        .analyzing
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return Err("An analysis is already running".into());
+    }
+    struct Guard(std::sync::Arc<std::sync::atomic::AtomicBool>);
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            self.0.store(false, Ordering::SeqCst);
+        }
+    }
+    let _running_guard = Guard(state.analyzing.clone());
     let work = data_dir(&app)?.join("gcsim").join("runs");
     let out = analysis_file(&app, potential)?;
     let measured_out = measured_path(&app)?;
