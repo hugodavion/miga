@@ -149,6 +149,7 @@ h3 { font-family: var(--ui); font-size: 0.85rem; font-weight: 800; margin: 20px 
 
 input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; vertical-align: -2px; }
 .ele { display: inline-block; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); background: var(--muted); vertical-align: middle; }
+.ele-svg { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; flex-shrink: 0; }
 .ele-pyro { background: var(--pyro); color: var(--pyro); }
 .ele-hydro { background: var(--hydro); color: var(--hydro); }
 .ele-anemo { background: var(--anemo); color: var(--anemo); }

@@ -22,11 +22,9 @@ export function useIcons(): Record<string, string> {
   return map;
 }
 
-/** High-res character gacha card art derived from its avatar icon, with avatar fallback. */
+/** Character icon URL (from Genshin Optimizer GitHub assets). */
 export function portraitUrl(icons: Record<string, string>, key: string): string | undefined {
-  const base = icons[key];
-  if (!base) return undefined;
-  return base.replace("UI_AvatarIcon_", "UI_Gacha_AvatarImg_");
+  return icons[key];
 }
 
 /** Square icon (character avatar, weapon, or artifact set). */

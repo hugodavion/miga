@@ -3,6 +3,7 @@ import type { Nav } from "../App";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Loading, Margin, Step, errorText, margin, num, onArrows, problemText } from "../ui";
+import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { abyssPairs } from "../pairs";
 
 interface Props {
@@ -20,6 +21,7 @@ const fmt = num;
 
 /** Home: the account as exported (JSON) and its best teams as gcsim ranks them. */
 export function Home(p: Props) {
+  const icons = useIcons();
   // undefined while it is read, null when there is none.
   const [saved, setSaved] = useState<SavedAnalysis | null | undefined>(undefined);
   useEffect(() => { if (p.view) api.gcsimAnalysis().then(setSaved).catch(() => setSaved(null)); }, [p.view]);
@@ -42,6 +44,15 @@ export function Home(p: Props) {
             <div className="hm-best-main">
               <span className="tm-pill">{t.hm_bestTitle}</span>
               <h2 className="hm-best-team">{best.team.map(name).join(" · ")}</h2>
+              <div className="hm-best-roster">
+                {best.team.map((k) => (
+                  <button key={k} className="hm-best-char" style={{ borderTopColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}
+                    onClick={() => p.nav.openCharacter(k)}>
+                    <GameIcon src={iconUrl(icons, k)} className="hm-best-avatar" />
+                    <span className="small">{name(k)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="hm-best-side">
               <div className="tm-big">{fmt(best.dps, lang)} <span className="small muted">DPS</span></div>

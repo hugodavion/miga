@@ -35,16 +35,26 @@
 
 /* Best Team Spotlight Banner */
 .hm-best {
-  display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; justify-content: space-between;
-  margin: 0 0 28px; padding: 24px 28px;
+  display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;
+  margin: 0 0 28px; padding: 20px 26px;
   border-radius: 8px; border: 1px solid rgba(224, 58, 72, 0.45);
   background:
     radial-gradient(480px 220px at 100% 0%, rgba(224, 58, 72, 0.14), transparent 70%),
     linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
   box-shadow: 0 0 28px rgba(224, 58, 72, 0.12);
 }
-.hm-best-main { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.hm-best-team { margin: 0; font-size: 1.75rem; font-weight: 900; line-height: 1.2; }
+.hm-best-main { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.hm-best-team { margin: 0; font-size: 1.55rem; font-weight: 900; line-height: 1.2; }
+.hm-best-roster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 520px; }
+.hm-best-char {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px;
+  border-radius: 6px; border: 1px solid var(--line); border-top-width: 3px; background: rgba(13, 14, 18, 0.72);
+  color: var(--ink); font-weight: 700; text-align: center;
+  transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
+}
+.hm-best-char:hover { transform: translateY(-2px); background: var(--panel-hi); border-color: rgba(224, 58, 72, 0.6); }
+.hm-best-char span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; }
+.hm-best-avatar { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; object-position: top; background: var(--panel-2); }
 .hm-best-side { flex: 0 1 340px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .hm-best-side .tm-big { color: var(--gold); }
 

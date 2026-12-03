@@ -5,7 +5,35 @@ import { fill, type Strings } from "./i18n";
 export const Stars = ({ n }: { n: number | null }) =>
   n ? <span className={`stars r${n}`}>{"★".repeat(n)}</span> : <span className="muted">?</span>;
 
-export const Dot = ({ element }: { element: string | null }) => <span className={`ele ele-${element ?? "none"}`} />;
+const ELE_PATHS: Record<string, string> = {
+  // Pyro: stylized flame
+  pyro: "M12 2C9.5 6 7 8.5 7 13a5 5 0 0 0 10 0c0-3-1.6-5.2-2.8-6.8-.3 1.4-1.2 2.4-2.2 2.6.5-2.1.6-4.5 0-6.8Z",
+  // Hydro: crisp water droplet with inner wave
+  hydro: "M12 2.5C8 8 6 11 6 14.5a6 6 0 0 0 12 0C18 11 16 8 12 2.5Zm0 15.5a3.5 3.5 0 0 1-3.5-3.5c0-.6.1-1.2.4-1.7.7 1.3 2 2.2 3.6 2.2 1.1 0 2.1-.4 2.9-1.1A3.5 3.5 0 0 1 12 18Z",
+  // Anemo: stylized wind swirl
+  anemo: "M4 11h10.5a2.5 2.5 0 1 0-2.3-3.5M3 15h14a2.5 2.5 0 1 1-2.2 3.6M6 7h5.5a2 2 0 1 0-1.8-2.8",
+  // Electro: sharp lightning crest
+  electro: "M13.5 2 5 13h6l-1.5 9L19 10.5h-6L13.5 2Z",
+  // Dendro: heart-shaped leaf with stem
+  dendro: "M12 3C7 5.5 4.5 9.5 5.5 14c.8 3.2 3.5 5 6.5 5s5.7-1.8 6.5-5C19.5 9.5 17 5.5 12 3Zm0 4v11m0-6-3-2m3 4 3-2",
+  // Cryo: 6-point snowflake crystal
+  cryo: "M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5",
+  // Geo: faceted diamond crystal
+  geo: "M12 2 4.5 9.5 12 22l7.5-12.5L12 2Zm0 4.5 3.8 3.8L12 17.5 8.2 10.3 12 6.5Z",
+};
+
+export const Dot = ({ element }: { element: string | null }) => {
+  const path = element ? ELE_PATHS[element] : undefined;
+  if (!path) return <span className="ele ele-none" />;
+  const strokeOnly = element === "anemo" || element === "cryo";
+  return (
+    <svg className={`ele-svg txt-${element}`} viewBox="0 0 24 24" aria-hidden="true"
+      fill={strokeOnly ? "none" : "currentColor"} stroke="currentColor"
+      strokeWidth={strokeOnly ? 2.1 : 0.6} strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} />
+    </svg>
+  );
+};
 
 /** A whole number in the UI language. Narrow no-break spaces (fr) become plain no-break
  *  spaces: the display font has no glyph for them. */
