@@ -14,21 +14,25 @@ export const IconClose = () => (
   <svg {...base} width={18} height={18}><path d="M6 6l12 12M18 6L6 18" /></svg>
 );
 
-/** Original geometric oni mask emblem (no third-party or game art). */
+/** Original comic-style oni gang crest emblem (no third-party or game art). */
 export const OniMark = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    {/* Back crimson badge diamond */}
+    <path d="M32 4 L60 32 L32 60 L4 32 Z" fill="#e02d3c" stroke="#060609" strokeWidth="3.5" strokeLinejoin="round" />
     {/* Horns */}
-    <path d="M16 24 C10 14, 13 6, 20 8 C19 14, 21 18, 25 20 Z" fill="#bb4334" stroke="#070305" strokeWidth="3" strokeLinejoin="round" />
-    <path d="M48 24 C54 14, 51 6, 44 8 C45 14, 43 18, 39 20 Z" fill="#bb4334" stroke="#070305" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M16 25 C8 14, 11 4, 21 7 C19 14, 22 18, 26 21 Z" fill="#f5c443" stroke="#060609" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M48 25 C56 14, 53 4, 43 7 C45 14, 42 18, 38 21 Z" fill="#f5c443" stroke="#060609" strokeWidth="3" strokeLinejoin="round" />
     {/* Mask silhouette */}
-    <path d="M14 26 C14 17, 50 17, 50 26 L52 40 C52 51, 42 58, 32 58 C22 58, 12 51, 12 40 Z" fill="#2a1420" stroke="#856039" strokeWidth="3" strokeLinejoin="round" />
-    {/* Brow accent */}
-    <path d="M19 28 L29 33 M45 28 L35 33" stroke="#e9be62" strokeWidth="3" strokeLinecap="round" />
-    {/* Eyes */}
-    <path d="M20 35 L28 37 L23 41 Z" fill="#e9be62" />
-    <path d="M44 35 L36 37 L41 41 Z" fill="#e9be62" />
-    {/* Fanged grin */}
-    <path d="M22 46 Q32 51 42 46" stroke="#bb4334" strokeWidth="3" strokeLinecap="round" />
-    <path d="M25 47 L27 43 L29 48 M35 48 L37 43 L39 47" fill="#f8f7f6" />
+    <path d="M13 26 C13 17, 51 17, 51 26 L53 39 C53 50, 43 57, 32 57 C21 57, 11 50, 11 39 Z" fill="#16141c" stroke="#060609" strokeWidth="3.5" strokeLinejoin="round" />
+    {/* War-paint crimson stripes */}
+    <path d="M17 31 L24 35 M47 31 L40 35" stroke="#e02d3c" strokeWidth="3.5" strokeLinecap="round" />
+    {/* Fierce golden eyes */}
+    <path d="M18 35 L29 38 L22 43 Z" fill="#f5c443" stroke="#060609" strokeWidth="1.5" strokeLinejoin="round" />
+    <path d="M46 35 L35 38 L42 43 Z" fill="#f5c443" stroke="#060609" strokeWidth="1.5" strokeLinejoin="round" />
+    {/* Forehead gold stud */}
+    <path d="M32 22 L35 27 L32 31 L29 27 Z" fill="#ffe07d" stroke="#060609" strokeWidth="1.5" strokeLinejoin="round" />
+    {/* Fanged cartoon grin */}
+    <path d="M20 46 Q32 53 44 46" stroke="#e02d3c" strokeWidth="3.5" strokeLinecap="round" />
+    <path d="M23 47 L26 42 L29 49 M35 49 L38 42 L41 47" fill="#faf8f5" stroke="#060609" strokeWidth="1.5" strokeLinejoin="round" />
   </svg>
 );

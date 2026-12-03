@@ -14,16 +14,16 @@
 .roster .toolbar { position: sticky; top: -10px; z-index: 2; padding: 10px 0 14px; background: linear-gradient(180deg, rgba(23,12,18,0.96) 65%, rgba(23,12,18,0)); }
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
 .char-card {
-  position: relative; text-align: left; border-radius: 14px; padding: 16px 16px 14px; overflow: hidden; border: var(--outline);
-  background: var(--panel); display: flex; flex-direction: column; gap: 6px; min-height: 130px; box-shadow: var(--hard);
-  transition: transform 0.16s cubic-bezier(.2,1.8,.4,1), box-shadow 0.16s; animation: chip-in 0.35s both;
+  position: relative; text-align: left; border-radius: 4px 20px 4px 20px; padding: 16px 16px 14px; overflow: hidden; border: var(--outline);
+  background: var(--panel); display: flex; flex-direction: column; gap: 6px; min-height: 132px; box-shadow: var(--hard), var(--rim);
+  transition: transform 0.16s cubic-bezier(.2, 1.8, .4, 1), box-shadow 0.16s, border-color 0.16s; animation: chip-in 0.32s both;
 }
-.char-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--el, var(--muted)); }
-.char-card::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 120px; height: 120px; background: var(--el, transparent); opacity: 0.16; transform: rotate(45deg); }
+.char-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: var(--el, var(--muted)); }
+.char-card::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 120px; height: 120px; background: var(--el, transparent); opacity: 0.2; transform: rotate(45deg); }
 .char-card.r5 { background-image: var(--r5); }
 .char-card.r4 { background-image: var(--r4); }
-.char-card:hover, .char-card.sel { transform: translate(-3px, -4px) rotate(-1deg); box-shadow: 8px 9px 0 var(--red); }
-.char-card.sel { border-color: var(--red); }
+.char-card:hover, .char-card.sel { transform: translate(-3px, -4px) rotate(-1deg); box-shadow: 7px 7px 0 var(--red); border-color: var(--gold); }
+.char-card.sel { border-color: var(--red); box-shadow: 7px 7px 0 var(--gold); }
 .char-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .char-name { font-family: var(--ui); font-size: 1.1rem; letter-spacing: 0.02em; }
 .char-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; margin-top: auto; color: var(--muted); }
