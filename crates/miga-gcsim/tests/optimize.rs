@@ -238,3 +238,55 @@ fn set_bonuses_are_replaced_for_one_character_only() {
     let none = with_set_bonuses(cfg, "skirk", &[]);
     assert!(!none.contains("skirk add set="));
 }
+
+#[test]
+fn solver_resolves_aliases_and_appends_extra_stats() {
+    use miga_gcsim::optimize::{alias_in_config, with_extra_stats};
+    let cfg = "kazuha char lvl=90/90 cons=0 talent=9,9,9;\nkazuha add weapon=\"favoniussword\" refine=5 lvl=90/90;\n";
+    let team = vec!["kaedeharakazuha".to_string()];
+    let alias = alias_in_config(cfg, &team, "kaedeharakazuha");
+    assert_eq!(alias, "kazuha");
+    let bumped = with_extra_stats(cfg, &alias, "er", 0.25);
+    assert!(bumped.contains("kazuha add stats er=0.250000;"));
+    assert!(bumped.find("er=0.250000").unwrap() < bumped.find("add weapon").unwrap());
+}
+
+#[test]
+fn solver_finds_globally_optimal_er_constrained_four_piece_build() {
+    use miga_gcsim::optimize::{SetTarget, StatWeights, solve_artifacts};
+    // 5 slots of Emblem: sands #2 has high Crit (0% ER), sands #3 has ER mainstat (51.8% ER).
+    // Without ER constraint, solver picks high-crit sands #2.
+    // With 50% ER constraint, solver switches to ER sands #3 while keeping 4pc Emblem + best off-piece goblet!
+    let json = r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[{"key":"Xiangling","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}}],
+        "artifacts":[
+            {"setKey":"EmblemOfSeveredFate","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"Xiangling","substats":[{"key":"critRate_","value":10.0}]},
+            {"setKey":"EmblemOfSeveredFate","slotKey":"plume","level":20,"rarity":5,"mainStatKey":"atk","location":"Xiangling","substats":[{"key":"critRate_","value":10.0}]},
+            {"setKey":"EmblemOfSeveredFate","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"atk_","location":"Xiangling","substats":[{"key":"critRate_","value":15.0}]},
+            {"setKey":"EmblemOfSeveredFate","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"enerRech_","location":"","substats":[{"key":"critRate_","value":5.0}]},
+            {"setKey":"EmblemOfSeveredFate","slotKey":"goblet","level":20,"rarity":5,"mainStatKey":"pyro_dmg_","location":"","substats":[{"key":"critRate_","value":3.0}]},
+            {"setKey":"CrimsonWitchOfFlames","slotKey":"goblet","level":20,"rarity":5,"mainStatKey":"pyro_dmg_","location":"","substats":[{"key":"critRate_","value":18.0}]},
+            {"setKey":"EmblemOfSeveredFate","slotKey":"circlet","level":20,"rarity":5,"mainStatKey":"critDMG_","location":"Xiangling","substats":[{"key":"critRate_","value":10.0}]}
+        ]}"#;
+    let acc = import_good_str(json).unwrap().account;
+    let gd = miga_gamedata::embedded();
+    let team = vec!["Xiangling".to_string()];
+    let mut w = StatWeights::new();
+    w.insert("critRate_".into(), 100_000.0);
+    w.insert("critDMG_".into(), 50_000.0);
+    w.insert("atk_".into(), 20_000.0);
+    w.insert("pyro_dmg_".into(), 30_000.0);
+
+    let target = SetTarget::FourPiece("EmblemOfSeveredFate".into());
+    // Unconstrained: picks ATK/high-crit sands (#2) and off-piece CW goblet (#5).
+    let (p_no_er, _, er0) = solve_artifacts(gd, &acc, "Xiangling", &team, &w, &target, 0.0).unwrap();
+    assert_eq!(p_no_er[2], 2);
+    assert_eq!(p_no_er[3], 5);
+    assert!(er0 < 0.01);
+
+    // Constrained to >= 50% artifact ER: switches to ER sands (#3), keeps off-piece CW goblet (#5)!
+    let (p_er, _, er1) = solve_artifacts(gd, &acc, "Xiangling", &team, &w, &target, 0.50).unwrap();
+    assert_eq!(p_er[2], 3);
+    assert_eq!(p_er[3], 5);
+    assert!(er1 >= 0.50);
+}

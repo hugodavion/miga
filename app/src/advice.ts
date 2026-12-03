@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 import { api } from "./api";
 
-export type AdviceKind = "weapons" | "artifacts" | "sets" | "progression";
+export type AdviceKind = "weapons" | "artifacts" | "sets" | "progression" | "solver";
 
 export interface AdviceState<T> {
   result: T | null;
@@ -45,6 +45,7 @@ const runners: Record<AdviceKind, (entryId: string) => Promise<unknown>> = {
   weapons: api.gcsimWeapons,
   artifacts: api.gcsimArtifacts,
   sets: api.gcsimSets,
+  solver: api.gcsimSolve,
   progression: api.gcsimProgression,
 };
 

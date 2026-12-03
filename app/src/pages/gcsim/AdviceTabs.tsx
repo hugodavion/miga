@@ -1,6 +1,6 @@
 import { useAdvice } from "../../advice";
 import { useEffect, useState } from "react";
-import type { ArtifactAdvice, MemberWeapons, SetAdvice, SetTrial, StepGain, WeaponTrial } from "../../api";
+import type { ArtifactAdvice, MemberWeapons, SetAdvice, SetTrial, SolvedBuild, SolverAdvice, StepGain, WeaponTrial } from "../../api";
 import { GainChart, type GainRow } from "../../charts";
 import { fill, tr, type Strings } from "../../i18n";
 import { num, problemText, Verdict } from "../../ui";
@@ -203,6 +203,79 @@ export function ProgressionTest({ t, lang, entryId, name }: { t: Strings; lang: 
           })}
         </ol>
       </>))}
+    </section>
+  );
+}
+
+/** Coupled global build solver: weapon × sets × 5★ artifacts under the rotation's ER threshold. */
+export function SolverTest({ t, lang, entryId, name }: { t: Strings; lang: string; entryId: string; name: (k: string) => string }) {
+  const a = useAdvice<SolverAdvice>("solver", entryId);
+  const advice = a.result;
+  const setLabel = (sets: string[]) =>
+    sets.length === 0 ? t.sv_rainbow
+      : sets.length === 1 ? name(sets[0])
+      : fill(t.st_pair, { a: name(sets[0]), b: name(sets[1]) });
+  const line = (b: SolvedBuild) => {
+    const gain = b.dps - b.baseDps;
+    const pm = 1.96 * Math.hypot(se(b.sd, b.iterations), se(b.baseSd, b.iterations));
+    const sign = (gain >= 0 ? "+" : "−") + num(Math.abs(gain), lang);
+    return fill(Math.abs(gain) <= pm ? t.st_tie : t.st_gain, { gain: sign, pm: num(pm, lang), it: num(b.iterations, lang) });
+  };
+  return (
+    <section className="tm-box">
+      <h4>{t.sv_title}</h4>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.sv_text}</p></details>
+      <AdviceControls t={t} lang={lang} kind="solver" entryId={entryId} state={a} label={t.sv_run} name={name} />
+      {advice && (
+        <div className="wp-members">
+          {advice.members.map((m) => (
+            <div className="wp-member" key={m.character}>
+              <p>
+                <strong>{name(m.character)}</strong>{" "}
+                <span className="small muted">
+                  {m.baseEnergyWait >= 0.5
+                    ? fill(t.sv_erNeed, { cur: num(m.baseEr, lang), wait: m.baseEnergyWait.toLocaleString(lang, { maximumFractionDigits: 1 }), target: num(m.erTarget, lang) })
+                    : fill(t.sv_erOk, { cur: num(m.baseEr, lang) })}
+                </span>
+              </p>
+              {m.builds.length === 0 ? <p className="small muted">{t.sv_none}</p> : (
+                <>
+                  <GainChart
+                    rows={m.builds.map((b, i) => ({
+                      key: `${b.weapon}-${i}`,
+                      label: `${i + 1}. ${name(b.weaponKey)} R${b.refinement} · ${setLabel(b.sets)}`,
+                      gain: b.dps - b.baseDps,
+                      pm: 1.96 * Math.hypot(se(b.sd, b.iterations), se(b.baseSd, b.iterations)),
+                    }))}
+                    format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains}
+                  />
+                  <ol className="ar-list">
+                    {m.builds.map((b, i) => {
+                      const gain = b.dps - b.baseDps;
+                      const pm = 1.96 * Math.hypot(se(b.sd, b.iterations), se(b.baseSd, b.iterations));
+                      return (
+                        <li key={`${b.weapon}-${i}`}>
+                          <div>
+                            <Verdict t={t} gain={gain} pm={pm} />{" "}
+                            <strong>{name(b.weaponKey)} R{b.refinement}</strong>{" "}
+                            <span className="small muted">({fill(t.ro_level, { n: b.weaponLevel })}{b.weaponCurrent ? `, ${t.st_wearing}` : b.weaponHeldBy ? `, ${fill(t.wp_heldShort, { name: name(b.weaponHeldBy) })}` : ""})</span>{" "}
+                            · <strong>{setLabel(b.sets)}</strong>{" "}
+                            · <span className={gain > pm ? "st-gain" : "muted"}>{line(b)}</span>
+                          </div>
+                          <div className="small muted">
+                            {b.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}
+                          </div>
+                          <WhyView t={t} lang={lang} name={name} before={b.before} after={b.after} />
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

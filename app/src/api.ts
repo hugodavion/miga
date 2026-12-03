@@ -119,6 +119,16 @@ export interface ArtifactAdvice {
 export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; set?: string; mainStat: string; level: number; current: boolean; heldBy: string | null }
 export interface SetTrial { set: string; second?: string | null; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number; before?: Why | null; after?: Why | null; }
 export interface SetAdvice { measured: number; members: { character: string; sets: SetTrial[] }[] }
+/** One full coupled build (weapon + sets + 5 artifacts) measured by gcsim (`optimize::solver`). */
+export interface SolvedBuild {
+  weapon: number; weaponKey: string; refinement: number; weaponLevel: number;
+  weaponCurrent: boolean; weaponHeldBy: string | null;
+  sets: string[]; pieces: SetPiece[];
+  dps: number; sd: number; baseDps: number; baseSd: number; iterations: number;
+  before?: Why | null; after?: Why | null;
+}
+export interface MemberSolved { character: string; erTarget: number; baseEr: number; baseEnergyWait: number; builds: SolvedBuild[] }
+export interface SolverAdvice { measured: number; members: MemberSolved[] }
 /** One step of a member measured alone (talent, level, weapon level). */
 export interface StepGain {
   character: string; step: "attack" | "skill" | "burst" | "level90" | "weaponLevel90"; from: number; to: number;
@@ -158,6 +168,7 @@ export const api = {
   gcsimWeapons: (entryId: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId }),
   gcsimArtifacts: (entryId: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId }),
   gcsimSets: (entryId: string) => invoke<SetAdvice>("gcsim_sets", { entryId }),
+  gcsimSolve: (entryId: string) => invoke<SolverAdvice>("gcsim_solve", { entryId }),
   gcsimProgression: (entryId: string) => invoke<StepGain[]>("gcsim_progression", { entryId }),
   gcsimSavedAdvice: (kind: string, entryId: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId }),
   gcsimSimulate: (entryId: string) => invoke<SimView>("gcsim_simulate", { entryId }),

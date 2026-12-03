@@ -21,11 +21,13 @@ use std::sync::atomic::AtomicBool;
 mod artifacts;
 mod progression;
 mod sets;
+mod solver;
 mod weapons;
 
 pub use artifacts::*;
 pub use progression::*;
 pub use sets::*;
+pub use solver::*;
 pub use weapons::*;
 
 /// How a weapon test runs.

@@ -5,7 +5,7 @@ import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
 import { auraName, elementName, reactionName } from "../names";
 import { errorText, Loading, margin, Margin, onArrows, Step } from "../ui";
-import { ArtifactTest, ProgressionTest, SetTest, WeaponTest } from "./gcsim/AdviceTabs";
+import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { Compare, ConfigView, SourceBar } from "./gcsim/CompareTab";
 import { count, fmt, pct, reactionsOf, sorted } from "./gcsim/shared";
 
@@ -212,7 +212,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null }: P
 }
 
 /** Tabs of a team's detail; the one open stays open when another team is picked. */
-const TABS = ["overview", "weapons", "artifacts", "sets", "progression", "compare", "config"] as const;
+const TABS = ["overview", "solver", "weapons", "artifacts", "sets", "progression", "compare", "config"] as const;
 type Tab = (typeof TABS)[number];
 
 const carryOf = (r: Ranked) => Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -390,6 +390,7 @@ function TeamDetail({ r, rank, t, lang, name, element, precise, running, onPreci
         </>)}
 
         {tg > 1 && tab !== "config" && <p className="small muted">{fill(t.gc_totalsNote, { n: tg })}</p>}
+        {tab === "solver" && <SolverTest t={t} lang={lang} entryId={r.entryId} name={name} />}
         {tab === "weapons" && <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} />}
         {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} />}
         {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} />}

@@ -1,0 +1,993 @@
+//! Coupled global build optimizer: measures exact per-stat DPS weights and the
+//! rotation's energy-recharge threshold via gcsim, solves globally over owned
+//! weapons × sets (4pc, 2+2, rainbow) × 5★ artifacts in pure Rust (< 5 ms), and
+//! confirms the best concrete builds with gcsim.
+//!
+//! Every DPS figure returned is a real gcsim measurement of a concrete owned build.
+
+use super::{
+    Options, SetPiece, Why, artifact_candidates, fight_config, measure, sets_covering,
+    with_set_bonuses,
+};
+use crate::analysis::Measured;
+use crate::kqm::Entry;
+use crate::{char_key, keys};
+use miga_account::Account;
+use miga_account::model::{Artifact, Slot};
+use miga_gamedata::GameData;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// Top confirmed builds kept per member.
+pub const CONFIRM_BUILDS: usize = 3;
+/// Top candidate weapons carried into the coupled weapon × set × artifact stage.
+const TOP_WEAPONS: usize = 3;
+/// Top 4-piece sets and 2+2 pairs carried into the coupled stage.
+const TOP_4PC: usize = 4;
+const TOP_2P2: usize = 4;
+/// Energy wait (seconds per fight) above which a character is considered ER-starved.
+const ER_WAIT_THRESHOLD: f64 = 0.5;
+
+/// Marginal team DPS per unit of each GOOD stat key (fractions for `%` stats, raw for flat/EM).
+pub type StatWeights = BTreeMap<String, f64>;
+
+/// Target set bonus configuration for the fast artifact solver.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SetTarget {
+    FourPiece(String),
+    TwoPlusTwo(String, String),
+    Rainbow,
+}
+
+/// One complete concrete build (weapon + 5 artifacts) measured by gcsim.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SolvedBuild {
+    /// Index in the export's weapon list.
+    pub weapon: usize,
+    pub weapon_key: String,
+    pub refinement: u32,
+    pub weapon_level: u32,
+    pub weapon_current: bool,
+    pub weapon_held_by: Option<String>,
+    /// Active set bonuses of the 5 pieces (1 for 4pc, 2 for 2+2, 0 for rainbow).
+    pub sets: Vec<String>,
+    /// All 5 equipped artifacts, in `Slot::ALL` order.
+    pub pieces: Vec<SetPiece>,
+    /// Team DPS with this build, and with the build as exported, at the same fights.
+    pub dps: f64,
+    pub sd: f64,
+    pub base_dps: f64,
+    pub base_sd: f64,
+    pub iterations: u64,
+    #[serde(default)]
+    pub before: Option<Why>,
+    #[serde(default)]
+    pub after: Option<Why>,
+}
+
+/// Coupled build optimization result for one team member.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemberSolved {
+    pub character: String,
+    /// ER % target measured for this rotation (percentage points, e.g. 165.0).
+    pub er_target: f64,
+    /// Character's current ER % in gcsim (percentage points).
+    pub base_er: f64,
+    /// Seconds waited for energy per fight in the current build.
+    pub base_energy_wait: f64,
+    /// Best concrete builds measured, highest DPS first.
+    pub builds: Vec<SolvedBuild>,
+}
+
+/// Coupled build optimization result for a whole team (one member changed at a time).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SolverAdvice {
+    pub measured: usize,
+    pub members: Vec<MemberSolved>,
+}
+
+// --- Pure Rust helpers & fast exact artifact solver --------------------------------
+
+/// Resolves the alias used for `gcsim_key` in a gcsim configuration (e.g. `kazuha`
+/// for `kaedeharakazuha`), falling back to `gcsim_key`.
+pub fn alias_in_config(config: &str, team: &[String], gcsim_key: &str) -> String {
+    let mut i = 0usize;
+    for line in config.lines() {
+        let mut w = line.split_whitespace();
+        if let (Some(alias), Some("char")) = (w.next(), w.next()) {
+            if team.get(i).is_some_and(|k| k == gcsim_key) {
+                return alias.to_string();
+            }
+            i += 1;
+        }
+    }
+    gcsim_key.to_string()
+}
+
+/// Appends an extra `add stats` line for `alias` right after its `char` line.
+pub fn with_extra_stats(config: &str, alias: &str, stat: &str, delta: f64) -> String {
+    let char_prefix = format!("{alias} char ");
+    let mut out = String::with_capacity(config.len() + 64);
+    let mut inserted = false;
+    for line in config.lines() {
+        out.push_str(line);
+        out.push('\n');
+        if !inserted && line.trim_start().starts_with(&char_prefix) {
+            out.push_str(&format!("{alias} add stats {stat}={delta:.6};\n"));
+            inserted = true;
+        }
+    }
+    out
+}
+
+/// Applies a complete build (weapon + 5 artifacts) onto `character`, freeing any
+/// previous weapon/artifacts of `character` and taking the chosen ones from their
+/// previous non-teammate holders.
+pub fn with_full_build(
+    acc: &Account,
+    character: &str,
+    weapon: usize,
+    artifacts: &[usize; 5],
+) -> Account {
+    let mut a = acc.clone();
+    for w in a.weapons.iter_mut() {
+        if w.equipped_by.as_deref() == Some(character) {
+            w.equipped_by = None;
+        }
+    }
+    a.weapons[weapon].equipped_by = Some(character.to_string());
+    for x in a.artifacts.iter_mut() {
+        if x.equipped_by.as_deref() == Some(character) {
+            x.equipped_by = None;
+        }
+    }
+    for &ai in artifacts {
+        a.artifacts[ai].equipped_by = Some(character.to_string());
+    }
+    a
+}
+
+/// Returns `(score, er_fraction)` of artifact `a` under linear `weights`.
+pub fn score_artifact(gd: &GameData, a: &Artifact, weights: &StatWeights) -> (f64, f64) {
+    let mut score = 0.0;
+    let mut er = 0.0;
+    let main = a.main_stat.good_key();
+    if let Some(v) = gd
+        .artifact_main
+        .get(&a.rarity.to_string())
+        .and_then(|m| m.get(main))
+        .and_then(|vals| vals.get(a.level as usize))
+    {
+        // `artifact_main` already stores `%` stats as fractions.
+        if main == "enerRech_" {
+            er += *v;
+        }
+        if let Some(&w) = weights.get(main) {
+            score += *v * w;
+        }
+    }
+    for sub in &a.substats {
+        let k = sub.key.good_key();
+        let v = if k.ends_with('_') {
+            sub.value / 100.0
+        } else {
+            sub.value
+        };
+        if k == "enerRech_" {
+            er += v;
+        }
+        if let Some(&w) = weights.get(k) {
+            score += v * w;
+        }
+    }
+    (score, er)
+}
+
+/// Total artifact ER (percentage points) currently worn by `character`.
+pub fn current_artifact_er_pct(gd: &GameData, acc: &Account, character: &str) -> f64 {
+    let empty = StatWeights::new();
+    let frac: f64 = acc
+        .artifacts_of(character)
+        .map(|(_, a)| score_artifact(gd, a, &empty).1)
+        .sum();
+    frac * 100.0
+}
+
+/// One scored piece in the fast solver: `(artifact_index, score, er_fraction)`.
+#[derive(Clone, Copy, Debug)]
+struct Item {
+    idx: usize,
+    score: f64,
+    er: f64,
+}
+
+/// Keeps only the Pareto frontier in `(score, er)`: any piece with lower-or-equal
+/// `score` AND lower-or-equal `er` than another piece in the same bucket can never
+/// beat it under any `min_er` constraint.
+fn pareto_prune(mut items: Vec<Item>) -> Vec<Item> {
+    items.sort_by(|a, b| b.er.total_cmp(&a.er).then(b.score.total_cmp(&a.score)));
+    let mut out = Vec::new();
+    let mut best_score = f64::NEG_INFINITY;
+    for it in items {
+        if it.score > best_score + 1e-9 {
+            best_score = it.score;
+            out.push(it);
+        }
+    }
+    // Sort by score descending so branch-and-bound finds a strong incumbent immediately.
+    out.sort_by(|a, b| b.score.total_cmp(&a.score));
+    out
+}
+
+/// Exact branch-and-bound over 5 Pareto-pruned slot buckets.
+/// Maximizes `sum(score)` subject to `sum(er) >= min_er`. If no combination can
+/// reach `min_er`, maximizes `sum(er)` (tie-broken by `sum(score)`).
+fn search_five(buckets: &[Vec<Item>; 5], min_er: f64) -> Option<([usize; 5], f64, f64)> {
+    if buckets.iter().any(Vec::is_empty) {
+        return None;
+    }
+    let mut max_score = [0.0f64; 6];
+    let mut max_er = [0.0f64; 6];
+    for s in (0..5).rev() {
+        let ms = buckets[s]
+            .iter()
+            .map(|i| i.score)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let me = buckets[s]
+            .iter()
+            .map(|i| i.er)
+            .fold(f64::NEG_INFINITY, f64::max);
+        max_score[s] = max_score[s + 1] + ms;
+        max_er[s] = max_er[s + 1] + me;
+    }
+    // If even the maximum possible ER across all 5 slots falls short, pick max-ER per slot.
+    if max_er[0] + 1e-9 < min_er {
+        let mut pick = [0usize; 5];
+        let (mut sc, mut er) = (0.0, 0.0);
+        for s in 0..5 {
+            let best = buckets[s]
+                .iter()
+                .max_by(|a, b| a.er.total_cmp(&b.er).then(a.score.total_cmp(&b.score)))?;
+            pick[s] = best.idx;
+            sc += best.score;
+            er += best.er;
+        }
+        return Some((pick, sc, er));
+    }
+
+    struct Best {
+        pick: [usize; 5],
+        score: f64,
+        er: f64,
+        found: bool,
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn dfs(
+        slot: usize,
+        buckets: &[Vec<Item>; 5],
+        max_score: &[f64; 6],
+        max_er: &[f64; 6],
+        min_er: f64,
+        cur_pick: &mut [usize; 5],
+        cur_score: f64,
+        cur_er: f64,
+        best: &mut Best,
+    ) {
+        if cur_er + max_er[slot] + 1e-9 < min_er {
+            return;
+        }
+        if best.found && cur_score + max_score[slot] <= best.score + 1e-9 {
+            return;
+        }
+        if slot == 5 {
+            best.pick = *cur_pick;
+            best.score = cur_score;
+            best.er = cur_er;
+            best.found = true;
+            return;
+        }
+        for it in &buckets[slot] {
+            cur_pick[slot] = it.idx;
+            dfs(
+                slot + 1,
+                buckets,
+                max_score,
+                max_er,
+                min_er,
+                cur_pick,
+                cur_score + it.score,
+                cur_er + it.er,
+                best,
+            );
+        }
+    }
+
+    let mut best = Best {
+        pick: [0; 5],
+        score: f64::NEG_INFINITY,
+        er: 0.0,
+        found: false,
+    };
+    let mut cur = [0usize; 5];
+    dfs(
+        0, buckets, &max_score, &max_er, min_er, &mut cur, 0.0, 0.0, &mut best,
+    );
+    best.found.then_some((best.pick, best.score, best.er))
+}
+
+/// Finds the globally optimal 5-piece artifact build for `character` matching
+/// `target` (4pc, 2+2, or rainbow) and `sum(artifact_er) >= min_artifact_er`.
+/// Considers all owned 5★ artifacts not held by a teammate (plus pieces already
+/// worn by `character`).
+pub fn solve_artifacts(
+    gd: &GameData,
+    acc: &Account,
+    character: &str,
+    team: &[String],
+    weights: &StatWeights,
+    target: &SetTarget,
+    min_artifact_er: f64,
+) -> Option<([usize; 5], f64, f64)> {
+    let mut all_by_slot: [Vec<Item>; 5] = Default::default();
+    let mut by_set: BTreeMap<&str, [Vec<Item>; 5]> = BTreeMap::new();
+
+    for (s_idx, slot) in Slot::ALL.into_iter().enumerate() {
+        let mut indices = artifact_candidates(acc, character, slot, team);
+        // Include the piece already worn by `character` in this slot (if 5★).
+        for (i, a) in acc.artifacts.iter().enumerate() {
+            if a.slot == slot && a.rarity == 5 && a.equipped_by.as_deref() == Some(character) {
+                indices.push(i);
+            }
+        }
+        for i in indices {
+            let a = &acc.artifacts[i];
+            let (score, er) = score_artifact(gd, a, weights);
+            let item = Item { idx: i, score, er };
+            all_by_slot[s_idx].push(item);
+            by_set.entry(a.set_key.as_str()).or_default()[s_idx].push(item);
+        }
+    }
+
+    let pruned_all: [Vec<Item>; 5] = std::array::from_fn(|s| pareto_prune(all_by_slot[s].clone()));
+    let pruned_set = |set: &str| -> Option<[Vec<Item>; 5]> {
+        let arr = by_set.get(set)?;
+        Some(std::array::from_fn(|s| pareto_prune(arr[s].clone())))
+    };
+
+    match target {
+        SetTarget::Rainbow => search_five(&pruned_all, min_artifact_er),
+        SetTarget::FourPiece(set) => {
+            let set_b = pruned_set(set)?;
+            let mut best: Option<([usize; 5], f64, f64)> = None;
+            for off in 0..5 {
+                let buckets: [Vec<Item>; 5] = std::array::from_fn(|s| {
+                    if s == off {
+                        pruned_all[s].clone()
+                    } else {
+                        set_b[s].clone()
+                    }
+                });
+                if let Some(cand) = search_five(&buckets, min_artifact_er) {
+                    best = pick_better(best, cand, min_artifact_er);
+                }
+            }
+            best
+        }
+        SetTarget::TwoPlusTwo(set_a, set_b) => {
+            let a_b = pruned_set(set_a)?;
+            let b_b = pruned_set(set_b)?;
+            let mut best: Option<([usize; 5], f64, f64)> = None;
+            for off in 0..5 {
+                let rem: Vec<usize> = (0..5).filter(|&s| s != off).collect();
+                // Choose 2 of the 4 remaining slots for set_a; the other 2 get set_b.
+                for i in 0..4 {
+                    for j in (i + 1)..4 {
+                        let (sa1, sa2) = (rem[i], rem[j]);
+                        let buckets: [Vec<Item>; 5] = std::array::from_fn(|s| {
+                            if s == off {
+                                pruned_all[s].clone()
+                            } else if s == sa1 || s == sa2 {
+                                a_b[s].clone()
+                            } else {
+                                b_b[s].clone()
+                            }
+                        });
+                        if let Some(cand) = search_five(&buckets, min_artifact_er) {
+                            best = pick_better(best, cand, min_artifact_er);
+                        }
+                    }
+                }
+            }
+            best
+        }
+    }
+}
+
+fn pick_better(
+    best: Option<([usize; 5], f64, f64)>,
+    cand: ([usize; 5], f64, f64),
+    min_er: f64,
+) -> Option<([usize; 5], f64, f64)> {
+    let Some(b) = best else {
+        return Some(cand);
+    };
+    let b_ok = b.2 + 1e-9 >= min_er;
+    let c_ok = cand.2 + 1e-9 >= min_er;
+    let better = match (c_ok, b_ok) {
+        (true, false) => true,
+        (false, true) => false,
+        (true, true) => cand.1 > b.1 + 1e-9,
+        (false, false) => cand.2 > b.2 + 1e-9 || ((cand.2 - b.2).abs() <= 1e-9 && cand.1 > b.1),
+    };
+    if better { Some(cand) } else { Some(b) }
+}
+
+// --- gcsim-guided coupled optimization ---------------------------------------------
+
+fn parallel<J: Sync, R: Send>(
+    jobs: &[J],
+    workers: usize,
+    stopped: &(dyn Fn() -> bool + Sync),
+    job: &(dyn Fn(usize, &J) -> Option<R> + Sync),
+) -> Vec<Option<R>> {
+    let next = AtomicUsize::new(0);
+    let out: Mutex<Vec<Option<R>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
+    std::thread::scope(|sc| {
+        for w in 0..workers.max(1) {
+            let (next, out) = (&next, &out);
+            sc.spawn(move || {
+                while !stopped() {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some(j) = jobs.get(i) else { break };
+                    let r = job(w, j);
+                    out.lock().expect("results")[i] = r;
+                }
+            });
+        }
+    });
+    out.into_inner().expect("results")
+}
+
+fn piece_view(acc: &Account, character: &str, i: usize) -> SetPiece {
+    let a = &acc.artifacts[i];
+    SetPiece {
+        slot: a.slot,
+        artifact: i,
+        set: a.set_key.clone(),
+        main_stat: a.main_stat.good_key().to_string(),
+        level: a.level,
+        current: a.equipped_by.as_deref() == Some(character),
+        held_by: a.equipped_by.clone().filter(|h| h != character),
+    }
+}
+
+fn active_sets_of(acc: &Account, pieces: &[usize; 5]) -> Vec<String> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for &i in pieces {
+        *counts.entry(acc.artifacts[i].set_key.as_str()).or_default() += 1;
+    }
+    let mut out: Vec<String> = counts
+        .into_iter()
+        .filter(|(_, n)| *n >= 2)
+        .map(|(s, _)| s.to_string())
+        .collect();
+    out.sort();
+    out
+}
+
+fn element_stat_of(gd: &GameData, character: &str) -> Option<(&'static str, &'static str)> {
+    let ele = gd
+        .character(character)
+        .and_then(|c| c.element)
+        .or_else(|| {
+            character
+                .strip_prefix("Traveler")
+                .and_then(miga_gamedata::Element::parse)
+        })?;
+    Some(match ele {
+        miga_gamedata::Element::Pyro => ("pyro_dmg_", "pyro%"),
+        miga_gamedata::Element::Hydro => ("hydro_dmg_", "hydro%"),
+        miga_gamedata::Element::Electro => ("electro_dmg_", "electro%"),
+        miga_gamedata::Element::Cryo => ("cryo_dmg_", "cryo%"),
+        miga_gamedata::Element::Anemo => ("anemo_dmg_", "anemo%"),
+        miga_gamedata::Element::Geo => ("geo_dmg_", "geo%"),
+        miga_gamedata::Element::Dendro => ("dendro_dmg_", "dendro%"),
+    })
+}
+
+/// Runs coupled global build optimization (weapon × set × 5★ artifacts under the
+/// rotation's ER threshold) for every owned member of `entry`'s team.
+/// `None` when cancelled.
+pub fn solve_team(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    gcsim: &Path,
+    workdir: &Path,
+    opts: &Options,
+    progress: &(dyn Fn(usize, usize) + Sync),
+) -> Option<(SolverAdvice, BTreeMap<String, Measured>)> {
+    let owned: BTreeMap<String, String> = acc
+        .characters
+        .iter()
+        .map(|c| (char_key(&c.key), c.key.clone()))
+        .collect();
+    let team: Vec<String> = entry
+        .team
+        .iter()
+        .filter_map(|k| owned.get(k).cloned())
+        .collect();
+    let new: Mutex<BTreeMap<String, Measured>> = Mutex::new(BTreeMap::new());
+    let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
+    let done = AtomicUsize::new(0);
+    let total = AtomicUsize::new(team.len() * 25 + 2);
+    let tick = || {
+        let d = done.fetch_add(1, Ordering::SeqCst) + 1;
+        let t = total.load(Ordering::SeqCst).max(d);
+        progress(d, t);
+    };
+
+    let run_cfg = |cfg: &str, dir: &str| measure(gcsim, cfg, &workdir.join(dir), opts, &new);
+    let base_cfg = fight_config(gd, acc, entry, opts.iterations).ok()?;
+    let base_short = run_cfg(&base_cfg, "base")?;
+    tick();
+    let base_confirm_cfg = fight_config(gd, acc, entry, opts.confirm_iterations).ok()?;
+    let base_confirm = run_cfg(&base_confirm_cfg, "base-confirm")?;
+    tick();
+
+    let mut members = Vec::new();
+    for character in &team {
+        if stopped() {
+            return None;
+        }
+        let m = solve_member(
+            gd,
+            acc,
+            entry,
+            &team,
+            character,
+            &base_cfg,
+            &base_short,
+            &base_confirm,
+            gcsim,
+            workdir,
+            opts,
+            &new,
+            &stopped,
+            &tick,
+        )?;
+        members.push(m);
+    }
+
+    let measured = new.into_inner().expect("measured");
+    let count = measured.len();
+    progress(total.load(Ordering::SeqCst), total.load(Ordering::SeqCst));
+    Some((SolverAdvice { measured: count, members }, measured))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn solve_member(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    team: &[String],
+    character: &str,
+    base_cfg: &str,
+    base_short: &Measured,
+    base_confirm: &Measured,
+    gcsim: &Path,
+    workdir: &Path,
+    opts: &Options,
+    new: &Mutex<BTreeMap<String, Measured>>,
+    stopped: &(dyn Fn() -> bool + Sync),
+    tick: &(dyn Fn() + Sync),
+) -> Option<MemberSolved> {
+    let ck = char_key(character);
+    let alias = alias_in_config(base_cfg, &entry.team, &ck);
+    let base_er = base_short
+        .final_stats
+        .get(&ck)
+        .and_then(|s| s.get("enerRech_"))
+        .copied()
+        .unwrap_or(100.0);
+    let base_energy_wait = base_short
+        .waits
+        .get(&ck)
+        .and_then(|w| w.get("energy"))
+        .copied()
+        .unwrap_or(0.0);
+
+    // 1. Detect ER threshold if the character is currently waiting on energy.
+    let mut extra_er = 0.0f64;
+    let mut weight_cfg = base_cfg.to_string();
+    let mut weight_base = base_short.clone();
+    if base_energy_wait >= ER_WAIT_THRESHOLD {
+        let mut lo = 0.0f64;
+        let mut hi = None;
+        for step in [0.20, 0.40, 0.60, 0.80, 1.00] {
+            if stopped() {
+                return None;
+            }
+            let cfg = with_extra_stats(base_cfg, &alias, "er", step);
+            if let Some(m) = measure(gcsim, &cfg, &workdir.join("er-probe"), opts, new) {
+                tick();
+                let wait = m
+                    .waits
+                    .get(&ck)
+                    .and_then(|w| w.get("energy"))
+                    .copied()
+                    .unwrap_or(0.0);
+                if wait < ER_WAIT_THRESHOLD {
+                    hi = Some((step, cfg, m));
+                    break;
+                }
+                lo = step;
+            }
+        }
+        if let Some((mut hi_v, mut hi_cfg, mut hi_m)) = hi {
+            // 2 bisection steps bring precision to ~5% ER.
+            for _ in 0..2 {
+                if stopped() {
+                    return None;
+                }
+                let mid = (lo + hi_v) / 2.0;
+                let cfg = with_extra_stats(base_cfg, &alias, "er", mid);
+                if let Some(m) = measure(gcsim, &cfg, &workdir.join("er-bisect"), opts, new) {
+                    tick();
+                    let wait = m
+                        .waits
+                        .get(&ck)
+                        .and_then(|w| w.get("energy"))
+                        .copied()
+                        .unwrap_or(0.0);
+                    if wait < ER_WAIT_THRESHOLD {
+                        hi_v = mid;
+                        hi_cfg = cfg;
+                        hi_m = m;
+                    } else {
+                        lo = mid;
+                    }
+                }
+            }
+            extra_er = hi_v;
+            weight_cfg = hi_cfg;
+            weight_base = hi_m;
+        }
+    }
+    let er_target = base_er + extra_er * 100.0;
+
+    // 2. Measure marginal DPS weights per stat on the unstalled config (parallel).
+    // Use large (~5-roll) deltas so the DPS signal rises cleanly above 30-fight noise.
+    // Cap the CR delta below 100% CR so overcapping does not hide CRIT Rate's value.
+    let base_cr = weight_base
+        .final_stats
+        .get(&ck)
+        .and_then(|s| s.get("critRate_"))
+        .copied()
+        .unwrap_or(50.0);
+    let cr_delta = if base_cr < 95.0 {
+        ((100.0 - base_cr) / 100.0).clamp(0.05, 0.25)
+    } else {
+        0.05
+    };
+    let mut probes: Vec<(&'static str, &'static str, f64)> = vec![
+        ("critRate_", "cr", cr_delta),
+        ("critDMG_", "cd", 0.40),
+        ("atk_", "atk%", 0.40),
+        ("hp_", "hp%", 0.40),
+        ("def_", "def%", 0.50),
+        ("eleMas", "em", 150.0),
+        ("enerRech_", "er", 0.40),
+        ("physical_dmg_", "phys%", 0.40),
+    ];
+    if let Some((good_k, gcsim_k)) = element_stat_of(gd, character) {
+        probes.push((good_k, gcsim_k, 0.40));
+    }
+    let probe_res = parallel(&probes, opts.workers, stopped, &|w, &(_, gk, delta)| {
+        let cfg = with_extra_stats(&weight_cfg, &alias, gk, delta);
+        let r = measure(gcsim, &cfg, &workdir.join(format!("wt{w}")), opts, new);
+        tick();
+        r
+    });
+    if stopped() {
+        return None;
+    }
+    let mut weights = StatWeights::new();
+    for ((good_k, _, delta), res) in probes.iter().zip(probe_res) {
+        if let Some(m) = res {
+            let slope = ((m.dps.mean - weight_base.dps.mean) / delta).max(0.0);
+            if slope > 0.0 {
+                weights.insert((*good_k).to_string(), slope);
+            }
+        }
+    }
+    // Derive flat HP/ATK/DEF weights from gcsim's exact base stats (zero extra runs).
+    if let Some(fs) = weight_base.final_stats.get(&ck) {
+        for (pct_k, flat_k, base_k) in [
+            ("hp_", "hp", "base_hp"),
+            ("atk_", "atk", "base_atk"),
+            ("def_", "def", "base_def"),
+        ] {
+            if let (Some(&w_pct), Some(&b)) = (weights.get(pct_k), fs.get(base_k))
+                && b > 0.0
+            {
+                weights.insert(flat_k.to_string(), w_pct / b);
+            }
+        }
+    }
+
+    // 3. Screen wearable sets (4pc and 2pc bonus values on `weight_cfg`).
+    let wearable_2 = sets_covering(acc, character, team, 2);
+    let wearable_4: Vec<String> = wearable_2
+        .iter()
+        .filter(|(_, slots)| slots.len() >= 4)
+        .map(|(s, _)| s.clone())
+        .collect();
+    let set_jobs: Vec<(String, u32)> = wearable_4
+        .iter()
+        .map(|s| (s.clone(), 4))
+        .chain(wearable_2.keys().map(|s| (s.clone(), 2)))
+        .collect();
+    let set_res = parallel(&set_jobs, opts.workers, stopped, &|w, (s, count)| {
+        let sk = s.to_lowercase();
+        let cfg = with_set_bonuses(&weight_cfg, &alias, &[(&sk, *count)]);
+        let r = measure(gcsim, &cfg, &workdir.join(format!("set{w}")), opts, new);
+        tick();
+        r
+    });
+    if stopped() {
+        return None;
+    }
+    let mut four_scores: Vec<(String, f64)> = Vec::new();
+    let mut two_scores: Vec<(String, f64)> = Vec::new();
+    for ((s, count), res) in set_jobs.into_iter().zip(set_res) {
+        if let Some(m) = res {
+            if count == 4 {
+                four_scores.push((s, m.dps.mean));
+            } else {
+                two_scores.push((s, m.dps.mean));
+            }
+        }
+    }
+    four_scores.sort_by(|a, b| b.1.total_cmp(&a.1));
+    two_scores.sort_by(|a, b| b.1.total_cmp(&a.1));
+
+    let mut targets: Vec<SetTarget> = Vec::new();
+    targets.push(SetTarget::Rainbow);
+    for (s, _) in four_scores.into_iter().take(TOP_4PC) {
+        targets.push(SetTarget::FourPiece(s));
+    }
+    let top_two: Vec<String> = two_scores
+        .into_iter()
+        .take(5)
+        .map(|(s, _)| s)
+        .collect();
+    let mut pair_count = 0usize;
+    'pairs: for i in 0..top_two.len() {
+        for j in (i + 1)..top_two.len() {
+            targets.push(SetTarget::TwoPlusTwo(
+                top_two[i].clone(),
+                top_two[j].clone(),
+            ));
+            pair_count += 1;
+            if pair_count >= TOP_2P2 {
+                break 'pairs;
+            }
+        }
+    }
+
+    // 4. Screen candidate weapons (keeps current weapon + best DPS + best energy weapons).
+    let cur_weapon = acc.weapon_of(character).map(|(i, _)| i)?;
+    let cur_art_er = current_artifact_er_pct(gd, acc, character);
+    let k = keys();
+    let weapon_cands: Vec<usize> = super::candidates(gd, acc, character, team)
+        .into_iter()
+        .filter(|&wi| k.weapons.contains(&acc.weapons[wi].key.to_lowercase()))
+        .collect();
+    let wp_res = parallel(&weapon_cands, opts.workers, stopped, &|w, &wi| {
+        let a = if wi == cur_weapon {
+            acc.clone()
+        } else {
+            super::with_weapon(acc, character, wi)
+        };
+        let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
+        let r = measure(gcsim, &cfg, &workdir.join(format!("wp{w}")), opts, new);
+        tick();
+        r
+    });
+    if stopped() {
+        return None;
+    }
+    struct WpInfo {
+        idx: usize,
+        dps: f64,
+        non_art_er: f64,
+        wait: f64,
+    }
+    let mut wp_infos: Vec<WpInfo> = Vec::new();
+    for (&wi, res) in weapon_cands.iter().zip(wp_res) {
+        if let Some(m) = res {
+            let er = m
+                .final_stats
+                .get(&ck)
+                .and_then(|s| s.get("enerRech_"))
+                .copied()
+                .unwrap_or(100.0);
+            let wait = m
+                .waits
+                .get(&ck)
+                .and_then(|w| w.get("energy"))
+                .copied()
+                .unwrap_or(0.0);
+            wp_infos.push(WpInfo {
+                idx: wi,
+                dps: m.dps.mean,
+                non_art_er: (er - cur_art_er).max(0.0),
+                wait,
+            });
+        }
+    }
+    wp_infos.sort_by(|a, b| b.dps.total_cmp(&a.dps));
+    let mut chosen_weapons: Vec<&WpInfo> = wp_infos.iter().take(TOP_WEAPONS).collect();
+    if !chosen_weapons.iter().any(|w| w.idx == cur_weapon)
+        && let Some(cur) = wp_infos.iter().find(|w| w.idx == cur_weapon)
+    {
+        chosen_weapons.push(cur);
+    }
+    // Also keep the lowest-energy-wait weapon (e.g. Favonius) if current build stalled.
+    if base_energy_wait >= ER_WAIT_THRESHOLD
+        && let Some(low_wait) = wp_infos
+            .iter()
+            .min_by(|a, b| a.wait.total_cmp(&b.wait).then(b.dps.total_cmp(&a.dps)))
+        && !chosen_weapons.iter().any(|w| w.idx == low_wait.idx)
+    {
+        chosen_weapons.push(low_wait);
+    }
+
+    // 5. Generate globally optimal concrete builds for each (weapon, set) in pure Rust.
+    let mut seen: BTreeSet<(usize, [usize; 5])> = BTreeSet::new();
+    let mut candidates: Vec<(usize, [usize; 5])> = Vec::new();
+    for wp in &chosen_weapons {
+        let min_er = ((er_target - wp.non_art_er).max(0.0)) / 100.0;
+        let er_levels: Vec<f64> = if base_energy_wait < ER_WAIT_THRESHOLD && min_er >= 0.15 {
+            vec![min_er, (min_er - 0.15).max(0.0)]
+        } else {
+            vec![min_er]
+        };
+        for target in &targets {
+            for &er_req in &er_levels {
+                if let Some((pieces, _, _)) =
+                    solve_artifacts(gd, acc, character, team, &weights, target, er_req)
+                {
+                    let mut sorted_p = pieces;
+                    sorted_p.sort();
+                    if seen.insert((wp.idx, sorted_p)) {
+                        candidates.push((wp.idx, pieces));
+                    }
+                }
+            }
+        }
+    }
+
+    // 6. Measure all concrete candidate builds in gcsim (30 fights, parallel).
+    let cand_res = parallel(&candidates, opts.workers, stopped, &|w, &(wi, pieces)| {
+        let a = with_full_build(acc, character, wi, &pieces);
+        let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
+        let r = measure(gcsim, &cfg, &workdir.join(format!("cand{w}")), opts, new);
+        tick();
+        r
+    });
+    if stopped() {
+        return None;
+    }
+
+    let mut ranked: Vec<(usize, [usize; 5], Measured)> = candidates
+        .into_iter()
+        .zip(cand_res)
+        .filter_map(|((wi, p), m)| m.map(|m| (wi, p, m)))
+        .collect();
+
+    // Adaptive ER retry: if the best candidate for a weapon still stalled on energy
+    // (e.g. switched off Favonius), generate one higher-ER build for that weapon.
+    let mut retries: Vec<(usize, [usize; 5])> = Vec::new();
+    for wp in &chosen_weapons {
+        if let Some((_, _, m)) = ranked
+            .iter()
+            .filter(|(wi, _, _)| *wi == wp.idx)
+            .max_by(|a, b| a.2.dps.mean.total_cmp(&b.2.dps.mean))
+        {
+            let wait = m
+                .waits
+                .get(&ck)
+                .and_then(|w| w.get("energy"))
+                .copied()
+                .unwrap_or(0.0);
+            if wait >= ER_WAIT_THRESHOLD {
+                let bumped = ((er_target + 25.0 - wp.non_art_er).max(0.0)) / 100.0;
+                for target in targets.iter().take(3) {
+                    if let Some((pieces, _, _)) =
+                        solve_artifacts(gd, acc, character, team, &weights, target, bumped)
+                    {
+                        let mut sorted_p = pieces;
+                        sorted_p.sort();
+                        if seen.insert((wp.idx, sorted_p)) {
+                            retries.push((wp.idx, pieces));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if !retries.is_empty() {
+        let retry_res = parallel(&retries, opts.workers, stopped, &|w, &(wi, pieces)| {
+            let a = with_full_build(acc, character, wi, &pieces);
+            let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
+            let r = measure(gcsim, &cfg, &workdir.join(format!("retry{w}")), opts, new);
+            tick();
+            r
+        });
+        if stopped() {
+            return None;
+        }
+        ranked.extend(
+            retries
+                .into_iter()
+                .zip(retry_res)
+                .filter_map(|((wi, p), m)| m.map(|m| (wi, p, m))),
+        );
+    }
+
+    ranked.sort_by(|a, b| b.2.dps.mean.total_cmp(&a.2.dps.mean));
+
+    // 7. Confirm top builds at `confirm_iterations` (1,000 fights).
+    let mut builds = Vec::new();
+    for (wi, pieces, _) in ranked.into_iter().take(CONFIRM_BUILDS) {
+        if stopped() {
+            return None;
+        }
+        let a = with_full_build(acc, character, wi, &pieces);
+        let Some(cfg) = fight_config(gd, &a, entry, opts.confirm_iterations).ok() else {
+            continue;
+        };
+        let Some(m) = measure(gcsim, &cfg, &workdir.join("confirm"), opts, new) else {
+            continue;
+        };
+        tick();
+        let w = &acc.weapons[wi];
+        builds.push(SolvedBuild {
+            weapon: wi,
+            weapon_key: w.key.clone(),
+            refinement: w.refinement,
+            weapon_level: w.level,
+            weapon_current: wi == cur_weapon,
+            weapon_held_by: w.equipped_by.clone().filter(|h| h != character),
+            sets: active_sets_of(acc, &pieces),
+            pieces: pieces
+                .iter()
+                .map(|&pi| piece_view(acc, character, pi))
+                .collect(),
+            dps: m.dps.mean,
+            sd: m.dps.sd,
+            base_dps: base_confirm.dps.mean,
+            base_sd: base_confirm.dps.sd,
+            iterations: m.iterations,
+            before: Some(Why::of(base_confirm, acc, character)),
+            after: Some(Why::of(&m, acc, character)),
+        });
+    }
+    builds.sort_by(|a, b| b.dps.total_cmp(&a.dps));
+
+    Some(MemberSolved {
+        character: character.to_string(),
+        er_target,
+        base_er,
+        base_energy_wait,
+        builds,
+    })
+}

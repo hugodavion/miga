@@ -47,7 +47,7 @@ pub fn gcsim_saved_advice(
 ) -> CmdResult<Option<SavedAdvice>> {
     if !matches!(
         kind.as_str(),
-        "weapons" | "artifacts" | "sets" | "progression"
+        "weapons" | "artifacts" | "sets" | "progression" | "solver"
     ) {
         return Err("unknown advice".into());
     }
@@ -228,4 +228,21 @@ pub async fn gcsim_sets(
     entry_id: String,
 ) -> CmdResult<miga_gcsim::optimize::SetAdvice> {
     advice(app, state, entry_id, "sets", miga_gcsim::optimize::sets).await
+}
+
+/// Coupled global build solver (weapon × set × 5★ artifacts under the rotation's ER threshold).
+#[tauri::command]
+pub async fn gcsim_solve(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+) -> CmdResult<miga_gcsim::optimize::SolverAdvice> {
+    advice(
+        app,
+        state,
+        entry_id,
+        "solver",
+        miga_gcsim::optimize::solve_team,
+    )
+    .await
 }
