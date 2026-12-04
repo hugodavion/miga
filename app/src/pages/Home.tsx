@@ -28,6 +28,20 @@ export function Home(p: Props) {
   const [curSaved, setCurSaved] = useState<SavedAnalysis | null | undefined>(undefined);
   const [potSaved, setPotSaved] = useState<SavedAnalysis | null | undefined>(undefined);
   const [confirmForget, setConfirmForget] = useState(false);
+  const [favIds, setFavIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem("miga-fav-teams");
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch { return new Set<string>(); }
+  });
+  const removeFav = (id: string) => {
+    setFavIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      try { localStorage.setItem("miga-fav-teams", JSON.stringify([...next])); } catch { /* ignore */ }
+      return next;
+    });
+  };
   useEffect(() => {
     if (!p.view) return;
     let live = true;
@@ -53,12 +67,6 @@ export function Home(p: Props) {
   const showingPotential = potential;
   const best = ranked[0];
 
-  const favIds = (() => {
-    try {
-      const raw = localStorage.getItem("miga-fav-teams");
-      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
-    } catch { return new Set<string>(); }
-  })();
   const favRanked = ranked
     .map((r, i) => ({ r, rank: i + 1 }))
     .filter(({ r }) => favIds.has(r.entryId));
@@ -186,8 +194,8 @@ export function Home(p: Props) {
           <h2 className="section-title">{t.hm_favorites}</h2>
           <ol className="hm-top" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 10 }}>
             {favRanked.slice(0, 6).map(({ r, rank }) => (
-              <li key={r.entryId}>
-                <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId, showingPotential)}>
+              <li key={r.entryId} className="tm-li">
+                <button className="hm-top-row" style={{ flex: 1, minWidth: 0 }} onClick={() => p.nav.openTeams(null, r.entryId, showingPotential)}>
                   <span className={`tm-medal m${rank}`}>{rank}</span>
                   <span className="tm-names">
                     {r.team.map((k) => (
@@ -201,6 +209,7 @@ export function Home(p: Props) {
                     <span className="tm-track thin"><span className="tm-fill" style={{ width: `${(r.dps / Math.max(best?.dps ?? 1, 1)) * 100}%` }} /></span>
                   </span>
                 </button>
+                <button className="tm-fav on" title={t.hm_unfav} aria-label={t.hm_unfav} onClick={() => removeFav(r.entryId)}>★</button>
               </li>
             ))}
           </ol>
@@ -437,11 +446,11 @@ function Hero({ t, busy, error, onFile }: Props) {
     >
       <h2>{t.hero_title}</h2>
       <p className="muted">{over ? t.hero_drop : t.hero_text}</p>
-      <div className="hero-steps small">
-        <span>{t.hero_step1}</span>
-        <span>{t.hero_step2}</span>
-        <span>{t.hero_step3}</span>
-      </div>
+      <ol className="hero-steps">
+        <li><strong>1</strong><span>{t.hero_step1.replace(/^1\.\s*/, "")}</span></li>
+        <li><strong>2</strong><span>{t.hero_step2.replace(/^2\.\s*/, "")}</span></li>
+        <li><strong>3</strong><span>{t.hero_step3.replace(/^3\.\s*/, "")}</span></li>
+      </ol>
       <FilePick label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
       {error && <p className="error small">{t.error} : {error}</p>}
       <p className="muted small">{t.privacy}</p>

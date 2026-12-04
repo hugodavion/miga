@@ -512,6 +512,18 @@ const fr = {
   gc_sortGap: "Tri : marge vs auteur",
   gc_customAdded: "Rotation ajoutée ! Clique sur « Recalculer le classement » pour la simuler.",
   clearSearch: "Effacer la recherche",
+  import_ok: "Compte mis à jour ({n} personnages).",
+  nav_stale: "Classement à recalculer",
+  hm_unfav: "Retirer des favoris",
+  ro_allWeapons: "Toutes les armes",
+  ro_unknownChars: "Personnages récents absents des données de jeu ({n}) : {list}",
+  res_pyro: "Résonance Pyro · +25 % ATQ",
+  res_hydro: "Résonance Hydro · +25 % PV",
+  res_cryo: "Résonance Cryo · +15 % TC",
+  res_electro: "Résonance Électro · particules",
+  res_anemo: "Résonance Anémo · -5 % TdR",
+  res_geo: "Résonance Géo · +15 % DGT bouclier",
+  res_dendro: "Résonance Dendro · +50 à +100 ME",
 };
 
 const en: typeof fr = {
@@ -1024,6 +1036,18 @@ const en: typeof fr = {
   gc_sortGap: "Sort: gap vs author",
   gc_customAdded: "Rotation added! Click “Recalculate ranking” to simulate it.",
   clearSearch: "Clear search",
+  import_ok: "Account updated ({n} characters).",
+  nav_stale: "Ranking needs recalculation",
+  hm_unfav: "Remove from favorites",
+  ro_allWeapons: "All weapon types",
+  ro_unknownChars: "Recent characters missing from game data ({n}): {list}",
+  res_pyro: "Pyro Resonance · +25% ATK",
+  res_hydro: "Hydro Resonance · +25% HP",
+  res_cryo: "Cryo Resonance · +15% CRIT Rate",
+  res_electro: "Electro Resonance · particles",
+  res_anemo: "Anemo Resonance · -5% CD",
+  res_geo: "Geo Resonance · +15% shield DMG",
+  res_dendro: "Dendro Resonance · +50–100 EM",
 };
 
 export type Strings = typeof fr;

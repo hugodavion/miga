@@ -44,13 +44,17 @@ export function App() {
   const [epoch, setEpoch] = useState(0);
   const [gcsimUp, setGcsimUp] = useState<GcsimRelease | null>(null);
   const [upBusy, setUpBusy] = useState(false);
-  const { busy: analysisBusy, busyPotential, progress: analysisProgress } = useAnalysisStore();
+  const { busy: analysisBusy, busyPotential, progress: analysisProgress, epoch: analysisEpoch } = useAnalysisStore();
   const [dragOver, setDragOver] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [staleTabs, setStaleTabs] = useState<{ cur: boolean; pot: boolean }>({ cur: false, pot: false });
+  const manualImport = useRef(false);
   const dragDepth = useRef(0);
   const reimportRef = useRef<HTMLInputElement>(null);
 
   const handleJsonFile = (file: File | undefined) => {
     if (!file) return;
+    manualImport.current = true;
     file.text().then(setJson).catch(() => {});
   };
 
@@ -69,10 +73,32 @@ export function App() {
     setBusy(true);
     setError(null);
     api.importGood(json, lang)
-      .then((v) => { forgetAdvice(); setView(v); api.saveAccount(json).catch(() => {}); })
-      .catch((e) => { setView(null); setError(String(e)); })
+      .then((v) => {
+        forgetAdvice();
+        setView(v);
+        api.saveAccount(json).catch(() => {});
+        if (manualImport.current) {
+          manualImport.current = false;
+          setImportNotice(fill(strings[lang].import_ok, { n: v.summary.characters }));
+          setTimeout(() => setImportNotice(null), 3500);
+        }
+      })
+      .catch((e) => { manualImport.current = false; setView(null); setError(String(e)); })
       .finally(() => setBusy(false));
   }, [json, lang, epoch]);
+
+  useEffect(() => {
+    if (!view) { setStaleTabs({ cur: false, pot: false }); return; }
+    let live = true;
+    Promise.all([
+      api.gcsimAnalysis(false, false).catch(() => null),
+      api.gcsimAnalysis(true, true).catch(() => null),
+    ]).then(([cur, pot]) => {
+      if (!live) return;
+      setStaleTabs({ cur: !!cur && !cur.current, pot: !!pot && !pot.current });
+    });
+    return () => { live = false; };
+  }, [view, epoch, analysisEpoch]);
 
   // Keyboard: 1–3 switch pages.
   useEffect(() => {
@@ -129,13 +155,17 @@ export function App() {
         </button>
 
         <nav className="topnav" aria-label={t.navLabel}>
-          {PAGES.map((p, i) => (
-            <button key={p.id} className={`topnav-item ${page === p.id ? "on" : ""}`} aria-current={page === p.id ? "page" : undefined}
-              onClick={() => goPage(p.id)} title={`${label(p.id)} (${i + 1})`}>
-              <span className="topnav-icon">{p.icon}</span>
-              <span>{label(p.id)}</span>
-            </button>
-          ))}
+          {PAGES.map((p, i) => {
+            const isStale = (p.id === "gcsim" && staleTabs.cur) || (p.id === "potential" && staleTabs.pot);
+            return (
+              <button key={p.id} className={`topnav-item ${page === p.id ? "on" : ""}`} aria-current={page === p.id ? "page" : undefined}
+                onClick={() => goPage(p.id)} title={`${label(p.id)} (${i + 1})${isStale ? ` · ${t.nav_stale}` : ""}`}>
+                <span className="topnav-icon">{p.icon}</span>
+                <span>{label(p.id)}</span>
+                {isStale && <span className="nav-stale-dot" aria-label={t.nav_stale} />}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="topbar-right">
@@ -162,6 +192,18 @@ export function App() {
       </header>
 
       <main className="viewport" key={`${page}-${epoch}`}>
+        {importNotice && (
+          <div className="up-banner" role="status">
+            <span className="small ok">{importNotice}</span>
+            <button className="btn ghost small" onClick={() => setImportNotice(null)} aria-label={t.close}>×</button>
+          </div>
+        )}
+        {error && page !== "home" && (
+          <div className="up-banner" role="alert">
+            <span className="small warn">{t.error} : {error}</span>
+            <button className="btn ghost small" onClick={() => setError(null)} aria-label={t.close}>×</button>
+          </div>
+        )}
         {gcsimUp && (
           <div className="up-banner">
             <span className="small">{fill(t.up_banner, { tag: gcsimUp.tag })}</span>

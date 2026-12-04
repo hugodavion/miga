@@ -10,6 +10,7 @@ import { consSigLabel } from "../signatures";
 import type { Nav } from "../App";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
+const WEAPON_TYPES = ["sword", "claymore", "polearm", "catalyst", "bow"] as const;
 const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"] as const;
 /** gcsim final stats shown, in the in-game order; others only when not zero. */
 const MAIN_STATS = ["hp", "atk", "def", "eleMas", "critRate_", "critDMG_", "enerRech_", "heal_"];
@@ -35,6 +36,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   const icons = useIcons();
   const [element, setElement] = useState<Element | null>(null);
   const [rarity, setRarity] = useState<5 | 4 | null>(null);
+  const [weaponType, setWeaponType] = useState<string>("");
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"default" | "dps" | "level" | "cons" | "incomplete">("default");
   const [statusFilter, setStatusFilter] = useState<"all" | "incomplete" | "gaps">("all");
@@ -59,12 +61,22 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
     return () => { live = false; };
   }, [view]);
   const gaps = useMemo(() => new Set(view?.gcsimGaps.map((g) => g.character) ?? []), [view]);
+  const unknownChars = useMemo(() => (view?.audit.characters ?? []).filter((c) => !c.known), [view]);
+  const hasActiveFilters = Boolean(element || rarity || weaponType || query.trim() || statusFilter !== "all");
+  const resetFilters = () => {
+    setElement(null);
+    setRarity(null);
+    setWeaponType("");
+    setQuery("");
+    setStatusFilter("all");
+  };
   const list = useMemo(() => {
     const base = (view?.audit.characters ?? [])
       .filter((c) => {
         if (!c.known) return false;
         if (element && c.element !== element) return false;
         if (rarity && c.rarity !== rarity) return false;
+        if (weaponType && c.weaponType !== weaponType) return false;
         if (!c.name.toLowerCase().includes(query.toLowerCase())) return false;
         if (statusFilter === "incomplete" && c.weapon && c.artifactCount >= 5) return false;
         if (statusFilter === "gaps" && !gaps.has(c.key)) return false;
@@ -88,7 +100,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
       const incB = (!b.weapon ? 2 : 0) + (b.artifactCount < 5 ? 1 : 0);
       return incB - incA || rarDiff || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
     });
-  }, [view, element, rarity, query, sortBy, statusFilter, gaps, bestByChar]);
+  }, [view, element, rarity, weaponType, query, sortBy, statusFilter, gaps, bestByChar]);
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
 
@@ -111,6 +123,10 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.search} />
             {query && <button className="search-clear" onClick={() => setQuery("")} aria-label={t.clearSearch}>×</button>}
           </span>
+          <select className="select narrow" value={weaponType} onChange={(e) => setWeaponType(e.target.value)} aria-label={t.ro_allWeapons}>
+            <option value="">{t.ro_allWeapons}</option>
+            {WEAPON_TYPES.map((w) => <option key={w} value={w}>{tr(t, `wt_${w}`)}</option>)}
+          </select>
           <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.ro_sortDefault}>
             <option value="default">{t.ro_sortDefault}</option>
             {bestByChar.size > 0 && <option value="dps">{t.ro_sortDps}</option>}
@@ -126,7 +142,23 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             )}
           </div>
           <span className="small muted">{fill(t.ro_count, { n: list.length })}</span>
+          {hasActiveFilters && (
+            <button className="btn ghost small" onClick={resetFilters}>{t.gc_resetFilters}</button>
+          )}
         </div>
+
+        {unknownChars.length > 0 && (
+          <p className="hm-notice small warn" style={{ marginBottom: 12 }}>
+            {fill(t.ro_unknownChars, { n: unknownChars.length, list: unknownChars.map((c) => c.name).join(", ") })}
+          </p>
+        )}
+
+        {list.length === 0 && hasActiveFilters && (
+          <div className="tm-empty" style={{ marginBottom: 12 }}>
+            <p style={{ margin: 0 }}>{t.gc_noMatch}</p>
+            <button className="btn ghost small" style={{ marginTop: 8 }} onClick={resetFilters}>{t.gc_resetFilters}</button>
+          </div>
+        )}
 
         <div className="cards-grid" onKeyDown={(e) => onArrows(e, ".char-card")}>
           {list.map((c) => {
@@ -246,6 +278,8 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
 }) {
   const [curTeams, setCurTeams] = useState<Ranked[] | undefined>(undefined);
   const [potTeams, setPotTeams] = useState<Ranked[] | undefined>(undefined);
+  const [curCount, setCurCount] = useState(0);
+  const [potCount, setPotCount] = useState(0);
   const [usePot, setUsePot] = useState(false);
   const [pickedEntry, setPickedEntry] = useState<string>("");
   const [optTab, setOptTab] = useState<"solver" | "weapons" | "sets" | "progression">("solver");
@@ -254,17 +288,21 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
     let live = true;
     setCurTeams(undefined);
     setPotTeams(undefined);
+    setCurCount(0);
+    setPotCount(0);
     setPickedEntry("");
     Promise.all([
       api.gcsimAnalysis(false, false).catch(() => null),
       api.gcsimAnalysis(true, true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
-      const cList = (cur?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k)).slice(0, 8);
-      const pList = (pot?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k)).slice(0, 8);
-      setCurTeams(cList);
-      setPotTeams(pList);
-      setUsePot(cList.length === 0 && pList.length > 0);
+      const cAll = (cur?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
+      const pAll = (pot?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
+      setCurCount(cAll.length);
+      setPotCount(pAll.length);
+      setCurTeams(cAll.slice(0, 8));
+      setPotTeams(pAll.slice(0, 8));
+      setUsePot(cAll.length === 0 && pAll.length > 0);
     });
     return () => { live = false; };
   }, [k]);
@@ -275,14 +313,19 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
   const activeList = (isPot ? potTeams : curTeams) ?? [];
   const active = activeList.find((r) => r.entryId === pickedEntry) ?? activeList[0] ?? null;
   const mode = { potential: isPot, maxLevels: isPot };
+  const shortK = (dps: number) => `${Math.round(dps / 1000)}k`;
 
   return (
     <section className="ro-opt-hub">
       <div className="ro-opt-head">
         <h3>{fill(t.ro_optTitle, { name: charName })}</h3>
         <div className="row" style={{ marginTop: 0, gap: 6 }}>
-          <button className="btn ghost small" onClick={() => nav.openTeams(k, curTeams?.[0]?.entryId ?? null, false)}>{t.ro_teamsCurrent}</button>
-          <button className="btn ghost small" onClick={() => nav.openTeams(k, potTeams?.[0]?.entryId ?? null, true)}>{t.ro_teamsPotential}</button>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, curTeams?.[0]?.entryId ?? null, false)}>
+            {t.ro_teamsCurrent}{curCount > 0 ? ` (${curCount})` : ""}
+          </button>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, potTeams?.[0]?.entryId ?? null, true)}>
+            {t.ro_teamsPotential}{potCount > 0 ? ` (${potCount})` : ""}
+          </button>
         </div>
       </div>
 
@@ -314,8 +357,12 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
             )}
             {hasCur && hasPot && (
               <div className="segmented small-seg" role="group">
-                <button className={!isPot ? "on" : ""} onClick={() => { setUsePot(false); setPickedEntry(""); }}>{t.gc_modeCurrent}</button>
-                <button className={isPot ? "on" : ""} onClick={() => { setUsePot(true); setPickedEntry(""); }}>{t.gc_modePotential}</button>
+                <button className={!isPot ? "on" : ""} onClick={() => { setUsePot(false); setPickedEntry(""); }}>
+                  {t.gc_modeCurrent} ({shortK(curTeams![0].dps)})
+                </button>
+                <button className={isPot ? "on" : ""} onClick={() => { setUsePot(true); setPickedEntry(""); }}>
+                  {t.gc_modePotential} ({shortK(potTeams![0].dps)})
+                </button>
               </div>
             )}
           </div>

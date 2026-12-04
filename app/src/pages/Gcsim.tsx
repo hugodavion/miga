@@ -590,16 +590,37 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
               );
             })}
           </div>
+          {(() => {
+            const counts = new Map<string, number>();
+            for (const k of r.team) {
+              const el = element[k];
+              if (el) counts.set(el, (counts.get(el) ?? 0) + 1);
+            }
+            const activeRes = [...counts.entries()].filter(([, n]) => n >= 2).map(([el]) => el);
+            return activeRes.length > 0 ? (
+              <div className="row" style={{ marginTop: 6, gap: 6 }}>
+                {activeRes.map((el) => (
+                  <span key={el} className="tag" style={{ borderColor: `var(--${el}, var(--line))`, color: `var(--${el}, var(--gold))` }}>
+                    {tr(t, `res_${el}`)}
+                  </span>
+                ))}
+              </div>
+            ) : null;
+          })()}
           {otherDps != null && nav && (
             <button
               className="btn ghost small"
               style={{ marginTop: 6 }}
               onClick={() => nav.openTeams(null, r.entryId, !potential)}
             >
-              {fill(potential ? t.gc_otherModeCur : t.gc_otherModePot, {
-                dps: fmt(otherDps / tg, lang),
-                delta: `${otherDps - dps >= 0 ? "+" : "−"}${fmt(Math.abs(otherDps - dps) / tg, lang)}`,
-              })}
+              {(() => {
+                const diff = otherDps - dps;
+                const rel = dps > 0 ? ` · ${diff >= 0 ? "+" : "−"}${Math.abs((diff / dps) * 100).toLocaleString(lang, { maximumFractionDigits: 1 })} %` : "";
+                return fill(potential ? t.gc_otherModeCur : t.gc_otherModePot, {
+                  dps: fmt(otherDps / tg, lang),
+                  delta: `${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff) / tg, lang)}${rel}`,
+                });
+              })()}
             </button>
           )}
         </div>

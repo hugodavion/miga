@@ -196,6 +196,10 @@ input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; ve
   color: var(--gold) !important;
   animation: loading-pulse 1.2s ease-in-out infinite alternate;
 }
+.nav-stale-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 999px;
+  background: var(--gold); margin-left: 2px; flex: none;
+}
 .search-wrap { position: relative; display: inline-flex; align-items: center; }
 .search-wrap .search { padding-right: 26px; width: 100%; }
 .search-clear {
