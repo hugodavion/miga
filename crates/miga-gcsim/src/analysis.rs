@@ -62,6 +62,12 @@ pub struct Ranked {
     /// Whether an ER-stalled member was rescued with owned ER gear in potential mode.
     #[serde(default)]
     pub er_rescued: bool,
+    /// Members who received an owned ER Sands (and optionally an ER weapon) during ER rescue.
+    #[serde(default)]
+    pub er_rescue_stalled: Vec<String>,
+    /// True when the winning ER rescue also equipped an owned ER weapon (Favonius/Sacrificial…).
+    #[serde(default)]
+    pub er_rescue_fav: bool,
     /// Published config assumptions (constellations, target level/resist, energy particles).
     #[serde(default)]
     pub assumptions: KqmAssumptions,
@@ -868,6 +874,32 @@ pub fn er_rescue_variants(
     out
 }
 
+/// Re-applies the winning ER-rescue swap (ER sands, and optionally ER weapon) onto `acc`
+/// so `Config gcsim`, `gcsim -s` viewer, and precise runs match the ranked potential build.
+pub fn apply_er_rescue(
+    gd: &GameData,
+    acc: &Account,
+    team: &[String],
+    stalled: &[String],
+    with_fav: bool,
+    max_levels: bool,
+) -> Account {
+    if stalled.is_empty() {
+        return acc.clone();
+    }
+    let variants = er_rescue_variants(gd, acc, team, stalled);
+    let picked = if with_fav && variants.len() > 1 {
+        variants.into_iter().nth(1)
+    } else {
+        variants.into_iter().next()
+    };
+    let mut a = picked.unwrap_or_else(|| acc.clone());
+    if max_levels {
+        a = with_max_levels(&a, team);
+    }
+    a
+}
+
 /// What a ranking keeps of one gcsim run, so an unchanged configuration is not
 /// simulated again (keys are gcsim character keys).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1172,8 +1204,9 @@ pub fn analyze(
     let timed_out = count(&|r| matches!(r, Err(true)));
     let reused = count(&|r| matches!(r, Ok((_, true))));
     let mut measured = BTreeMap::new();
-    // g → (best entry, measured, variant count, optional rescued/override account, er_rescued)
-    type BestEntry<'a> = (&'a Entry, Measured, usize, Option<Account>, bool);
+    // g → (best entry, measured, variant count, optional rescued/override account, er_rescue_info)
+    type ErRescueInfo = Option<(Vec<String>, bool)>;
+    type BestEntry<'a> = (&'a Entry, Measured, usize, Option<Account>, ErRescueInfo);
     let mut best: BTreeMap<usize, BestEntry> = BTreeMap::new();
     for (g, e, key, owned_override, r) in results {
         let (Some(key), r) = (key, r) else {
@@ -1198,14 +1231,14 @@ pub fn analyze(
         match best.get(&g) {
             Some((_, b, _, _, _)) if b.dps.mean >= m.dps.mean => {}
             _ => {
-                best.insert(g, (e, m, n, owned_override, false));
+                best.insert(g, (e, m, n, owned_override, None));
             }
         }
     }
 
     // Potential mode: quick concrete ER-rescue pass for compositions stalling on energy.
     if opts.potential {
-        let mut rescue_jobs: Vec<(usize, &Entry, Account)> = Vec::new();
+        let mut rescue_jobs: Vec<(usize, &Entry, Account, Vec<String>, bool)> = Vec::new();
         for (&g, (e, m, _, override_acc, _)) in &best {
             let stalled: Vec<String> = m
                 .waits
@@ -1225,16 +1258,20 @@ pub fn analyze(
                 .iter()
                 .filter_map(|k| by_key.get(k).cloned())
                 .collect();
-            for mut rescued in er_rescue_variants(gd, base_acc, &mine, &stalled) {
+            for (vi, mut rescued) in er_rescue_variants(gd, base_acc, &mine, &stalled)
+                .into_iter()
+                .enumerate()
+            {
                 if opts.max_levels {
                     rescued = with_max_levels(&rescued, &mine);
                 }
-                rescue_jobs.push((g, *e, rescued));
+                rescue_jobs.push((g, *e, rescued, stalled.clone(), vi > 0));
             }
         }
         if !rescue_jobs.is_empty() {
             let r_next = AtomicUsize::new(0);
-            let r_out: Mutex<Vec<(usize, Account, String, Measured)>> = Mutex::new(Vec::new());
+            type RescueOut = (usize, Account, String, Measured, Vec<String>, bool);
+            let r_out: Mutex<Vec<RescueOut>> = Mutex::new(Vec::new());
             std::thread::scope(|s| {
                 for w in 0..opts.workers.max(1) {
                     let (rescue_jobs, r_next, r_out, stopped, config_for) =
@@ -1242,7 +1279,7 @@ pub fn analyze(
                     s.spawn(move || {
                         while !stopped() {
                             let i = r_next.fetch_add(1, Ordering::SeqCst);
-                            let Some((g, e, r_acc)) = rescue_jobs.get(i) else {
+                            let Some((g, e, r_acc, stalled, with_fav)) = rescue_jobs.get(i) else {
                                 break;
                             };
                             let Some(cfg) = config_for(r_acc, e, opts.iterations) else {
@@ -1263,10 +1300,14 @@ pub fn analyze(
                                 .map(Measured::from),
                             };
                             if let Some(m) = m {
-                                r_out
-                                    .lock()
-                                    .expect("rescue")
-                                    .push((*g, r_acc.clone(), key, m));
+                                r_out.lock().expect("rescue").push((
+                                    *g,
+                                    r_acc.clone(),
+                                    key,
+                                    m,
+                                    stalled.clone(),
+                                    *with_fav,
+                                ));
                             }
                         }
                     });
@@ -1275,14 +1316,14 @@ pub fn analyze(
             if stopped() {
                 return None;
             }
-            for (g, r_acc, key, m) in r_out.into_inner().expect("rescue") {
+            for (g, r_acc, key, m, stalled, with_fav) in r_out.into_inner().expect("rescue") {
                 measured.insert(key, m.clone());
                 if let Some(b) = best.get_mut(&g)
                     && m.dps.mean > b.1.dps.mean
                 {
                     b.1 = m;
                     b.3 = Some(r_acc);
-                    b.4 = true;
+                    b.4 = Some((stalled, with_fav));
                 }
             }
         }
@@ -1352,27 +1393,33 @@ pub fn analyze(
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
         .into_iter()
-        .map(|(g, (e, m, n, _, er_rescued))| Ranked {
-            team: e.team.iter().map(good).collect(),
-            entry_id: e.id.clone(),
-            description: e.description.clone(),
-            submitter: e.submitter.clone(),
-            created: e.created,
-            published_dps: e.published_dps,
-            variants: n,
-            dps: m.dps.mean,
-            sd: m.dps.sd,
-            character_dps: m.character_dps.iter().map(|(k, v)| (good(k), *v)).collect(),
-            waits: m.waits.iter().map(|(k, w)| (good(k), w.clone())).collect(),
-            iterations: m.iterations,
-            targets: e.target_count.max(1),
-            profile: m.profile,
-            auto_equipped: group_accounts[g]
-                .as_ref()
-                .map(|(_, who)| who.clone())
-                .unwrap_or_default(),
-            er_rescued,
-            assumptions: entry_assumptions(e, &by_key),
+        .map(|(g, (e, m, n, _, er_info))| {
+            let er_rescued = er_info.is_some();
+            let (er_rescue_stalled, er_rescue_fav) = er_info.unwrap_or_default();
+            Ranked {
+                team: e.team.iter().map(good).collect(),
+                entry_id: e.id.clone(),
+                description: e.description.clone(),
+                submitter: e.submitter.clone(),
+                created: e.created,
+                published_dps: e.published_dps,
+                variants: n,
+                dps: m.dps.mean,
+                sd: m.dps.sd,
+                character_dps: m.character_dps.iter().map(|(k, v)| (good(k), *v)).collect(),
+                waits: m.waits.iter().map(|(k, w)| (good(k), w.clone())).collect(),
+                iterations: m.iterations,
+                targets: e.target_count.max(1),
+                profile: m.profile,
+                auto_equipped: group_accounts[g]
+                    .as_ref()
+                    .map(|(_, who)| who.clone())
+                    .unwrap_or_default(),
+                er_rescued,
+                er_rescue_stalled,
+                er_rescue_fav,
+                assumptions: entry_assumptions(e, &by_key),
+            }
         })
         .collect();
     // Single target first, then 2, 3… targets; best DPS first within each.

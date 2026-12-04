@@ -82,12 +82,13 @@ fn entry_config(
         .find(|e| e.id == entry_id)
         .ok_or("configuration not found")?;
     let raw_acc = account(state)?;
-    let acc = miga_gcsim::analysis::prepare_entry_account(
+    let max_lv = potential && max_levels;
+    let mut acc = miga_gcsim::analysis::prepare_entry_account(
         embedded(),
         &raw_acc,
         entry,
         potential,
-        potential && max_levels,
+        max_lv,
     );
     let owned = owned_map(&acc);
     let yours: Vec<String> = entry
@@ -95,6 +96,42 @@ fn entry_config(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
+    // If this team was ER-rescued in the saved potential analysis, re-apply the exact same
+    // ER Sands / ER weapon swap so Config gcsim, viewer, and precise runs match the ranking.
+    if potential
+        && let Ok(dir) = gcsim_dir(app)
+        && let Ok(text) = std::fs::read_to_string(dir.join(if max_lv {
+            "analysis-potential-max.json"
+        } else {
+            "analysis-potential.json"
+        }))
+        && let Ok(val) = serde_json::from_str::<serde_json::Value>(&text)
+        && let Some(ranked) = val["analysis"]["ranked"].as_array()
+        && let Some(hit) = ranked
+            .iter()
+            .find(|r| r["entryId"].as_str() == Some(entry_id))
+        && hit["erRescued"].as_bool() == Some(true)
+    {
+        let stalled: Vec<String> = hit["erRescueStalled"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let with_fav = hit["erRescueFav"].as_bool().unwrap_or(false);
+        if !stalled.is_empty() {
+            acc = miga_gcsim::analysis::apply_er_rescue(
+                embedded(),
+                &acc,
+                &yours,
+                &stalled,
+                with_fav,
+                max_lv,
+            );
+        }
+    }
     let cfg = with_account_builds(embedded(), &acc, entry, &yours)
         .map_err(|problems| CmdError::NotSimulable { problems })?;
     let secs = if entry.sim_duration > 0.0 {

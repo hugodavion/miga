@@ -254,7 +254,9 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
 }) {
   const icons = useIcons();
   const [weaponLvl90, setWeaponLvl90] = useState(!!mode?.maxLevels);
+  const [copiedPlan, setCopiedPlan] = useState(false);
   useEffect(() => { if (mode?.maxLevels) setWeaponLvl90(true); }, [mode?.maxLevels]);
+  useEffect(() => { setCopiedPlan(false); }, [entryId]);
   const solverMode: AdviceMode = { ...mode, weaponLvl90 };
   const a = useAdvice<SolverAdvice>("solver", entryId, solverMode);
   const advice = a.result;
@@ -289,7 +291,28 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
             pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
             it: num(advice.combined.iterations, lang),
           })}</p>
-          <p className="small" style={{ marginTop: 10, marginBottom: 4 }}><strong>{t.sv_actionTitle}</strong></p>
+          <div className="row" style={{ justifyContent: "space-between", alignItems: "center", marginTop: 10, marginBottom: 4 }}>
+            <strong className="small">{t.sv_actionTitle}</strong>
+            <button className="btn ghost small" onClick={() => {
+              const lines = advice.members
+                .filter((m) => advice.combined!.changed.includes(m.character) && m.builds[0])
+                .map((m) => {
+                  const b = m.builds[0];
+                  const parts: string[] = [];
+                  if (!b.weaponCurrent || b.weaponSimulatedAt90) {
+                    const lv = b.weaponSimulatedAt90 ? fill(t.sv_levelTo90, { n: b.weaponLevel }) : fill(t.ro_level, { n: b.weaponLevel });
+                    const held = b.weaponHeldBy ? ` [${fill(t.wp_heldShort, { name: name(b.weaponHeldBy) })}]` : "";
+                    parts.push(`${name(b.weaponKey)} R${b.refinement} (${lv})${held}`);
+                  }
+                  for (const p of b.pieces.filter((x) => !x.current)) {
+                    const held = p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : "";
+                    parts.push(`${tr(t, `slot_${p.slot}`)} ${p.set ? name(p.set) + " " : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${held}`);
+                  }
+                  return `- ${name(m.character)}: ${parts.join(" | ")}`;
+                });
+              navigator.clipboard.writeText(lines.join("\n")).then(() => setCopiedPlan(true)).catch(() => {});
+            }}>{copiedPlan ? t.sv_actionCopied : t.sv_actionCopy}</button>
+          </div>
           <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
             {advice.members
               .filter((m) => advice.combined!.changed.includes(m.character) && m.builds[0])

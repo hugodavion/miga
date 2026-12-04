@@ -27,9 +27,17 @@ interface Props {
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false }: Props) {
-  const { busy, busyPotential, progress, error, epoch } = useAnalysisStore();
+  const { busy, busyPotential, startedAt, progress, error, epoch } = useAnalysisStore();
   const maxLevels = potential;
   const showProgress = busy === "analyze" && progress && (busyPotential === null || busyPotential === potential);
+  const etaText = (() => {
+    if (!showProgress || !startedAt || progress.done < 6 || progress.done >= progress.total) return "";
+    const elapsedSec = (Date.now() - startedAt) / 1000;
+    const rem = Math.max(1, Math.round((elapsedSec / progress.done) * (progress.total - progress.done)));
+    return rem >= 60
+      ? " · " + fill(t.gc_etaMin, { m: Math.floor(rem / 60), s: rem % 60 })
+      : " · " + fill(t.gc_etaSec, { s: rem });
+  })();
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
@@ -37,6 +45,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [customCfg, setCustomCfg] = useState("");
   const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
   useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
+  const [onePerCarry, setOnePerCarry] = useState(false);
   const [selected, setSelected] = useState<string | null>(entryId);
   useEffect(() => { setSelected(entryId); }, [entryId]);
   const [precise, setPrecise] = useState<Record<string, SimView>>({});
@@ -90,7 +99,17 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     : targets;
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
-  const filtered = ranked.filter((r) => (r.targets ?? 1) === activeTargets && (!withChar || r.team.includes(withChar)));
+  const filtered = useMemo(() => {
+    const base = ranked.filter((r) => (r.targets ?? 1) === activeTargets && (!withChar || r.team.includes(withChar)));
+    if (!onePerCarry) return base;
+    const seen = new Set<string>();
+    return base.filter((r) => {
+      const c = carryOf(r) ?? r.team[0] ?? r.entryId;
+      if (seen.has(c)) return false;
+      seen.add(c);
+      return true;
+    });
+  }, [ranked, activeTargets, withChar, onePerCarry]);
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -132,7 +151,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
           {showProgress && (
             <div className="gc-progress">
               <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
-              <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
+              <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
               <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
             </div>
           )}
@@ -149,7 +168,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               {showProgress && (
                 <div className="gc-progress">
                   <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
-                  <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
+                  <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
                   <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
                 </div>
               )}
@@ -172,6 +191,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                     <option value="">{t.gc_anyone}</option>
                     {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
                   </select>
+                </label>
+                <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                  <input type="checkbox" checked={onePerCarry} onChange={(e) => setOnePerCarry(e.target.checked)} />
+                  {t.gc_onePerCarry}
                 </label>
                 <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
               </div>
