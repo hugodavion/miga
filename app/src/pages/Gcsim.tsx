@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useHasAdviceResult } from "../advice";
 import type { Nav } from "../App";
 import { runAnalysisAction, setAnalysisError, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
@@ -32,6 +33,7 @@ interface StoredFilters {
   withChar: string;
   excludedChars: string[];
   searchQuery: string;
+  reactionFilter: string;
   onePerCarry: boolean;
   favOnly: boolean;
   noErStall: boolean;
@@ -73,6 +75,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   useEffect(() => { if (withCharacter != null) setWithChar(withCharacter); }, [withCharacter]);
   const [excludedChars, setExcludedChars] = useState<string[]>(initialFilters.excludedChars ?? []);
   const [searchQuery, setSearchQuery] = useState<string>(initialFilters.searchQuery ?? "");
+  const [reactionFilter, setReactionFilter] = useState<string>(initialFilters.reactionFilter ?? "");
   const [onePerCarry, setOnePerCarry] = useState<boolean>(initialFilters.onePerCarry ?? false);
   const [favOnly, setFavOnly] = useState<boolean>(initialFilters.favOnly ?? false);
   const [noErStall, setNoErStall] = useState<boolean>(initialFilters.noErStall ?? false);
@@ -136,14 +139,15 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [targets, setTargets] = useState<number>(initialFilters.targets ?? 1);
   useEffect(() => {
     try {
-      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, onePerCarry, favOnly, noErStall, sortBy, targets }));
+      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, noErStall, sortBy, targets }));
     } catch { /* ignore */ }
-  }, [filterKey, withChar, excludedChars, searchQuery, onePerCarry, favOnly, noErStall, sortBy, targets]);
-  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || onePerCarry || favOnly || noErStall || sortBy !== "dps");
+  }, [filterKey, withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, noErStall, sortBy, targets]);
+  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || reactionFilter || onePerCarry || favOnly || noErStall || sortBy !== "dps");
   const resetFilters = () => {
     setWithChar("");
     setExcludedChars([]);
     setSearchQuery("");
+    setReactionFilter("");
     setOnePerCarry(false);
     setFavOnly(false);
     setNoErStall(false);
@@ -168,12 +172,20 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     : targets;
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allReactions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of ranked) {
+      for (const [rk] of reactionsOf(r.profile)) counts.set(rk, (counts.get(rk) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([rk]) => rk);
+  }, [ranked]);
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const base = ranked.filter((r) => {
       if ((r.targets ?? 1) !== activeTargets) return false;
       if (withChar && !r.team.includes(withChar)) return false;
       if (excludedChars.length > 0 && excludedChars.some((ex) => r.team.includes(ex))) return false;
+      if (reactionFilter && !reactionsOf(r.profile).some(([rk]) => rk === reactionFilter)) return false;
       if (favOnly && !favorites.has(r.entryId)) return false;
       if (noErStall) {
         const maxEr = Math.max(0, ...Object.values(r.waits ?? {}).map((w) => w.insufficient_energy ?? 0));
@@ -203,7 +215,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       });
     }
     return dedup;
-  }, [ranked, activeTargets, withChar, excludedChars, favOnly, favorites, noErStall, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ranked, activeTargets, withChar, excludedChars, reactionFilter, favOnly, favorites, noErStall, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -322,6 +334,12 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <option value="dps">{t.gc_sortDps}</option>
                   <option value="gap">{t.gc_sortGap}</option>
                 </select>
+                {allReactions.length > 0 && (
+                  <select className="select narrow" value={reactionFilter} onChange={(e) => setReactionFilter(e.target.value)} aria-label={t.gc_allReactions}>
+                    <option value="">{t.gc_allReactions}</option>
+                    {allReactions.map((rk) => <option key={rk} value={rk}>{reactionName(t, rk)}</option>)}
+                  </select>
+                )}
                 <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
                 {hasActiveFilters && (
                   <button className="btn ghost small" onClick={resetFilters}>{t.gc_resetFilters}</button>
@@ -355,7 +373,16 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                       {busy === "sync" ? t.gc_syncing : t.gc_resync}
                     </button>
                   </div>
-                  <div className="small muted">{fill(t.gc_customTitle, { n: customs.length })}</div>
+                  <div className="row" style={{ justifyContent: "space-between", marginTop: 0 }}>
+                    <span className="small muted">{fill(t.gc_customTitle, { n: customs.length })}</span>
+                    {customs.length > 1 && (
+                      <button className="btn ghost small" onClick={() => {
+                        Promise.all(customs.map((c) => api.customRotationRemove(c.id)))
+                          .then(() => refresh(potential))
+                          .catch((e) => setAnalysisError(errorText(t, e, name)));
+                      }}>{t.gc_customClearAll}</button>
+                    )}
+                  </div>
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
                     <input className="select" style={{ flex: 1, minWidth: 0 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
                     <button className="btn ghost small" onClick={() => {
@@ -539,8 +566,16 @@ interface DetailProps {
 function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false, otherDps, nav, fav, onToggleFav, onExcludeTeam }: DetailProps) {
   const icons = useIcons();
   const [copiedSummary, setCopiedSummary] = useState(false);
-  useEffect(() => { setCopiedSummary(false); }, [r.entryId]);
+  const [expandDesc, setExpandDesc] = useState(false);
+  useEffect(() => { setCopiedSummary(false); setExpandDesc(false); }, [r.entryId]);
   const adviceMode = { potential, maxLevels: potential && maxLevels };
+  const cachedTab: Partial<Record<Tab, boolean>> = {
+    solver: useHasAdviceResult("solver", r.entryId, adviceMode),
+    weapons: useHasAdviceResult("weapons", r.entryId, adviceMode),
+    artifacts: useHasAdviceResult("artifacts", r.entryId, adviceMode),
+    sets: useHasAdviceResult("sets", r.entryId, adviceMode),
+    progression: useHasAdviceResult("progression", r.entryId, adviceMode),
+  };
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
   const profile = precise?.result.profile ?? r.profile;
@@ -673,6 +708,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           <button key={k} role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="tm-tabpanel"
             className={tab === k ? "on" : ""} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)}>
             {tr(t, `tab_${k}`)}
+            {cachedTab[k] && <span className="tab-dot" aria-hidden />}
           </button>
         ))}
       </div>
@@ -763,7 +799,18 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
                   })}</>
                 )}
               </span>
-              {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
+              {r.description && (
+                <span className="small">
+                  {expandDesc || r.description.length <= 260 ? r.description : `${r.description.slice(0, 260)}…`}
+                  {r.description.length > 260 && (
+                    <>{" "}
+                      <button className="btn ghost small" style={{ padding: "1px 6px", fontSize: "0.75rem" }} onClick={() => setExpandDesc((x) => !x)}>
+                        {expandDesc ? t.gc_readLess : t.gc_readMore}
+                      </button>
+                    </>
+                  )}
+                </span>
+              )}
               {r.assumptions && (r.assumptions.targetLevel != null || r.assumptions.energyInterval || Object.keys(r.assumptions.constellations ?? {}).length > 0) && (
                 <div className="small muted" style={{ marginTop: 6 }}>
                   <strong>{t.gc_assumptions} :</strong>{" "}

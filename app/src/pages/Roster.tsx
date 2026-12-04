@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getCachedCharacterStats, setCachedCharacterStats } from "../advice";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
-import { ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
+import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
 import { IconClose } from "../Icons";
@@ -71,19 +71,27 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
     setStatusFilter("all");
   };
   const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const builds = view?.builds ?? {};
+    const names = view?.names ?? {};
     const base = (view?.audit.characters ?? [])
       .filter((c) => {
         if (!c.known) return false;
         if (element && c.element !== element) return false;
         if (rarity && c.rarity !== rarity) return false;
         if (weaponType && c.weaponType !== weaponType) return false;
-        if (!c.name.toLowerCase().includes(query.toLowerCase())) return false;
+        if (q) {
+          const b = builds[c.key];
+          const matchChar = c.name.toLowerCase().includes(q) || c.key.toLowerCase().includes(q);
+          const matchWeapon = !!c.weapon && c.weapon.name.toLowerCase().includes(q);
+          const matchSet = !!b && b.artifacts.some((a) => (names[a.set] ?? a.set).toLowerCase().includes(q));
+          if (!matchChar && !matchWeapon && !matchSet) return false;
+        }
         if (statusFilter === "incomplete" && c.weapon && c.artifactCount >= 5) return false;
         if (statusFilter === "gaps" && !gaps.has(c.key)) return false;
         return true;
       });
     if (sortBy === "default") return base;
-    const builds = view?.builds ?? {};
     return [...base].sort((a, b) => {
       const rarDiff = (b.rarity ?? 0) - (a.rarity ?? 0);
       if (sortBy === "dps") {
@@ -120,7 +128,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             <button className={rarity === 4 ? "on" : ""} onClick={() => setRarity(4)}>4★</button>
           </div>
           <span className="search-wrap">
-            <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.search} />
+            <input className="search" placeholder={t.ro_searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.ro_searchPlaceholder} />
             {query && <button className="search-clear" onClick={() => setQuery("")} aria-label={t.clearSearch}>×</button>}
           </span>
           <select className="select narrow" value={weaponType} onChange={(e) => setWeaponType(e.target.value)} aria-label={t.ro_allWeapons}>
@@ -195,6 +203,13 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             );
           })}
         </div>
+        {list.length > 20 && (
+          <div className="row" style={{ justifyContent: "center", marginTop: 18 }}>
+            <button className="btn ghost small" onClick={() => document.querySelector(".viewport")?.scrollTo({ top: 0, behavior: "smooth" })}>
+              {t.backToTop}
+            </button>
+          </div>
+        )}
       </div>
 
       {selected && (() => {
@@ -334,7 +349,7 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
   const [potCount, setPotCount] = useState(0);
   const [usePot, setUsePot] = useState(false);
   const [pickedEntry, setPickedEntry] = useState<string>("");
-  const [optTab, setOptTab] = useState<"solver" | "weapons" | "sets" | "progression">("solver");
+  const [optTab, setOptTab] = useState<"solver" | "weapons" | "artifacts" | "sets" | "progression">("solver");
 
   useEffect(() => {
     let live = true;
@@ -392,11 +407,15 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
               <label className="tm-with" style={{ flex: 1, minWidth: 0 }}>
                 <span className="small muted">{t.ro_optPickTeam}</span>
                 <select className="select narrow" style={{ maxWidth: 320 }} value={active.entryId} onChange={(e) => setPickedEntry(e.target.value)}>
-                  {activeList.map((r) => (
-                    <option key={r.entryId} value={r.entryId}>
-                      {r.team.map(name).join(" · ")} ({num(r.dps, lang)} DPS)
-                    </option>
-                  ))}
+                  {activeList.map((r) => {
+                    const topChar = Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
+                    const carryTag = topChar === k ? ` · ${t.ro_carryTag}` : "";
+                    return (
+                      <option key={r.entryId} value={r.entryId}>
+                        {r.team.map(name).join(" · ")} ({num(r.dps, lang)} DPS{carryTag})
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
             ) : (
@@ -422,12 +441,14 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
           <div className="tm-tabs" role="tablist">
             <button role="tab" className={optTab === "solver" ? "on" : ""} aria-selected={optTab === "solver"} onClick={() => setOptTab("solver")}>{t.tab_solver}</button>
             <button role="tab" className={optTab === "weapons" ? "on" : ""} aria-selected={optTab === "weapons"} onClick={() => setOptTab("weapons")}>{t.tab_weapons}</button>
+            <button role="tab" className={optTab === "artifacts" ? "on" : ""} aria-selected={optTab === "artifacts"} onClick={() => setOptTab("artifacts")}>{t.tab_artifacts}</button>
             <button role="tab" className={optTab === "sets" ? "on" : ""} aria-selected={optTab === "sets"} onClick={() => setOptTab("sets")}>{t.tab_sets}</button>
             <button role="tab" className={optTab === "progression" ? "on" : ""} aria-selected={optTab === "progression"} onClick={() => setOptTab("progression")}>{t.tab_progression}</button>
           </div>
 
           {optTab === "solver" && <SolverTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
           {optTab === "weapons" && <WeaponTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
+          {optTab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
           {optTab === "sets" && <SetTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
           {optTab === "progression" && <ProgressionTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
         </>

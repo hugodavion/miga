@@ -159,6 +159,7 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .tm-tabs [role=tab] { font: inherit; font-family: var(--ui); font-size: 0.82rem; font-weight: 700; padding: 5px 10px; white-space: nowrap; border-radius: 4px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: inherit; transition: color 0.12s, background 0.12s, border-color 0.12s; }
 .tm-tabs [role=tab]:hover { color: var(--ink); background: var(--panel-2); }
 .tm-tabs [role=tab].on { color: var(--ink); background: rgba(224, 58, 72, 0.18); border-color: rgba(224, 58, 72, 0.6); }
+.tab-dot { display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: var(--gold); margin-left: 5px; vertical-align: 1px; }
 .tm-tabpanel { display: flex; flex-direction: column; gap: 22px; }
 
 /* Margin and verdicts. */

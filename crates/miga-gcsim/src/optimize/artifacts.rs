@@ -132,7 +132,16 @@ pub fn artifacts(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
-    let jobs: Vec<(String, Slot, usize)> = team
+    let targets: Vec<String> = team
+        .iter()
+        .filter(|c| {
+            opts.only_character
+                .as_deref()
+                .is_none_or(|o| o.is_empty() || o == c.as_str())
+        })
+        .cloned()
+        .collect();
+    let jobs: Vec<(String, Slot, usize)> = targets
         .iter()
         .flat_map(|c| {
             let team = &team;

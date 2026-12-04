@@ -257,7 +257,9 @@ pub fn run() {
         .manage(AppState::default())
         .setup(|app| {
             if let Ok(dir) = app.path().app_data_dir() {
-                log::init(dir);
+                log::init(dir.clone());
+                // Remove orphan temporary gcsim run folders left by an abrupt exit.
+                let _ = std::fs::remove_dir_all(dir.join("gcsim").join("runs"));
             }
             gcsim_cmd::load_active_keys(app.handle());
             Ok(())

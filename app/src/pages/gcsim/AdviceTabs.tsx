@@ -88,37 +88,62 @@ export function WeaponTest({ t, lang, entryId, name, only, caption, mode }: {
 }
 
 /** Owned 5★ artifacts tried slot by slot; changes kept one at a time (gcsim). */
-export function ArtifactTest({ t, lang, entryId, name, mode }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode }) {
-  const a = useAdvice<ArtifactAdvice>("artifacts", entryId, mode);
+export function ArtifactTest({ t, lang, entryId, name, mode, only }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode; only?: string }) {
+  const icons = useIcons();
+  const effectiveMode: AdviceMode = { ...mode, ...(only ? { onlyCharacter: only } : {}) };
+  const a = useAdvice<ArtifactAdvice>("artifacts", entryId, effectiveMode);
+  const [copiedSwaps, setCopiedSwaps] = useState(false);
+  useEffect(() => { setCopiedSwaps(false); }, [entryId]);
   const advice = a.result;
+  const swaps = advice?.swaps.filter((s) => !only || s.character === only) ?? [];
   const stat = (k: string) => tr(t, `stat_${k}`);
   const value = (k: string, v: number) => (k.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %` : num(v, lang));
   return (
     <section className="tm-box">
-      <h4>{t.ar_title}</h4>
+      <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 8 }}>
+        <h4>{t.ar_title}</h4>
+        {swaps.length > 0 && (
+          <button className="btn ghost small" onClick={() => {
+            const lines = swaps.map((s) => {
+              const held = s.heldBy ? ` (${fill(t.wp_heldShort, { name: name(s.heldBy) })})` : "";
+              const subs = s.substats.map(([k, v]) => `${stat(k)} ${value(k, v)}`).join(", ");
+              return `- ${name(s.character)} · ${tr(t, `slot_${s.slot}`)}: ${name(s.set)}, ${stat(s.mainStat)} +${s.level}${held} [${subs}]`;
+            });
+            navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+              setCopiedSwaps(true);
+              setTimeout(() => setCopiedSwaps(false), 2000);
+            }).catch(() => {});
+          }}>{copiedSwaps ? t.ar_copiedSwaps : t.ar_copySwaps}</button>
+        )}
+      </div>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.ar_text}</p></details>
-      <AdviceControls t={t} lang={lang} kind="artifacts" entryId={entryId} state={a} label={t.ar_run} name={name} mode={mode} />
-      {advice && (advice.swaps.length === 0 ? (
+      <AdviceControls t={t} lang={lang} kind="artifacts" entryId={entryId} state={a} label={t.ar_run} name={name} mode={effectiveMode} />
+      {advice && (swaps.length === 0 ? (
         <p className="small muted">{fill(t.ar_none, { n: num(advice.tried, lang) })}</p>
       ) : (
         <>
-          <GainChart rows={advice.swaps.map((s, i) => ({ key: String(i), label: `${i + 1}. ${name(s.character)} · ${tr(t, `slot_${s.slot}`)}`, gain: s.dps - s.baseDps, pm: 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
+          <GainChart rows={swaps.map((s, i) => ({ key: String(i), label: `${i + 1}. ${name(s.character)} · ${tr(t, `slot_${s.slot}`)}`, gain: s.dps - s.baseDps, pm: 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
           <ol className="ar-list">
-            {advice.swaps.map((s, i) => (
-              <li key={i}>
-                <div>
-                  <strong>{name(s.character)}</strong> · {tr(t, `slot_${s.slot}`)} : {name(s.set)}, {stat(s.mainStat)}, {s.rarity}★ +{s.level}
-                  {s.heldBy && <span className="muted"> · {fill(t.wp_heldShort, { name: name(s.heldBy) })}</span>}
-                </div>
-                <div className="small muted">{s.substats.map(([k, v]) => `${stat(k)} ${value(k, v)}`).join(" · ")}</div>
-                <div className="small"><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> {fill(t.ar_step, { gain: num(s.dps - s.baseDps, lang), pm: num(1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)), lang) })}</div>
-                <WhyView t={t} lang={lang} name={name} before={s.before} after={s.after} />
-              </li>
-            ))}
+            {swaps.map((s, i) => {
+              const gain = s.dps - s.baseDps;
+              const pm = 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations));
+              return (
+                <li key={i}>
+                  <div>
+                    <GameIcon src={iconUrl(icons, s.set)} />{" "}
+                    <strong>{name(s.character)}</strong> · {tr(t, `slot_${s.slot}`)} : {name(s.set)}, {stat(s.mainStat)}, {s.rarity}★ +{s.level}
+                    {s.heldBy && <span className="muted"> · {fill(t.wp_heldShort, { name: name(s.heldBy) })}</span>}
+                  </div>
+                  <div className="small muted">{s.substats.map(([k, v]) => `${stat(k)} ${value(k, v)}`).join(" · ")}</div>
+                  <div className="small"><Verdict t={t} gain={gain} pm={pm} /> {fill(t.ar_step, { gain: `${num(gain, lang)}${relPct(gain, s.baseDps, lang)}`, pm: num(pm, lang) })}</div>
+                  <WhyView t={t} lang={lang} name={name} before={s.before} after={s.after} />
+                </li>
+              );
+            })}
           </ol>
           {advice.combined && (
             <p className="ar-total">{fill(t.ar_total, {
-              gain: num(advice.combined.dps - advice.combined.baseDps, lang),
+              gain: `${num(advice.combined.dps - advice.combined.baseDps, lang)}${relPct(advice.combined.dps - advice.combined.baseDps, advice.combined.baseDps, lang)}`,
               from: num(advice.combined.baseDps, lang), to: num(advice.combined.dps, lang),
               pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
               it: num(advice.combined.iterations, lang), n: num(advice.tried, lang),
@@ -246,7 +271,7 @@ export function ProgressionTest({ t, lang, entryId, name, mode, only }: { t: Str
               <li key={i}>
                 <span><strong>{name(g.character)}</strong> · {label(g)}</span>
                 <span className={Math.abs(gain) <= pm ? "muted" : gain > 0 ? "" : "warn"}>
-                  <Verdict t={t} gain={gain} pm={pm} /> {fill(t.pg_tie, { gain: `${gain >= 0 ? "+" : "−"}${num(Math.abs(gain), lang)}`, pm: num(pm, lang) })}
+                  <Verdict t={t} gain={gain} pm={pm} /> {fill(t.pg_tie, { gain: `${gain >= 0 ? "+" : "−"}${num(Math.abs(gain), lang)}${relPct(gain, g.baseDps, lang)}`, pm: num(pm, lang) })}
                 </span>
                 <WhyView t={t} lang={lang} name={name} before={g.before} after={g.after} />
               </li>

@@ -541,6 +541,15 @@ const fr = {
   drop_notJson: "Ce fichier n'est pas un export JSON valide (.json attendu).",
   ab_copyDiag: "Copier le diagnostic",
   ab_copiedDiag: "Diagnostic copié ✓",
+  ro_searchPlaceholder: "Perso, arme ou set…",
+  gc_readMore: "Lire la suite",
+  gc_readLess: "Réduire",
+  gc_allReactions: "Toutes réactions",
+  ar_copySwaps: "Copier les échanges",
+  ar_copiedSwaps: "Échanges copiés ✓",
+  ro_carryTag: "Carry",
+  gc_customClearAll: "Tout effacer",
+  backToTop: "↑ Haut de page",
 };
 
 const en: typeof fr = {
@@ -1082,6 +1091,15 @@ const en: typeof fr = {
   drop_notJson: "This file is not a valid JSON export (.json expected).",
   ab_copyDiag: "Copy diagnostics",
   ab_copiedDiag: "Diagnostics copied ✓",
+  ro_searchPlaceholder: "Character, weapon, or set…",
+  gc_readMore: "Read more",
+  gc_readLess: "Show less",
+  gc_allReactions: "All reactions",
+  ar_copySwaps: "Copy swaps",
+  ar_copiedSwaps: "Swaps copied ✓",
+  ro_carryTag: "Carry",
+  gc_customClearAll: "Clear all",
+  backToTop: "↑ Back to top",
 };
 
 export type Strings = typeof fr;

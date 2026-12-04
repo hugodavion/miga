@@ -68,7 +68,7 @@ function listenProgress() {
 
 const runners: Record<AdviceKind, (entryId: string, m?: AdviceMode) => Promise<unknown>> = {
   weapons: (id, m) => api.gcsimWeapons(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
-  artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels),
+  artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
   sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
   farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
   solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90, m?.onlyCharacter),
@@ -118,4 +118,20 @@ export function useAdvice<T>(kind: AdviceKind, entryId: string, mode?: AdviceMod
 /** True while any advice test (solver, weapons, sets, progression…) is running. */
 export function useAnyAdviceRunning(): boolean {
   return useSyncExternalStore(subscribe, () => anyRunning);
+}
+
+/** Returns true if an advice tab already has a loaded result in memory for this team & mode. */
+export function useHasAdviceResult(kind: AdviceKind, entryId: string, mode?: AdviceMode): boolean {
+  const prefix = `${kind}:${entryId}:`;
+  const exact = keyOf(kind, entryId, mode);
+  return useSyncExternalStore(subscribe, () => {
+    if (states.get(exact)?.result != null) return true;
+    // Solver may be cached under weaponLvl90=true or false.
+    if (kind === "solver") {
+      for (const [k, st] of states.entries()) {
+        if (k.startsWith(prefix) && !k.includes("#") && st.result != null) return true;
+      }
+    }
+    return false;
+  });
 }

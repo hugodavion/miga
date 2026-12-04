@@ -202,7 +202,7 @@ export const api = {
   gcsimView: (entryId: string, potential = false, maxLevels = false) => invoke<void>("gcsim_view", { entryId, potential, maxLevels }),
   kqmOpen: (entryId: string) => invoke<void>("kqm_open", { entryId }),
   gcsimWeapons: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId, potential, maxLevels, onlyCharacter }),
-  gcsimArtifacts: (entryId: string, potential = false, maxLevels = false) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels }),
+  gcsimArtifacts: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimSets: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<SetAdvice>("gcsim_sets", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimFarmSets: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<FarmAdvice>("gcsim_farm_sets", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),

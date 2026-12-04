@@ -279,6 +279,7 @@ pub async fn gcsim_artifacts(
     entry_id: String,
     potential: Option<bool>,
     max_levels: Option<bool>,
+    only_character: Option<String>,
 ) -> CmdResult<miga_gcsim::optimize::ArtifactAdvice> {
     let pot = potential.unwrap_or(false);
     let max_lv = pot && max_levels.unwrap_or(false);
@@ -290,7 +291,7 @@ pub async fn gcsim_artifacts(
         pot,
         max_lv,
         false,
-        None,
+        only_character,
         miga_gcsim::optimize::artifacts,
     )
     .await
