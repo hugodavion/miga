@@ -40,6 +40,7 @@ export function Home(p: Props) {
   const element = new Map(view.audit.characters.map((c) => [c.key, c.element]));
   // Home speaks of single-target fights only; multi-target ones are in "My teams".
   const ranked = (saved?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
+  const showingPotential = !!saved?.analysis.maxLevels;
   const best = ranked[0];
 
   return (
@@ -68,7 +69,7 @@ export function Home(p: Props) {
               <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
               <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
               {saved && !saved.current && <span className="small warn">{t.gc_analysisStale}</span>}
-              <button className="btn" onClick={() => p.nav.openTeams(null, best.entryId)}>{t.hm_openTeams}</button>
+              <button className="btn" onClick={() => p.nav.openTeams(null, best.entryId, showingPotential)}>{t.hm_openTeams}</button>
             </div>
           </>
         ) : (
@@ -83,7 +84,7 @@ export function Home(p: Props) {
             <ol className="hm-top" onKeyDown={(e) => onArrows(e, ".hm-top-row")}>
               {ranked.slice(0, 5).map((r, i) => (
                 <li key={r.entryId}>
-                  <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId)}>
+                  <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId, showingPotential)}>
                     <span className={`tm-medal m${i + 1}`}>{i + 1}</span>
                     <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
                     <span className="tm-dps">{fmt(r.dps, lang)}</span>
@@ -124,7 +125,7 @@ export function Home(p: Props) {
         </section>
       </div>
 
-      {ranked.length > 1 && <AbyssPairs t={t} lang={lang} ranked={ranked} name={name} element={element} nav={p.nav} potential={potential} maxLevels={potential && maxLevels} />}
+      {ranked.length > 1 && <AbyssPairs t={t} lang={lang} ranked={ranked} name={name} element={element} nav={p.nav} potential={showingPotential} maxLevels={showingPotential} />}
 
       {view.gcsimGaps.length > 0 && (
         <section className="tm-unlock">
@@ -134,7 +135,7 @@ export function Home(p: Props) {
         </section>
       )}
 
-      {view.extras.savedTeams.length > 0 && <SavedTeams t={t} lang={lang} view={view} ranked={ranked} nav={p.nav} />}
+      {view.extras.savedTeams.length > 0 && <SavedTeams t={t} lang={lang} view={view} ranked={ranked} nav={p.nav} potential={showingPotential} />}
 
       {view.warnings.length > 0 && <p className="small warn">{fill(t.wn_summary, { n: view.warnings.length })}</p>}
 
@@ -184,7 +185,7 @@ function AbyssPairs({ t, lang, ranked, name, element, nav, potential = false, ma
       .finally(() => setRunning(null));
   };
   const team = (r: (typeof pairs)[number]["a"]) => (
-    <button className="hm-top-row" onClick={() => nav.openTeams(null, r.entryId)}>
+    <button className="hm-top-row" onClick={() => nav.openTeams(null, r.entryId, potential)}>
       <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
       <span className="tm-dps">{fmt(r.dps, lang)}</span>
     </button>
@@ -231,7 +232,7 @@ function AbyssPairs({ t, lang, ranked, name, element, nav, potential = false, ma
 
 /** Teams saved in the in-game party setup, with their gcsim DPS when the ranking has
  *  a published rotation of exactly these characters. */
-function SavedTeams({ t, lang, view, ranked, nav }: { t: Strings; lang: Lang; view: ImportView; ranked: SavedAnalysis["analysis"]["ranked"]; nav: Nav }) {
+function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Strings; lang: Lang; view: ImportView; ranked: SavedAnalysis["analysis"]["ranked"]; nav: Nav; potential?: boolean }) {
   const byComposition = useMemo(() => {
     const m = new Map<string, { dps: number; rank: number; entryId: string }>();
     ranked.forEach((r, i) => {
@@ -258,7 +259,7 @@ function SavedTeams({ t, lang, view, ranked, nav }: { t: Strings; lang: Lang; vi
                 ))}
               </div>
               {hit
-                ? <button className="small link ok" onClick={() => nav.openTeams(null, hit.entryId)}>{fill(t.hm_savedRanked, { dps: fmt(hit.dps, lang), rank: hit.rank })}</button>
+                ? <button className="small link ok" onClick={() => nav.openTeams(null, hit.entryId, potential)}>{fill(t.hm_savedRanked, { dps: fmt(hit.dps, lang), rank: hit.rank })}</button>
                 : ranked.length > 0 && <span className="small muted">{t.hm_savedNotRanked}</span>}
             </div>
           );

@@ -792,6 +792,10 @@ pub fn er_rescue_variants(
     let mut sands_acc = acc.clone();
     let mut sands_changed = false;
     for c in stalled {
+        let cur_sands_set = sands_acc
+            .artifacts_of(c)
+            .find(|(_, a)| a.slot == Slot::Sands)
+            .map(|(_, a)| a.set_key.clone());
         let best_er_sands = sands_acc
             .artifacts
             .iter()
@@ -806,7 +810,10 @@ pub fn er_rescue_variants(
                         .as_deref()
                         .is_none_or(|h| h != c && !team.iter().any(|t| t == h))
             })
-            .max_by_key(|(_, art)| art.level)
+            .max_by_key(|(_, art)| {
+                let on_set = cur_sands_set.as_deref() == Some(art.set_key.as_str());
+                (on_set, art.level)
+            })
             .map(|(i, _)| i);
         if let Some(ai) = best_er_sands {
             sands_acc = crate::optimize::with_artifact(&sands_acc, c, ai);
@@ -820,21 +827,32 @@ pub fn er_rescue_variants(
         let Some(kind) = gd.character(c).map(|d| d.weapon_type) else {
             continue;
         };
-        let fav = fav_acc
+        let er_wp = fav_acc
             .weapons
             .iter()
             .enumerate()
             .filter(|(_, w)| {
+                let wl = w.key.to_lowercase();
+                let is_er_wp = wl.contains("favonius")
+                    || wl.contains("sacrificial")
+                    || wl.contains("thecatch")
+                    || wl.contains("fleuve")
+                    || wl.contains("festering")
+                    || wl.contains("skywardblade")
+                    || wl.contains("skywardspine");
                 gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
-                    && w.key.to_lowercase().contains("favonius")
-                    && k.weapons.contains(&w.key.to_lowercase())
+                    && is_er_wp
+                    && k.weapons.contains(&wl)
                     && w.equipped_by
                         .as_deref()
                         .is_none_or(|h| h != c && !team.iter().any(|t| t == h))
             })
-            .max_by_key(|(_, w)| (w.refinement, w.level))
+            .max_by_key(|(_, w)| {
+                let is_fav = w.key.to_lowercase().contains("favonius");
+                (is_fav, w.refinement, w.level)
+            })
             .map(|(i, _)| i);
-        if let Some(wi) = fav {
+        if let Some(wi) = er_wp {
             fav_acc = crate::optimize::with_weapon(&fav_acc, c, wi);
             fav_changed = true;
         }
