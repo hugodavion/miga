@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Nav } from "../App";
 import { runAnalysisAction, setAnalysisError, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { Bars, Ring } from "../charts";
@@ -22,11 +23,31 @@ interface Props {
   entryId?: string | null;
   /** True for "Équipes potentielles" (lvl 90 / 9-9-9 + smart auto-equip + ER rescue). */
   potential?: boolean;
+  /** Shared navigation for jumping to character sheets or the other mode. */
+  nav?: Nav;
+}
+
+interface StoredFilters {
+  withChar: string;
+  excludedChars: string[];
+  searchQuery: string;
+  onePerCarry: boolean;
+  favOnly: boolean;
+  targets: number;
+}
+
+function readFilters(key: string): Partial<StoredFilters> {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Partial<StoredFilters>) : {};
+  } catch { return {}; }
 }
 
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
-export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false }: Props) {
+export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false, nav }: Props) {
+  const filterKey = potential ? "miga-filters-pot" : "miga-filters-cur";
+  const initialFilters = useMemo(() => readFilters(filterKey), [filterKey]);
   const { busy, busyPotential, startedAt, progress, error, epoch } = useAnalysisStore();
   const maxLevels = potential;
   const showProgress = busy === "analyze" && progress && (busyPotential === null || busyPotential === potential);
@@ -40,15 +61,16 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   })();
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
+  const [otherSaved, setOtherSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
   const [customDesc, setCustomDesc] = useState("");
   const [customCfg, setCustomCfg] = useState("");
-  const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
-  useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
-  const [excludedChars, setExcludedChars] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [onePerCarry, setOnePerCarry] = useState(false);
-  const [favOnly, setFavOnly] = useState(false);
+  const [withChar, setWithChar] = useState<string>(withCharacter ?? initialFilters.withChar ?? "");
+  useEffect(() => { if (withCharacter != null) setWithChar(withCharacter); }, [withCharacter]);
+  const [excludedChars, setExcludedChars] = useState<string[]>(initialFilters.excludedChars ?? []);
+  const [searchQuery, setSearchQuery] = useState<string>(initialFilters.searchQuery ?? "");
+  const [onePerCarry, setOnePerCarry] = useState<boolean>(initialFilters.onePerCarry ?? false);
+  const [favOnly, setFavOnly] = useState<boolean>(initialFilters.favOnly ?? false);
   const [favorites, setFavorites] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem("miga-fav-teams");
@@ -77,6 +99,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const refresh = (pot = potential, maxLv = maxLevels) => Promise.all([
     api.gcsimStatus().then(setStatus),
     api.gcsimAnalysis(pot, pot && maxLv).then(setSaved),
+    api.gcsimAnalysis(!pot, !pot).then(setOtherSaved).catch(() => setOtherSaved(null)),
     api.customRotationsList?.().then(setCustoms).catch(() => {}),
   ]).catch((e) => setAnalysisError(errorText(t, e)));
   useEffect(() => { refresh(potential, maxLevels); }, [view, potential, maxLevels, epoch]);
@@ -96,7 +119,24 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   };
 
   const ranked = saved?.analysis.ranked ?? [];
-  const [targets, setTargets] = useState(1);
+  const otherDpsByEntry = useMemo(
+    () => new Map((otherSaved?.analysis.ranked ?? []).map((r) => [r.entryId, r.dps])),
+    [otherSaved],
+  );
+  const [targets, setTargets] = useState<number>(initialFilters.targets ?? 1);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, onePerCarry, favOnly, targets }));
+    } catch { /* ignore */ }
+  }, [filterKey, withChar, excludedChars, searchQuery, onePerCarry, favOnly, targets]);
+  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || onePerCarry || favOnly);
+  const resetFilters = () => {
+    setWithChar("");
+    setExcludedChars([]);
+    setSearchQuery("");
+    setOnePerCarry(false);
+    setFavOnly(false);
+  };
   // Ranks within each number of targets (the ranking lists 1 target first, then 2…).
   const rankOf = useMemo(() => {
     const seen = new Map<number, number>();
@@ -247,6 +287,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   {t.gc_favOnly}
                 </label>
                 <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
+                {hasActiveFilters && (
+                  <button className="btn ghost small" onClick={resetFilters}>{t.gc_resetFilters}</button>
+                )}
                 {excludedChars.length > 0 && (
                   <div className="tm-chips">
                     {excludedChars.map((k) => (
@@ -298,7 +341,14 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             </div>
 
             <section className="tm-list tm-pane" aria-label={t.gc_ranking} onKeyDown={(e) => onArrows(e, ".tm-row")}>
-              {filtered.length === 0 && <p className="tm-empty">{t.gc_noMatch}</p>}
+              {filtered.length === 0 && (
+                <div className="tm-empty">
+                  <p style={{ margin: 0 }}>{t.gc_noMatch}</p>
+                  {hasActiveFilters && (
+                    <button className="btn ghost small" style={{ marginTop: 8 }} onClick={resetFilters}>{t.gc_resetFilters}</button>
+                  )}
+                </div>
+              )}
               <ol>
                 {list.map((r) => {
                   const isFav = favorites.has(r.entryId);
@@ -338,6 +388,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
                 others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
                 potential={potential} maxLevels={!!saved?.analysis.maxLevels}
+                otherDps={otherDpsByEntry.get(current.entryId)} nav={nav}
                 fav={favorites.has(current.entryId)} onToggleFav={() => toggleFav(current.entryId)}
                 onExcludeTeam={() => { setExcludedChars(current.team); setWithChar(""); setSelected(null); }} />
             )}
@@ -410,12 +461,17 @@ interface DetailProps {
   potential?: boolean;
   /** Whether potential mode simulated members/weapons at lvl 90 / 9-9-9. */
   maxLevels?: boolean;
+  /** This same team's DPS in the opposite mode (Current vs Potential), when computed. */
+  otherDps?: number;
+  nav?: Nav;
   fav: boolean;
   onToggleFav: () => void;
   onExcludeTeam: () => void;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false, fav, onToggleFav, onExcludeTeam }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false, otherDps, nav, fav, onToggleFav, onExcludeTeam }: DetailProps) {
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  useEffect(() => { setCopiedSummary(false); }, [r.entryId]);
   const adviceMode = { potential, maxLevels: potential && maxLevels };
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
@@ -434,6 +490,19 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
   const elems = sorted(profile.elements);
   const auras = sorted(profile.auras);
   const known = elems.length > 0;
+  const copySummary = () => {
+    const ver = precise?.result.simVersion ?? simTag ?? "";
+    const modeLabel = potential ? t.gc_modePotential : t.gc_modeCurrent;
+    const lines = [
+      `**${r.team.map(name).join(" · ")}** — ${fmt(dps / tg, lang)} DPS (#${rank} · ${modeLabel}${ver ? ` · gcsim ${ver}` : ""})`,
+      ...[...perChar].sort((a, b) => b[1] - a[1]).map(([k, v]) => `• ${name(k)}: ${fmt(v, lang)} DPS (${Math.round((v / Math.max(dps, 1)) * 100)}%)`),
+      ...(r.entryId.startsWith("custom:") ? [] : [`https://db.kqm.gg/db/${r.entryId}`]),
+    ];
+    navigator.clipboard?.writeText(lines.join("\n")).then(() => {
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2000);
+    }).catch(() => {});
+  };
   return (
     <article className="tm-detail">
       <div className="tm-detail-head">
@@ -444,8 +513,21 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
               {fav ? "★" : "☆"}
             </button>
             <button className="btn ghost small" onClick={onExcludeTeam}>{t.gc_excludeTeam}</button>
+            <button className="btn ghost small" onClick={copySummary}>{copiedSummary ? t.gc_copiedSummary : t.gc_copySummary}</button>
           </div>
           <h3 className="tm-detail-title">{r.team.map(name).join(" · ")}</h3>
+          {otherDps != null && nav && (
+            <button
+              className="btn ghost small"
+              style={{ marginTop: 6 }}
+              onClick={() => nav.openTeams(null, r.entryId, !potential)}
+            >
+              {fill(potential ? t.gc_otherModeCur : t.gc_otherModePot, {
+                dps: fmt(otherDps / tg, lang),
+                delta: `${otherDps - dps >= 0 ? "+" : "−"}${fmt(Math.abs(otherDps - dps) / tg, lang)}`,
+              })}
+            </button>
+          )}
         </div>
         <div className="tm-detail-dps">
           <div className="tm-big">{fmt(dps / tg, lang)}</div>
@@ -522,9 +604,15 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
           <section>
             <h4 className="tm-h4">{t.gc_whoDamages}</h4>
             <div className="tm-shares">
-              {perChar.sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+              {[...perChar].sort((a, b) => b[1] - a[1]).map(([k, v]) => (
                 <div key={k} className="tm-share">
-                  <span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
+                  {nav ? (
+                    <button className="tm-name link" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                      {name(k)}
+                    </button>
+                  ) : (
+                    <span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
+                  )}
                   <span className="tm-track"><span className="tm-fill" style={{ width: `${(v / Math.max(dps, 1)) * 100}%`, background: `var(--${element[k] || "ash"}, var(--ash))` }} /></span>
                   <span className="num">{fmt(v, lang)} · <strong>{Math.round((v / Math.max(dps, 1)) * 100)} %</strong></span>
                 </div>

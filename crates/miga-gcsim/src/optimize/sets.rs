@@ -279,7 +279,16 @@ pub fn sets(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
-    let options: Vec<(String, SetOptions)> = team
+    let targets: Vec<String> = team
+        .iter()
+        .filter(|c| {
+            opts.only_character
+                .as_deref()
+                .is_none_or(|o| o.is_empty() || o == c.as_str())
+        })
+        .cloned()
+        .collect();
+    let options: Vec<(String, SetOptions)> = targets
         .iter()
         .map(|c| (c.clone(), sets_covering(acc, c, &team, 2)))
         .collect();
@@ -477,7 +486,7 @@ pub fn sets(
     let base = confirm(acc)?;
     tick();
     let mut members = Vec::new();
-    for c in &team {
+    for c in &targets {
         let mut sets = Vec::new();
         for n in [1, 2] {
             let mut mine: Vec<(Vec<String>, Vec<usize>, Measured)> = best
@@ -586,6 +595,15 @@ pub fn farm_sets(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
+    let targets: Vec<String> = team
+        .iter()
+        .filter(|c| {
+            opts.only_character
+                .as_deref()
+                .is_none_or(|o| o.is_empty() || o == c.as_str())
+        })
+        .cloned()
+        .collect();
     let k = keys();
     let all_sets: Vec<String> = gd
         .artifact_sets
@@ -624,7 +642,7 @@ pub fn farm_sets(
 
     // Build screening jobs: (member index, GOOD set key, alias).
     let mut jobs: Vec<(usize, String, String)> = Vec::new();
-    for (ci, c) in team.iter().enumerate() {
+    for (ci, c) in targets.iter().enumerate() {
         let ck = char_key(c);
         let alias = super::alias_in_config(&base_cfg_short, &entry.team, &ck);
         // Skip the set the member already wears 4+ pieces of.
@@ -640,7 +658,7 @@ pub fn farm_sets(
         }
     }
 
-    let total = jobs.len() + team.len() * 3;
+    let total = jobs.len() + targets.len() * 3;
     let done = AtomicUsize::new(0);
     let tick = || progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
     let next = AtomicUsize::new(0);
@@ -681,7 +699,7 @@ pub fn farm_sets(
 
     let screened = out.into_inner().expect("farm");
     let mut members = Vec::new();
-    for (ci, c) in team.iter().enumerate() {
+    for (ci, c) in targets.iter().enumerate() {
         let mut cands: Vec<(String, String, Measured)> = screened
             .iter()
             .filter(|(idx, _, _, m)| *idx == ci && m.dps.mean > base_short.dps.mean)

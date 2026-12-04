@@ -1,5 +1,5 @@
 import { forgetAdvice } from "./advice";
-import { setPotentialMode } from "./analysis_store";
+import { setPotentialMode, useAnalysisStore } from "./analysis_store";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type GcsimRelease, type ImportView } from "./api";
 import { fill, strings, type Lang } from "./i18n";
@@ -44,6 +44,7 @@ export function App() {
   const [epoch, setEpoch] = useState(0);
   const [gcsimUp, setGcsimUp] = useState<GcsimRelease | null>(null);
   const [upBusy, setUpBusy] = useState(false);
+  const { busy: analysisBusy, busyPotential, progress: analysisProgress } = useAnalysisStore();
   const [dragOver, setDragOver] = useState(false);
   const dragDepth = useRef(0);
   const reimportRef = useRef<HTMLInputElement>(null);
@@ -138,6 +139,13 @@ export function App() {
         </nav>
 
         <div className="topbar-right">
+          {analysisBusy === "analyze" && page !== (busyPotential ? "potential" : "gcsim") && (
+            <button className="btn ghost small nav-busy-pill" onClick={() => goPage(busyPotential ? "potential" : "gcsim")}>
+              {analysisProgress
+                ? fill(t.nav_analyzing, { done: analysisProgress.done, total: analysisProgress.total })
+                : t.nav_analyzingBusy}
+            </button>
+          )}
           {view && (
             <>
               <input ref={reimportRef} type="file" accept=".json,application/json" style={{ display: "none" }}
@@ -179,8 +187,8 @@ export function App() {
             <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} nav={nav}
               onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
           )}
-          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={false} />}
-          {page === "potential" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={true} />}
+          {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={false} nav={nav} />}
+          {page === "potential" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={true} nav={nav} />}
           {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} nav={nav} />}
           <p className="disclaimer">{t.disclaimer}</p>
         </div>

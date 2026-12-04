@@ -35,9 +35,18 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   const [element, setElement] = useState<Element | null>(null);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"default" | "level" | "cons" | "incomplete">("default");
+  const [statusFilter, setStatusFilter] = useState<"all" | "incomplete" | "gaps">("all");
+  const gaps = useMemo(() => new Set(view?.gcsimGaps.map((g) => g.character) ?? []), [view]);
   const list = useMemo(() => {
     const base = (view?.audit.characters ?? [])
-      .filter((c) => c.known && (!element || c.element === element) && c.name.toLowerCase().includes(query.toLowerCase()));
+      .filter((c) => {
+        if (!c.known) return false;
+        if (element && c.element !== element) return false;
+        if (!c.name.toLowerCase().includes(query.toLowerCase())) return false;
+        if (statusFilter === "incomplete" && c.weapon && c.artifactCount >= 5) return false;
+        if (statusFilter === "gaps" && !gaps.has(c.key)) return false;
+        return true;
+      });
     if (sortBy === "default") return base;
     const builds = view?.builds ?? {};
     return [...base].sort((a, b) => {
@@ -53,9 +62,8 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
       const incB = (!b.weapon ? 2 : 0) + (b.artifactCount < 5 ? 1 : 0);
       return incB - incA || rarDiff || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
     });
-  }, [view, element, query, sortBy]);
+  }, [view, element, query, sortBy, statusFilter, gaps]);
 
-  const gaps = new Set(view?.gcsimGaps.map((g) => g.character) ?? []);
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
 
   return (
@@ -75,6 +83,13 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             <option value="cons">{t.ro_sortCons}</option>
             <option value="incomplete">{t.ro_sortIncomplete}</option>
           </select>
+          <div className="segmented small-seg" role="group">
+            <button className={statusFilter === "all" ? "on" : ""} onClick={() => setStatusFilter("all")}>{t.ro_filterAll}</button>
+            <button className={statusFilter === "incomplete" ? "on" : ""} onClick={() => setStatusFilter("incomplete")}>{t.ro_filterIncomplete}</button>
+            {gaps.size > 0 && (
+              <button className={statusFilter === "gaps" ? "on" : ""} onClick={() => setStatusFilter("gaps")}>{t.ro_filterGaps} ({gaps.size})</button>
+            )}
+          </div>
           <span className="small muted">{fill(t.ro_count, { n: list.length })}</span>
         </div>
 

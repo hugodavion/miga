@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
-import { setPotentialMode, useAnalysisStore } from "../analysis_store";
+import { runAnalysisAction, setPotentialMode, useAnalysisStore } from "../analysis_store";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
+import { errorText, Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { consSigLabel } from "../signatures";
 
@@ -23,25 +23,44 @@ const fmt = num;
 /** Home: the account as exported (JSON) and its best teams as gcsim ranks them. */
 export function Home(p: Props) {
   const icons = useIcons();
-  const { potential, maxLevels } = useAnalysisStore();
+  const { potential, epoch } = useAnalysisStore();
   // undefined while it is read, null when there is none.
-  const [saved, setSaved] = useState<SavedAnalysis | null | undefined>(undefined);
+  const [curSaved, setCurSaved] = useState<SavedAnalysis | null | undefined>(undefined);
+  const [potSaved, setPotSaved] = useState<SavedAnalysis | null | undefined>(undefined);
   useEffect(() => {
     if (!p.view) return;
-    api.gcsimAnalysis(potential, potential && maxLevels)
-      .then((res) => res ?? (potential ? api.gcsimAnalysis(false, false) : null))
-      .then(setSaved)
-      .catch(() => setSaved(null));
-  }, [p.view, potential, maxLevels]);
+    let live = true;
+    Promise.all([
+      api.gcsimAnalysis(false, false).catch(() => null),
+      api.gcsimAnalysis(true, true).catch(() => null),
+    ]).then(([cur, pot]) => {
+      if (!live) return;
+      setCurSaved(cur);
+      setPotSaved(pot);
+    });
+    return () => { live = false; };
+  }, [p.view, epoch]);
   if (!p.view) return <Hero {...p} />;
   const { t, view, lang } = p;
   const names = view.names;
   const name = (k: string) => names[k] ?? k;
   const element = new Map(view.audit.characters.map((c) => [c.key, c.element]));
+  const saved = potential ? potSaved : curSaved;
+  const otherHasRanking = potential ? !!(curSaved?.analysis.ranked.length) : !!(potSaved?.analysis.ranked.length);
   // Home speaks of single-target fights only; multi-target ones are in "My teams".
   const ranked = (saved?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
-  const showingPotential = !!saved?.analysis.maxLevels;
+  const showingPotential = potential;
   const best = ranked[0];
+
+  const favIds = (() => {
+    try {
+      const raw = localStorage.getItem("miga-fav-teams");
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch { return new Set<string>(); }
+  })();
+  const favRanked = ranked
+    .map((r, i) => ({ r, rank: i + 1 }))
+    .filter(({ r }) => favIds.has(r.entryId));
 
   const exportAgeDays = view.extras.exportedAt
     ? Math.floor((Date.now() / 1000 - view.extras.exportedAt) / 86400)
@@ -128,7 +147,55 @@ export function Home(p: Props) {
         </section>
       ) : (
         <section className="hm-best">
-          {saved === undefined ? <Loading text={t.loading} /> : <Setup t={t} saved={saved} nav={p.nav} />}
+          {saved === undefined ? (
+            <Loading text={t.loading} />
+          ) : otherHasRanking ? (
+            <div style={{ width: "100%", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div>
+                <p style={{ margin: 0, fontWeight: 700 }}>{fill(t.hm_modeMissing, { mode: showingPotential ? t.gc_modePotential : t.gc_modeCurrent })}</p>
+              </div>
+              <div className="row" style={{ marginTop: 0, gap: 10 }}>
+                <div className="segmented small-seg" role="group">
+                  <button className={!showingPotential ? "on" : ""} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
+                  <button className={showingPotential ? "on" : ""} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
+                </div>
+                <button className="btn" onClick={() => {
+                  runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential), (e) => errorText(t, e, name), showingPotential);
+                  p.nav.openTeams(null, null, showingPotential);
+                }}>
+                  {fill(t.hm_modeRun, { mode: (showingPotential ? t.gc_modePotential : t.gc_modeCurrent).toLowerCase() })}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Setup t={t} saved={saved} nav={p.nav} />
+          )}
+        </section>
+      )}
+
+      {favRanked.length > 0 && (
+        <section className="hm-saved-section">
+          <h2 className="section-title">{t.hm_favorites}</h2>
+          <ol className="hm-top" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 10 }}>
+            {favRanked.slice(0, 6).map(({ r, rank }) => (
+              <li key={r.entryId}>
+                <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId, showingPotential)}>
+                  <span className={`tm-medal m${rank}`}>{rank}</span>
+                  <span className="tm-names">
+                    {r.team.map((k) => (
+                      <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>
+                        <GameIcon src={iconUrl(icons, k)} className="gm-avatar" /> {name(k)}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="hm-runner-dps">
+                    <span className="tm-dps">{fmt(r.dps, lang)}</span>
+                    <span className="tm-track thin"><span className="tm-fill" style={{ width: `${(r.dps / Math.max(best?.dps ?? 1, 1)) * 100}%` }} /></span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 

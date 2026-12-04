@@ -12,7 +12,8 @@ import { AdviceControls, se, WhyView } from "./shared";
 export function WeaponTest({ t, lang, entryId, name, only, caption, mode }: {
   t: Strings; lang: string; entryId: string; name: (k: string) => string; only?: string; caption?: string; mode?: AdviceMode;
 }) {
-  const a = useAdvice<MemberWeapons[]>("weapons", entryId, mode);
+  const effectiveMode: AdviceMode = { ...mode, ...(only ? { onlyCharacter: only } : {}) };
+  const a = useAdvice<MemberWeapons[]>("weapons", entryId, effectiveMode);
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => { setOpen(null); }, [entryId]);
   const members = a.result?.filter((m) => !only || m.character === only);
@@ -30,7 +31,7 @@ export function WeaponTest({ t, lang, entryId, name, only, caption, mode }: {
       <h4>{t.wp_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.wp_text}</p></details>
       {caption && <p className="small">{caption}</p>}
-      <AdviceControls t={t} lang={lang} kind="weapons" entryId={entryId} state={a} label={t.wp_run} name={name} mode={mode} />
+      <AdviceControls t={t} lang={lang} kind="weapons" entryId={entryId} state={a} label={t.wp_run} name={name} mode={effectiveMode} />
       {members && (
         <div className="wp-members">
           {members.map((m) => {
@@ -127,8 +128,9 @@ export function SetTest({ t, lang, entryId, name, mode, only, caption }: {
   t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode; only?: string; caption?: string;
 }) {
   const icons = useIcons();
-  const a = useAdvice<SetAdvice>("sets", entryId, mode);
-  const farm = useAdvice<FarmAdvice>("farm", entryId, mode);
+  const effectiveMode: AdviceMode = { ...mode, ...(only ? { onlyCharacter: only } : {}) };
+  const a = useAdvice<SetAdvice>("sets", entryId, effectiveMode);
+  const farm = useAdvice<FarmAdvice>("farm", entryId, effectiveMode);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const advice = a.result;
   const setMembers = advice?.members.filter((m) => !only || m.character === only);
@@ -151,7 +153,7 @@ export function SetTest({ t, lang, entryId, name, mode, only, caption }: {
       <h4>{t.st_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.st_text}</p></details>
       {caption && <p className="small">{caption}</p>}
-      <AdviceControls t={t} lang={lang} kind="sets" entryId={entryId} state={a} label={t.st_run} name={name} mode={mode} />
+      <AdviceControls t={t} lang={lang} kind="sets" entryId={entryId} state={a} label={t.st_run} name={name} mode={effectiveMode} />
       {setMembers && (
         <div className="wp-members">
           {setMembers.map((m) => {
@@ -183,7 +185,7 @@ export function SetTest({ t, lang, entryId, name, mode, only, caption }: {
       <hr style={{ border: "none", borderTop: "1px solid var(--border)", margin: "18px 0" }} />
       <h4>{t.fm_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.fm_text}</p></details>
-      <AdviceControls t={t} lang={lang} kind="farm" entryId={entryId} state={farm} label={t.fm_run} name={name} mode={mode} />
+      <AdviceControls t={t} lang={lang} kind="farm" entryId={entryId} state={farm} label={t.fm_run} name={name} mode={effectiveMode} />
       {farmMembers && (
         <div className="wp-members">
           {farmMembers.map((m) => (

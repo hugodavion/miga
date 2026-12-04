@@ -153,8 +153,17 @@ pub fn weapons(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
+    let targets: Vec<String> = team
+        .iter()
+        .filter(|c| {
+            opts.only_character
+                .as_deref()
+                .is_none_or(|o| o.is_empty() || o == c.as_str())
+        })
+        .cloned()
+        .collect();
     // Every (member, weapon copy) to try, as exported and, below level 90, raised to 90.
-    let jobs: Vec<(String, usize, bool)> = team
+    let jobs: Vec<(String, usize, bool)> = targets
         .iter()
         .flat_map(|c| {
             candidates(gd, acc, c, &team)
@@ -166,7 +175,7 @@ pub fn weapons(
                 })
         })
         .collect();
-    let total = jobs.len() + 2 * team.len();
+    let total = jobs.len() + 2 * targets.len();
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let new: Mutex<BTreeMap<String, Measured>> = Mutex::new(BTreeMap::new());
@@ -204,7 +213,7 @@ pub fn weapons(
     let trials = trials.into_inner().expect("trials");
     let current = |c: &str| acc.weapon_of(c).map(|(i, _)| i);
     let mut out = Vec::new();
-    for c in &team {
+    for c in &targets {
         let mut list: Vec<WeaponTrial> = trials
             .iter()
             .filter(|(m, _, raised, _)| m == c && !raised)

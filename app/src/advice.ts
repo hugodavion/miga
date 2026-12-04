@@ -58,10 +58,10 @@ function listenProgress() {
 }
 
 const runners: Record<AdviceKind, (entryId: string, m?: AdviceMode) => Promise<unknown>> = {
-  weapons: (id, m) => api.gcsimWeapons(id, !!m?.potential, !!m?.maxLevels),
+  weapons: (id, m) => api.gcsimWeapons(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
   artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels),
-  sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels),
-  farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, !!m?.maxLevels),
+  sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
+  farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
   solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90, m?.onlyCharacter),
   progression: (id, m) => api.gcsimProgression(id, !!m?.potential, !!m?.maxLevels),
 };

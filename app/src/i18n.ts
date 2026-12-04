@@ -479,6 +479,19 @@ const fr = {
   stat_anemo_dmg_: "Bonus de DGT Anémo", stat_geo_dmg_: "Bonus de DGT Géo", stat_electro_dmg_: "Bonus de DGT Électro",
   stat_dendro_dmg_: "Bonus de DGT Dendro", stat_hydro_dmg_: "Bonus de DGT Hydro", stat_pyro_dmg_: "Bonus de DGT Pyro",
   stat_cryo_dmg_: "Bonus de DGT Cryo",
+  nav_analyzing: "Analyse {done}/{total}…",
+  nav_analyzingBusy: "Analyse en cours…",
+  hm_modeMissing: "Le classement « {mode} » n'a pas encore été calculé.",
+  hm_modeRun: "Calculer le classement {mode}",
+  hm_favorites: "Mes équipes favorites ★",
+  gc_resetFilters: "Réinitialiser les filtres",
+  gc_otherModePot: "En potentiel : {dps} DPS ({delta}) →",
+  gc_otherModeCur: "En actuel : {dps} DPS ({delta}) →",
+  gc_copySummary: "Copier le résumé",
+  gc_copiedSummary: "Résumé copié ✓",
+  ro_filterAll: "Tous",
+  ro_filterIncomplete: "Incomplets",
+  ro_filterGaps: "Hors gcsim",
 };
 
 const en: typeof fr = {
@@ -958,6 +971,19 @@ const en: typeof fr = {
   stat_anemo_dmg_: "Anemo DMG Bonus", stat_geo_dmg_: "Geo DMG Bonus", stat_electro_dmg_: "Electro DMG Bonus",
   stat_dendro_dmg_: "Dendro DMG Bonus", stat_hydro_dmg_: "Hydro DMG Bonus", stat_pyro_dmg_: "Pyro DMG Bonus",
   stat_cryo_dmg_: "Cryo DMG Bonus",
+  nav_analyzing: "Analyzing {done}/{total}…",
+  nav_analyzingBusy: "Analyzing…",
+  hm_modeMissing: "The “{mode}” ranking hasn't been calculated yet.",
+  hm_modeRun: "Calculate {mode} ranking",
+  hm_favorites: "My favorite teams ★",
+  gc_resetFilters: "Reset filters",
+  gc_otherModePot: "Potential: {dps} DPS ({delta}) →",
+  gc_otherModeCur: "Current: {dps} DPS ({delta}) →",
+  gc_copySummary: "Copy summary",
+  gc_copiedSummary: "Summary copied ✓",
+  ro_filterAll: "All",
+  ro_filterIncomplete: "Needs gear",
+  ro_filterGaps: "Not in gcsim",
 };
 
 export type Strings = typeof fr;
