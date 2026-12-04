@@ -372,12 +372,30 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <p className="muted small">{t.gc_unlockText}</p>
                   <ul>
                     {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => (
-                      <li key={k}><span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span></li>
+                      <li key={k}>
+                        {nav ? (
+                          <button className="tm-name link" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                            {name(k)}
+                          </button>
+                        ) : (
+                          <span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
+                        )}{" "}
+                        <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
+                      </li>
                     ))}
                   </ul>
                 </div>
               )}
               {saved && saved.analysis.failed + saved.analysis.timedOut > 0 && <p className="muted small">{fill(t.gc_failed, { n: saved.analysis.failed + saved.analysis.timedOut })}</p>}
+              {saved && (
+                <p className="muted small">
+                  {fill(t.gc_footerMeta, {
+                    n: saved.analysis.ranked.length,
+                    s: Math.max(1, Math.round(saved.analysis.seconds)),
+                    date: new Date(saved.created * 1000).toLocaleDateString(lang),
+                  })}
+                </p>
+              )}
             </section>
           </aside>
 
@@ -682,7 +700,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
         {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
-        {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} />}
+        {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} />}
         {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential && maxLevels} />}
       </div>
     </article>

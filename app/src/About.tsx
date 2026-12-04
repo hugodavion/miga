@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, type AboutInfo, type AppUpdate, type GcsimRelease, type GcsimStatus } from "./api";
+import { api, type AboutInfo, type AppUpdate, type CacheInfo, type GcsimRelease, type GcsimStatus } from "./api";
 import { errorText } from "./ui";
 import { fill, type Lang, type Strings } from "./i18n";
 import { IconClose } from "./Icons";
@@ -8,7 +8,13 @@ import { IconClose } from "./Icons";
 export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang; onClose: () => void; onChanged?: () => void }) {
   const [info, setInfo] = useState<AboutInfo | null>(null);
   const [status, setStatus] = useState<GcsimStatus | null>(null);
-  const refresh = () => api.gcsimStatus().then(setStatus).catch(() => {});
+  const [cache, setCache] = useState<CacheInfo | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const refresh = () => {
+    api.gcsimStatus().then(setStatus).catch(() => {});
+    api.gcsimCacheInfo?.().then(setCache).catch(() => {});
+  };
   useEffect(() => {
     api.about().then(setInfo).catch(() => {});
     refresh();
@@ -30,6 +36,25 @@ export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang;
             <dt>gcsim</dt><dd>{status && status.tag !== info.gcsimTag ? status.tag : `${info.gcsimTag} (${info.gcsimCommit.slice(0, 7)})`} · {status?.installed ? t.ab_installed : t.ab_notInstalled}</dd>
             <dt>{t.ab_rotations}</dt><dd>{status?.cached ? fill(t.ab_rotationsValue, { n: status.cached.toLocaleString(lang), date: date(status.fetchedAt ?? 0) }) : t.ab_none}</dd>
             <dt>{t.ab_data}</dt><dd>{fill(t.ab_dataValue, { v: info.data.gameVersion, name: info.data.source.name, commit: info.data.source.commit.slice(0, 7) })}</dd>
+            {cache && (
+              <>
+                <dt>{t.ab_cache}</dt>
+                <dd style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span>{cache.files > 0 ? fill(t.ab_cacheValue, { mb: (cache.bytes / 1048576).toFixed(1), n: cache.files }) : t.ab_cacheEmpty}</span>
+                  {cache.files > 0 && (
+                    <button className="btn ghost small" disabled={clearing} onClick={() => {
+                      setClearing(true);
+                      api.gcsimCacheClear()
+                        .then((c) => { setCache(c); setCleared(true); onChanged?.(); setTimeout(() => setCleared(false), 2000); })
+                        .catch(() => {})
+                        .finally(() => setClearing(false));
+                    }}>
+                      {cleared ? t.ab_cacheCleared : t.ab_cacheClear}
+                    </button>
+                  )}
+                </dd>
+              </>
+            )}
           </dl>
         )}
         {status && info && <Updates t={t} lang={lang} app={info.app} status={status} onChanged={() => { refresh(); onChanged?.(); }} />}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
-import { SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
+import { ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
 import { IconClose } from "../Icons";
@@ -127,7 +127,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
                 <span className="watermark" aria-hidden>{c.name.charAt(0)}</span>
                 <div className="char-top">
                   <span className="char-name">{c.name}</span>
-                  <span className={`cons ${cs.hasSig ? "sig" : ""}`}>{cs.text}</span>
+                  <span className={`cons ${cs.hasSig ? "sig" : ""}`} title={cs.sigKey ? fill(t.sig_tooltip, { weapon: view.names[cs.sigKey] ?? cs.sigKey }) : undefined}>{cs.text}</span>
                 </div>
                 <Stars n={c.rarity} />
                 <div className="char-meta">
@@ -229,7 +229,7 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
   const [curTeam, setCurTeam] = useState<Ranked | null | undefined>(undefined);
   const [potTeam, setPotTeam] = useState<Ranked | null | undefined>(undefined);
   const [usePot, setUsePot] = useState(false);
-  const [optTab, setOptTab] = useState<"solver" | "weapons" | "sets">("solver");
+  const [optTab, setOptTab] = useState<"solver" | "weapons" | "sets" | "progression">("solver");
 
   useEffect(() => {
     let live = true;
@@ -288,11 +288,13 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
             <button role="tab" className={optTab === "solver" ? "on" : ""} aria-selected={optTab === "solver"} onClick={() => setOptTab("solver")}>{t.tab_solver}</button>
             <button role="tab" className={optTab === "weapons" ? "on" : ""} aria-selected={optTab === "weapons"} onClick={() => setOptTab("weapons")}>{t.tab_weapons}</button>
             <button role="tab" className={optTab === "sets" ? "on" : ""} aria-selected={optTab === "sets"} onClick={() => setOptTab("sets")}>{t.tab_sets}</button>
+            <button role="tab" className={optTab === "progression" ? "on" : ""} aria-selected={optTab === "progression"} onClick={() => setOptTab("progression")}>{t.tab_progression}</button>
           </div>
 
           {optTab === "solver" && <SolverTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
           {optTab === "weapons" && <WeaponTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
           {optTab === "sets" && <SetTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
+          {optTab === "progression" && <ProgressionTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
         </>
       )}
     </section>

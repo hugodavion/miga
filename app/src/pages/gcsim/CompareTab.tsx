@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Nav } from "../../App";
 import { api, type Ranked } from "../../api";
 import { TwinBars } from "../../charts";
 import { fill, type Strings } from "../../i18n";
@@ -7,9 +8,9 @@ import { errorText, margin } from "../../ui";
 import { count, fmt, pct, reactionsOf, sorted } from "./shared";
 
 /** Two teams of the same ranking side by side (their gcsim measurements). */
-export function Compare({ t, lang, r, others, rankOf, name, element }: {
+export function Compare({ t, lang, r, others, rankOf, name, element, nav }: {
   t: Strings; lang: string; r: Ranked; others: Ranked[]; rankOf: Map<string, number>;
-  name: (k: string) => string; element: Record<string, string>;
+  name: (k: string) => string; element: Record<string, string>; nav?: Nav;
 }) {
   const [other, setOther] = useState("");
   useEffect(() => { setOther(""); }, [r.entryId]);
@@ -25,7 +26,18 @@ export function Compare({ t, lang, r, others, rankOf, name, element }: {
         <strong>{x.team.map(name).join(" · ")}</strong>
         <span className="tm-mid">{fmt(x.dps / tg, lang)} <span className="small muted">{fill(t.gc_dpsMargin, { pm: fmt(margin(x.sd, x.iterations) / tg, lang), it: fmt(x.iterations, lang) })}</span></span>
         <ul className="small">
-          {shares.map(([k, v]) => <li key={k}><span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span> {Math.round((v / Math.max(x.dps, 1)) * 100)} %</li>)}
+          {shares.map(([k, v]) => (
+            <li key={k}>
+              {nav ? (
+                <button className="tm-name link" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                  {name(k)}
+                </button>
+              ) : (
+                <span className="tm-name" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>{name(k)}</span>
+              )}{" "}
+              {Math.round((v / Math.max(x.dps, 1)) * 100)} %
+            </li>
+          ))}
         </ul>
         <span className="small">{reactions.length ? reactions.map(([k, n]) => `${reactionName(t, k)} ${count(n, lang)}`).join(" · ") + " " + t.gc_perFight : t.gc_noReaction}</span>
         <span className="small muted">{elems.map(([e, v]) => `${pct(v)} ${elementName(t, e)}`).join(" · ")}</span>
@@ -59,11 +71,16 @@ export function Compare({ t, lang, r, others, rankOf, name, element }: {
               .map((k) => ({ key: k, label: `${reactionName(t, k)} ${t.gc_perFight}`, a: r.profile.reactions[k] ?? 0, b: o.profile.reactions[k] ?? 0 }))
               .filter((x) => x.a > 0 || x.b > 0).sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b))} />
           <div className="cmp-grid">{col(r)}{col(o)}</div>
-          <p className="small">{fill(t.cmp_diff, {
-            diff: fmt(Math.abs(r.dps - o.dps) / (r.targets ?? 1), lang),
-            pm: fmt(1.96 * Math.hypot(r.sd / Math.sqrt(Math.max(r.iterations, 1)), o.sd / Math.sqrt(Math.max(o.iterations, 1))) / (r.targets ?? 1), lang),
-            first: r.dps >= o.dps ? r.team.map(name).join(" · ") : o.team.map(name).join(" · "),
-          })}</p>
+          <p className="small">{(() => {
+            const diffDps = Math.abs(r.dps - o.dps);
+            const lo = Math.min(r.dps, o.dps);
+            const rel = lo > 0 ? ` (+${((diffDps / lo) * 100).toLocaleString(lang, { maximumFractionDigits: 1 })} %)` : "";
+            return fill(t.cmp_diff, {
+              diff: `${fmt(diffDps / (r.targets ?? 1), lang)}${rel}`,
+              pm: fmt(1.96 * Math.hypot(r.sd / Math.sqrt(Math.max(r.iterations, 1)), o.sd / Math.sqrt(Math.max(o.iterations, 1))) / (r.targets ?? 1), lang),
+              first: r.dps >= o.dps ? r.team.map(name).join(" · ") : o.team.map(name).join(" · "),
+            });
+          })()}</p>
         </>
       )}
     </section>
@@ -89,7 +106,10 @@ export function ConfigView({ t, entryId, name, potential = false, maxLevels = fa
     <section className="tm-config">
       <div className="tm-actions">
         {text && (
-          <button className="btn ghost small" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+          <button className="btn ghost small" onClick={() => navigator.clipboard.writeText(text).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          })}>
             {copied ? t.gc_configCopied : t.gc_configCopy}
           </button>
         )}

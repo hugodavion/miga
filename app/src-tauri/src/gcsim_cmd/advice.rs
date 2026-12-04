@@ -195,11 +195,10 @@ async fn advice<T: Send + Serialize + 'static>(
         )
         .ok_or(CmdError::Cancelled)?;
         saved.extend(measured);
-        std::fs::write(
+        super::analysis::write_atomic(
             &saved_path,
-            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+            &serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )?;
         let mut results = read_saved(&results_path);
         results.insert(
             cache_key,
@@ -209,11 +208,10 @@ async fn advice<T: Send + Serialize + 'static>(
                 result: serde_json::to_value(&out).map_err(|e| e.to_string())?,
             },
         );
-        std::fs::write(
+        super::analysis::write_atomic(
             &results_path,
-            serde_json::to_string(&results).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+            &serde_json::to_string(&results).map_err(|e| e.to_string())?,
+        )?;
         Ok(out)
     })
     .await
@@ -254,6 +252,7 @@ pub async fn gcsim_progression(
     entry_id: String,
     potential: Option<bool>,
     max_levels: Option<bool>,
+    only_character: Option<String>,
 ) -> CmdResult<Vec<miga_gcsim::optimize::StepGain>> {
     let pot = potential.unwrap_or(false);
     let max_lv = pot && max_levels.unwrap_or(false);
@@ -265,7 +264,7 @@ pub async fn gcsim_progression(
         pot,
         max_lv,
         false,
-        None,
+        only_character,
         miga_gcsim::optimize::progression,
     )
     .await

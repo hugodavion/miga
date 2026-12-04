@@ -167,6 +167,7 @@ export interface CharacterStats { stats: Record<string, number>; simVersion: str
 /** Versions of everything the app relies on (app/src-tauri/src/lib.rs, `About`). */
 export interface CustomRotation { id: string; description: string; team: string[]; targetCount: number; simDuration: number }
 /** Versions of everything the app relies on (app/src-tauri/src/lib.rs, `About`). */
+export interface CacheInfo { bytes: number; files: number }
 export interface AboutInfo {
   app: string; gcsimTag: string; gcsimCommit: string;
   data: { gameVersion: string; source: { name: string; commit: string; license: string } };
@@ -195,6 +196,8 @@ export const api = {
   gcsimAnalyze: (potential = false, maxLevels = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, maxLevels }),
   gcsimRefineTop: (potential = false, maxLevels = false, topN = 5) => invoke<SavedAnalysis>("gcsim_refine_top", { potential, maxLevels, topN }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
+  gcsimCacheInfo: () => invoke<CacheInfo>("gcsim_cache_info"),
+  gcsimCacheClear: () => invoke<CacheInfo>("gcsim_cache_clear"),
   gcsimConfig: (entryId: string, potential = false, maxLevels = false) => invoke<string>("gcsim_config", { entryId, potential, maxLevels }),
   gcsimView: (entryId: string, potential = false, maxLevels = false) => invoke<void>("gcsim_view", { entryId, potential, maxLevels }),
   kqmOpen: (entryId: string) => invoke<void>("kqm_open", { entryId }),
@@ -204,7 +207,7 @@ export const api = {
   gcsimFarmSets: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<FarmAdvice>("gcsim_farm_sets", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),
   gcsimSolvePair: (entryA: string, entryB: string, potential = false, maxLevels = false) => invoke<AbyssPairAdvice>("gcsim_solve_pair", { entryA, entryB, potential, maxLevels }),
-  gcsimProgression: (entryId: string, potential = false, maxLevels = false) => invoke<StepGain[]>("gcsim_progression", { entryId, potential, maxLevels }),
+  gcsimProgression: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<StepGain[]>("gcsim_progression", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimSavedAdvice: (kind: string, entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),
   gcsimSimulate: (entryId: string, potential = false, maxLevels = false) => invoke<SimView>("gcsim_simulate", { entryId, potential, maxLevels }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),

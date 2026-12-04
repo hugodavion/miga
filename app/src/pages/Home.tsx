@@ -98,7 +98,14 @@ export function Home(p: Props) {
                     onClick={() => p.nav.openCharacter(k)}>
                     <GameIcon src={iconUrl(icons, k)} className="hm-best-avatar" />
                     <span className="hm-best-char-name">{name(k)}</span>
-                    {b && <span className="hm-best-char-sub muted">{fill(t.ro_level, { n: b.level })} · {consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement).text}</span>}
+                    {b && (() => {
+                      const cs = consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement);
+                      return (
+                        <span className="hm-best-char-sub muted" title={cs.sigKey ? fill(t.sig_tooltip, { weapon: name(cs.sigKey) }) : undefined}>
+                          {fill(t.ro_level, { n: b.level })} · {cs.text}
+                        </span>
+                      );
+                    })()}
                   </button>
                 );
               })}
@@ -326,7 +333,14 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
                       <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
                       <span className="hm-saved-char-info">
                         <span className="hm-saved-char-name">{name(k)}</span>
-                        {b && <span className="hm-saved-char-meta muted">{fill(t.ro_level, { n: b.level })} · {consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement).text}</span>}
+                        {b && (() => {
+                          const cs = consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement);
+                          return (
+                            <span className="hm-saved-char-meta muted" title={cs.sigKey ? fill(t.sig_tooltip, { weapon: name(cs.sigKey) }) : undefined}>
+                              {fill(t.ro_level, { n: b.level })} · {cs.text}
+                            </span>
+                          );
+                        })()}
                       </span>
                     </button>
                   );

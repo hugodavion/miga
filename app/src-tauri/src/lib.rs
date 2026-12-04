@@ -283,6 +283,8 @@ pub fn run() {
             gcsim_cmd::analysis::gcsim_analyze,
             gcsim_cmd::analysis::gcsim_refine_top,
             gcsim_cmd::analysis::gcsim_cancel,
+            gcsim_cmd::analysis::gcsim_cache_info,
+            gcsim_cmd::analysis::gcsim_cache_clear,
             gcsim_cmd::simulate::gcsim_config,
             gcsim_cmd::simulate::gcsim_view,
             gcsim_cmd::simulate::kqm_open,

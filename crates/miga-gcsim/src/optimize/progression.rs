@@ -106,6 +106,15 @@ pub fn progression(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
+    let targets: Vec<String> = team
+        .iter()
+        .filter(|c| {
+            opts.only_character
+                .as_deref()
+                .is_none_or(|o| o.is_empty() || o == c.as_str())
+        })
+        .cloned()
+        .collect();
     let steps = [
         Step::Attack,
         Step::Skill,
@@ -113,7 +122,7 @@ pub fn progression(
         Step::Level90,
         Step::WeaponLevel90,
     ];
-    let jobs: Vec<(String, Step, Account, u32, u32)> = team
+    let jobs: Vec<(String, Step, Account, u32, u32)> = targets
         .iter()
         .flat_map(|c| {
             steps.iter().filter_map(move |s| {

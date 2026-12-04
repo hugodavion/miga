@@ -65,11 +65,11 @@ export function consSigLabel(
   constellation: number,
   equippedWeaponKey?: string | null,
   refinement?: number | null,
-): { text: string; hasSig: boolean } {
+): { text: string; hasSig: boolean; sigKey?: string } {
   const sig = SIGNATURE_WEAPONS[charKey];
   if (!sig) return { text: `C${constellation}`, hasSig: false };
   if (equippedWeaponKey && equippedWeaponKey === sig) {
-    return { text: `C${constellation}R${refinement ?? 1}`, hasSig: true };
+    return { text: `C${constellation}R${refinement ?? 1}`, hasSig: true, sigKey: sig };
   }
-  return { text: `C${constellation}R0`, hasSig: false };
+  return { text: `C${constellation}R0`, hasSig: false, sigKey: sig };
 }

@@ -7,6 +7,13 @@ import { num, problemText, Verdict } from "../../ui";
 import { GameIcon, iconUrl, useIcons } from "../../icons_media";
 import { AdviceControls, se, WhyView } from "./shared";
 
+const relPct = (gain: number, base: number, lang: string) => {
+  if (base <= 0) return "";
+  const p = (gain / base) * 100;
+  if (Math.abs(p) < 0.1) return "";
+  return ` (${p >= 0 ? "+" : "−"}${Math.abs(p).toLocaleString(lang, { maximumFractionDigits: 1 })} %)`;
+};
+
 /** Every owned weapon tried on each member with the team's rotation (gcsim).
  *  `only`: show this member alone (the character sheet); `caption`: which team it is measured in. */
 export function WeaponTest({ t, lang, entryId, name, only, caption, mode }: {
@@ -46,7 +53,7 @@ export function WeaponTest({ t, lang, entryId, name, only, caption, mode }: {
                   <p className="small muted">{fill(t.wp_tie, { weapon: label(best), current: label(cur), gain: num(m.gain, lang), pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang) })}</p>
                 ) : m.gain !== null && best && cur ? (
                   <p className="small">
-                    {fill(t.wp_gain, { weapon: label(best), gain: num(m.gain, lang), pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang), current: label(cur) })}
+                    {fill(t.wp_gain, { weapon: label(best), gain: `${num(m.gain, lang)}${relPct(m.gain, cur.dps ?? 0, lang)}`, pm: num(1.96 * Math.hypot(se(best.sd, best.iterations), se(cur.sd, cur.iterations)), lang), it: num(best.iterations, lang), current: label(cur) })}
                     {best.heldBy && <> {fill(t.wp_heldBy, { name: name(best.heldBy) })}</>}
                   </p>
                 ) : (
@@ -138,13 +145,13 @@ export function SetTest({ t, lang, entryId, name, mode, only, caption }: {
   const line = (s: SetTrial) => {
     const gain = s.dps - s.baseDps;
     const pm = 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations));
-    const sign = (gain >= 0 ? "+" : "−") + num(Math.abs(gain), lang);
+    const sign = (gain >= 0 ? "+" : "−") + num(Math.abs(gain), lang) + relPct(gain, s.baseDps, lang);
     return fill(Math.abs(gain) <= pm ? t.st_tie : t.st_gain, { gain: sign, pm: num(pm, lang), it: num(s.iterations, lang) });
   };
   const row = (s: SetTrial) => (
     <li key={s.set + (s.second ?? "")}>
       <div><Verdict t={t} gain={s.dps - s.baseDps} pm={1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations))} /> <strong>{s.second ? fill(t.st_pair, { a: name(s.set), b: name(s.second) }) : name(s.set)}</strong> · <span className={s.dps - s.baseDps > 1.96 * Math.hypot(se(s.sd, s.iterations), se(s.baseSd, s.iterations)) ? "st-gain" : "muted"}>{line(s)}</span></div>
-      <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${s.second && p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}</div>
+      <div className="small muted">{s.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${s.second && p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}${fmtSubstats(p, t, lang)}`).join(" · ")}</div>
       <WhyView t={t} lang={lang} name={name} before={s.before} after={s.after} />
     </li>
   );
@@ -219,15 +226,16 @@ export function SetTest({ t, lang, entryId, name, mode, only, caption }: {
 }
 
 /** Each member raised one step at a time, measured alone (gcsim). */
-export function ProgressionTest({ t, lang, entryId, name, mode }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode }) {
-  const a = useAdvice<StepGain[]>("progression", entryId, mode);
-  const gains = a.result;
+export function ProgressionTest({ t, lang, entryId, name, mode, only }: { t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode; only?: string }) {
+  const effectiveMode: AdviceMode = { ...mode, ...(only ? { onlyCharacter: only } : {}) };
+  const a = useAdvice<StepGain[]>("progression", entryId, effectiveMode);
+  const gains = a.result?.filter((g) => !only || g.character === only);
   const label = (g: StepGain) => fill(tr(t, `pg_${g.step}`), { from: g.from, to: g.to });
   return (
     <section className="tm-box">
       <h4>{t.pg_title}</h4>
       <details className="method"><summary>{t.method}</summary><p className="small muted">{t.pg_text}</p></details>
-      <AdviceControls t={t} lang={lang} kind="progression" entryId={entryId} state={a} label={t.pg_run} name={name} mode={mode} />
+      <AdviceControls t={t} lang={lang} kind="progression" entryId={entryId} state={a} label={t.pg_run} name={name} mode={effectiveMode} />
       {gains && (gains.length === 0 ? <p className="small muted">{t.pg_none}</p> : (<>
         <GainChart rows={gains.map((g, i) => ({ key: String(i), label: `${name(g.character)} · ${label(g)}`, gain: g.dps - g.baseDps, pm: 1.96 * Math.hypot(se(g.sd, g.iterations), se(g.baseSd, g.iterations)) }))} format={(v) => num(v, lang)} zeroLabel={t.ch_zero} marginText={(pm) => fill(t.margin, { pm })} label={t.ch_gains} />
         <ol className="wp-list small">
@@ -278,7 +286,7 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
   const line = (b: SolvedBuild) => {
     const gain = b.dps - b.baseDps;
     const pm = 1.96 * Math.hypot(se(b.sd, b.iterations), se(b.baseSd, b.iterations));
-    const sign = (gain >= 0 ? "+" : "−") + num(Math.abs(gain), lang);
+    const sign = (gain >= 0 ? "+" : "−") + num(Math.abs(gain), lang) + relPct(gain, b.baseDps, lang);
     return fill(Math.abs(gain) <= pm ? t.st_tie : t.st_gain, { gain: sign, pm: num(pm, lang), it: num(b.iterations, lang) });
   };
   return (
@@ -330,7 +338,10 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
                   }
                   return `- ${name(m.character)}: ${parts.join(" | ")}`;
                 });
-                navigator.clipboard.writeText(lines.join("\n")).then(() => setCopiedPlan(true)).catch(() => {});
+                navigator.clipboard.writeText(lines.join("\n")).then(() => {
+                  setCopiedPlan(true);
+                  setTimeout(() => setCopiedPlan(false), 2000);
+                }).catch(() => {});
               }}>{copiedPlan ? t.sv_actionCopied : t.sv_actionCopy}</button>
             </div>
             <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>

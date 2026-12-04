@@ -68,13 +68,86 @@ fn analysis_file(
 
 /// Writes JSON atomically (`.tmp` then rename) so a crash or power loss never
 /// leaves a half-written corrupted file on disk.
-fn write_atomic(path: &std::path::Path, content: &str) -> Result<(), String> {
+pub(super) fn write_atomic(path: &std::path::Path, content: &str) -> Result<(), String> {
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, content).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, path).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         e.to_string()
     })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CacheInfo {
+    bytes: u64,
+    files: usize,
+}
+
+fn is_cache_file(name: &str) -> bool {
+    name.starts_with("measured") && name.ends_with(".json")
+        || name.starts_with("advice-") && name.ends_with(".json")
+}
+
+fn dir_size(path: &std::path::Path) -> (u64, usize) {
+    let mut bytes = 0;
+    let mut files = 0;
+    if let Ok(rd) = std::fs::read_dir(path) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                let (b, f) = dir_size(&p);
+                bytes += b;
+                files += f;
+            } else if let Ok(m) = e.metadata() {
+                bytes += m.len();
+                files += 1;
+            }
+        }
+    }
+    (bytes, files)
+}
+
+/// Reports the disk usage of cached gcsim measurements and advice files.
+#[tauri::command]
+pub fn gcsim_cache_info(app: tauri::AppHandle) -> CmdResult<CacheInfo> {
+    let dir = gcsim_dir(&app)?;
+    let mut bytes = 0;
+    let mut files = 0;
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = e.file_name().to_string_lossy().to_string();
+            if p.is_dir() && name == "runs" {
+                let (b, f) = dir_size(&p);
+                bytes += b;
+                files += f;
+            } else if p.is_file() && is_cache_file(&name) {
+                bytes += e.metadata().map(|m| m.len()).unwrap_or(0);
+                files += 1;
+            }
+        }
+    }
+    Ok(CacheInfo { bytes, files })
+}
+
+/// Purges cached gcsim measurements, advice files, and temporary run folders
+/// without touching the account, gcsim binary, rotations, or saved rankings.
+#[tauri::command]
+pub fn gcsim_cache_clear(app: tauri::AppHandle) -> CmdResult<CacheInfo> {
+    let dir = gcsim_dir(&app)?;
+    if let Ok(rd) = std::fs::read_dir(&dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = e.file_name().to_string_lossy().to_string();
+            if p.is_dir() && name == "runs" {
+                let _ = std::fs::remove_dir_all(&p);
+            } else if p.is_file() && is_cache_file(&name) {
+                let _ = std::fs::remove_file(&p);
+            }
+        }
+    }
+    gcsim_cache_info(app)
 }
 
 /// The last analysis, if any (flagged when the builds or rotations changed since).

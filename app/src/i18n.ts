@@ -498,6 +498,13 @@ const fr = {
   forgetConfirm: "Confirmer l'oubli ?",
   hm_inventory: "Inventaire",
   hm_inventorySub: "{w} armes · {a} artéfacts · {lv90} niv. 90",
+  sig_tooltip: "Arme signature : {weapon}",
+  ab_cache: "Cache simulations",
+  ab_cacheValue: "{mb} Mo ({n} fichiers)",
+  ab_cacheEmpty: "Vide",
+  ab_cacheClear: "Vider le cache",
+  ab_cacheCleared: "Cache vidé ✓",
+  gc_footerMeta: "{n} équipes simulées en {s} s · mis à jour le {date}",
 };
 
 const en: typeof fr = {
@@ -996,6 +1003,13 @@ const en: typeof fr = {
   forgetConfirm: "Confirm forget?",
   hm_inventory: "Inventory",
   hm_inventorySub: "{w} weapons · {a} artifacts · {lv90} lvl 90",
+  sig_tooltip: "Signature weapon: {weapon}",
+  ab_cache: "Simulation cache",
+  ab_cacheValue: "{mb} MB ({n} files)",
+  ab_cacheEmpty: "Empty",
+  ab_cacheClear: "Clear cache",
+  ab_cacheCleared: "Cache cleared ✓",
+  gc_footerMeta: "{n} teams simulated in {s}s · updated {date}",
 };
 
 export type Strings = typeof fr;
