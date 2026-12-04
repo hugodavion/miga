@@ -8,12 +8,21 @@ The interface is available in **English** (default) and **French** (`EN | FR` to
 
 > **Unofficial fan project, not affiliated with HoYoverse.** Game names, icons, and assets belong to their respective owners.
 
+## Preview
+
+| Team Ranking & `gcsim` Breakdown | Measured Upgrade Progression (`gcsim`) |
+| :---: | :---: |
+| ![M.I.G.A. Team Ranking and Breakdown](assets/screenshot-teams.png) | ![M.I.G.A. Measured Upgrade Progression](assets/screenshot-progression.png) |
+| *Every KQM rotation you can run, ranked by your real DPS with resonances, reactions, and aura uptime.* | *Exact DPS gain and statistical margin (`±`) for each talent/level upgrade — no guesswork.* |
+
 ## Installation (Windows)
 
-1. Download `MIGA_x.x.x_x64-setup.exe` from the GitHub **Releases** tab.
-2. **Windows SmartScreen note**: because M.I.G.A. is an independent open-source project without a paid EV code-signing certificate, Windows may show *"Windows protected your PC"* — click **More info → Run anyway** (or build it yourself from source below).
-3. Export your Genshin account as **GOOD JSON** (recommended: [teyvat.me](https://teyvat.me) / Leyline) and drop the file anywhere into M.I.G.A.
-4. With your consent, the app downloads the official `gcsim` binary (verified by SHA-256) and syncs community rotations from `db.kqm.gg`, then offers one-click `gcsim` updates whenever a new release ships.
+1. Download `MIGA_x.x.x_x64-setup.exe` from the [GitHub Releases](https://github.com/hugodavion/miga/releases/latest) page and run it.
+2. Export your Genshin account as **GOOD JSON** (recommended: [teyvat.me](https://teyvat.me) / Leyline) and drop the file anywhere into M.I.G.A.
+3. With your consent, the app downloads the official `gcsim` binary (verified by SHA-256) and syncs community rotations from `db.kqm.gg`, then offers one-click `gcsim` updates whenever a new release ships.
+
+> [!NOTE]
+> **Windows SmartScreen warning:** M.I.G.A. is a free, independent open-source project and does not currently have a paid Windows code-signing certificate. Because of this, Windows SmartScreen will display *"Windows protected your PC"* on first launch — click **More info → Run anyway**, or inspect the source code and build the installer yourself using the instructions below.
 
 > **Known limitation**: M.I.G.A. relies on `gcsim` and `db.kqm.gg`. Brand-new characters and weapons may not be simulable until they are implemented upstream in `gcsim`.
 
