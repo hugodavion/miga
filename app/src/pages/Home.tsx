@@ -46,88 +46,110 @@ export function Home(p: Props) {
     <div className="home">
       <Status t={t} lang={lang} view={view} />
 
-      <section className="hm-best">
-        {best ? (
-          <>
-            <div className="hm-best-main">
+      {best ? (
+        <section className="hm-showcase">
+          <div className="hm-best-card">
+            <div className="hm-best-top">
               <span className="tm-pill">{t.hm_bestTitle}</span>
-              <h2 className="hm-best-team">{best.team.map(name).join(" · ")}</h2>
-              <div className="hm-best-roster">
-                {best.team.map((k) => (
+              <div className="hm-best-dps">
+                <span className="tm-big">{fmt(best.dps, lang)}</span>
+                <span className="small muted">DPS</span>
+              </div>
+            </div>
+            <h2 className="hm-best-team">{best.team.map(name).join(" · ")}</h2>
+            <div className="hm-best-roster">
+              {best.team.map((k) => {
+                const b = view.builds[k];
+                return (
                   <button key={k} className="hm-best-char" style={{ borderTopColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}
                     onClick={() => p.nav.openCharacter(k)}>
                     <GameIcon src={iconUrl(icons, k)} className="hm-best-avatar" />
-                    <span className="small">{name(k)}</span>
+                    <span className="hm-best-char-name">{name(k)}</span>
+                    {b && <span className="hm-best-char-sub muted">{fill(t.ro_level, { n: b.level })} · C{b.constellation}</span>}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
-            <div className="hm-best-side">
-              <div className="tm-big">{fmt(best.dps, lang)} <span className="small muted">DPS</span></div>
-              <span className="small muted"><Margin t={t} lang={lang} pm={margin(best.sd, best.iterations)} it={best.iterations} /> · {fill(t.gc_metaRank, { it: best.iterations })}</span>
-              <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
-              <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
-              {saved && !saved.current && <span className="small warn">{t.gc_analysisStale}</span>}
+            <div className="hm-best-foot">
+              <div className="hm-best-meta">
+                <span className="small muted"><Margin t={t} lang={lang} pm={margin(best.sd, best.iterations)} it={best.iterations} /> · {fill(t.gc_metaRank, { it: best.iterations })}</span>
+                <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
+                <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
+                {saved && !saved.current && <span className="small warn">{t.gc_analysisStale}</span>}
+              </div>
               <button className="btn" onClick={() => p.nav.openTeams(null, best.entryId, showingPotential)}>{t.hm_openTeams}</button>
             </div>
-          </>
-        ) : (
-          saved === undefined ? <Loading text={t.loading} /> : <Setup t={t} saved={saved} nav={p.nav} />
-        )}
-      </section>
+          </div>
 
-      <div className="home-grid">
-        {ranked.length > 0 && (
-          <section className="col">
-            <h2 className="section-title">{t.hm_top}</h2>
-            <ol className="hm-top" onKeyDown={(e) => onArrows(e, ".hm-top-row")}>
-              {ranked.slice(0, 5).map((r, i) => (
-                <li key={r.entryId}>
-                  <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId, showingPotential)}>
-                    <span className={`tm-medal m${i + 1}`}>{i + 1}</span>
-                    <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
-                    <span className="tm-dps">{fmt(r.dps, lang)}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
+          {ranked.length > 1 && (
+            <div className="hm-runners">
+              <div className="hm-runners-head">
+                <h2 className="section-title" style={{ margin: 0 }}>{t.hm_top}</h2>
+              </div>
+              <ol className="hm-top" onKeyDown={(e) => onArrows(e, ".hm-top-row")}>
+                {ranked.slice(1, 5).map((r, i) => (
+                  <li key={r.entryId}>
+                    <button className="hm-top-row" onClick={() => p.nav.openTeams(null, r.entryId, showingPotential)}>
+                      <span className={`tm-medal m${i + 2}`}>{i + 2}</span>
+                      <span className="tm-names">
+                        {r.team.map((k) => (
+                          <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>
+                            <GameIcon src={iconUrl(icons, k)} className="gm-avatar" /> {name(k)}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="hm-runner-dps">
+                        <span className="tm-dps">{fmt(r.dps, lang)}</span>
+                        <span className="tm-track thin"><span className="tm-fill" style={{ width: `${(r.dps / Math.max(best.dps, 1)) * 100}%` }} /></span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="hm-best">
+          {saved === undefined ? <Loading text={t.loading} /> : <Setup t={t} saved={saved} nav={p.nav} />}
+        </section>
+      )}
 
-        {(() => {
-          const actions = view.actions.filter((a) => a.code !== "abyssStars");
-          const hasUnlock = !!saved && Object.keys(saved.analysis.unequipped).length > 0;
-          if (actions.length === 0 && !hasUnlock) return null;
-          return (
-            <section className="col">
-              <h2 className="section-title">{t.todo}</h2>
-              {actions.length > 0 && (
-                <ul className="todo">
-                  {actions.slice(0, 10).map((a, i) => (
-                    <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={`prio-p${Math.min(a.priority, 5)} ${"character" in a ? "link" : ""}`}>
-                      <span className="todo-text">{actionText(a, t, name)}</span>
-                      {a.active && <span className="tag">{t.activeTag}</span>}
+      {view.extras.savedTeams.length > 0 && <SavedTeams t={t} lang={lang} view={view} ranked={ranked} nav={p.nav} potential={showingPotential} />}
+
+      {(() => {
+        const actions = view.actions.filter((a) => a.code !== "abyssStars");
+        const hasUnlock = !!saved && Object.keys(saved.analysis.unequipped).length > 0;
+        if (actions.length === 0 && !hasUnlock) return null;
+        return (
+          <section className="hm-todo-section">
+            <h2 className="section-title">{t.todo}</h2>
+            {actions.length > 0 && (
+              <ul className="todo">
+                {actions.slice(0, 10).map((a, i) => (
+                  <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={`prio-p${Math.min(a.priority, 5)} ${"character" in a ? "link" : ""}`}>
+                    <span className="todo-text">{actionText(a, t, name)}</span>
+                    {a.active && <span className="tag">{t.activeTag}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {hasUnlock && saved && (
+              <div className="tm-unlock">
+                <strong>{t.gc_unlockTitle}</strong>
+                <p className="muted small">{t.gc_unlockText}</p>
+                <ul>
+                  {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => (
+                    <li key={k} className="link" onClick={() => p.nav.openCharacter(k)}>
+                      <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
                     </li>
                   ))}
                 </ul>
-              )}
-              {hasUnlock && saved && (
-                <div className="tm-unlock">
-                  <strong>{t.gc_unlockTitle}</strong>
-                  <p className="muted small">{t.gc_unlockText}</p>
-                  <ul>
-                    {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => (
-                      <li key={k} className="link" onClick={() => p.nav.openCharacter(k)}>
-                        <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </section>
-          );
-        })()}
-      </div>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {view.gcsimGaps.length > 0 && (
         <section className="tm-unlock">
@@ -136,8 +158,6 @@ export function Home(p: Props) {
           <ul>{view.gcsimGaps.map((g, i) => <li key={i} className="link" onClick={() => p.nav.openCharacter(g.character)}>{problemText(t, g, name)}</li>)}</ul>
         </section>
       )}
-
-      {view.extras.savedTeams.length > 0 && <SavedTeams t={t} lang={lang} view={view} ranked={ranked} nav={p.nav} potential={showingPotential} />}
 
       {view.warnings.length > 0 && <p className="small warn">{fill(t.wn_summary, { n: view.warnings.length })}</p>}
 
@@ -170,6 +190,7 @@ export function Home(p: Props) {
 /** Teams saved in the in-game party setup, with their gcsim DPS when the ranking has
  *  a published rotation of exactly these characters. */
 function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Strings; lang: Lang; view: ImportView; ranked: SavedAnalysis["analysis"]["ranked"]; nav: Nav; potential?: boolean }) {
+  const icons = useIcons();
   const byComposition = useMemo(() => {
     const m = new Map<string, { dps: number; rank: number; entryId: string }>();
     ranked.forEach((r, i) => {
@@ -178,26 +199,46 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
     });
     return m;
   }, [ranked]);
+  const bestDps = ranked[0]?.dps ?? 1;
   const element = new Map(view.audit.characters.map((c) => [c.key, c.element]));
   const name = (k: string) => view.names[k] ?? k;
   return (
-    <section>
+    <section className="hm-saved-section">
       <h2 className="section-title">{t.savedTeams}</h2>
-      <p className="muted small">{t.hm_savedHint}</p>
+      <p className="muted small" style={{ marginTop: -8, marginBottom: 14 }}>{t.hm_savedHint}</p>
       <div className="hm-saved">
         {view.extras.savedTeams.map((team, i) => {
           const hit = byComposition.get([...team.characters].sort().join("|"));
           return (
-            <div key={i} className="hm-saved-team">
-              {team.name && <div className="small muted">{team.name}</div>}
-              <div className="tm-names">
-                {team.characters.map((k) => (
-                  <button key={k} className="tm-name link" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>{name(k)}</button>
-                ))}
+            <div key={i} className={`hm-saved-team ${hit ? "ranked" : ""}`}>
+              <div className="hm-saved-head">
+                <span className="hm-saved-name">{team.name || `#${i + 1}`}</span>
+                {hit && (
+                  <button className="hm-saved-badge" onClick={() => nav.openTeams(null, hit.entryId, potential)}>
+                    <span className="hm-saved-rank">#{hit.rank}</span>
+                    <span>{fmt(hit.dps, lang)} DPS</span>
+                  </button>
+                )}
               </div>
-              {hit
-                ? <button className="small link ok" onClick={() => nav.openTeams(null, hit.entryId, potential)}>{fill(t.hm_savedRanked, { dps: fmt(hit.dps, lang), rank: hit.rank })}</button>
-                : ranked.length > 0 && <span className="small muted">{t.hm_savedNotRanked}</span>}
+              <div className="hm-saved-grid">
+                {team.characters.map((k) => {
+                  const b = view.builds[k];
+                  return (
+                    <button key={k} className="hm-saved-char" style={{ borderLeftColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                      <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
+                      <span className="hm-saved-char-info">
+                        <span className="hm-saved-char-name">{name(k)}</span>
+                        {b && <span className="hm-saved-char-meta muted">{fill(t.ro_level, { n: b.level })} · C{b.constellation}</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {hit ? (
+                <span className="tm-track thin"><span className="tm-fill" style={{ width: `${Math.min(1, hit.dps / Math.max(bestDps, 1)) * 100}%` }} /></span>
+              ) : (
+                ranked.length > 0 && <span className="small muted">{t.hm_savedNotRanked}</span>
+              )}
             </div>
           );
         })}
