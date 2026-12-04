@@ -66,23 +66,24 @@ export function App() {
   const dragDepth = useRef(0);
   const reimportRef = useRef<HTMLInputElement>(null);
 
+  const handleJsonText = (txt: string) => {
+    try {
+      JSON.parse(txt);
+    } catch {
+      setError(strings[lang].drop_notJson);
+      return;
+    }
+    manualImport.current = true;
+    setJson(txt);
+  };
+
   const handleJsonFile = (file: File | undefined) => {
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".json") && file.type && !file.type.includes("json") && !file.type.includes("text")) {
       setError(strings[lang].drop_notJson);
       return;
     }
-    manualImport.current = true;
-    file.text().then((txt) => {
-      try {
-        JSON.parse(txt);
-      } catch {
-        manualImport.current = false;
-        setError(strings[lang].drop_notJson);
-        return;
-      }
-      setJson(txt);
-    }).catch(() => { manualImport.current = false; });
+    file.text().then(handleJsonText).catch(() => {});
   };
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
@@ -106,6 +107,7 @@ export function App() {
         api.saveAccount(json).catch(() => {});
         if (manualImport.current) {
           manualImport.current = false;
+          try { localStorage.setItem("miga-imported-at", String(Math.floor(Date.now() / 1000))); } catch { /* ignore */ }
           setImportNotice(fill(strings[lang].import_ok, { n: v.summary.characters }));
           setTimeout(() => setImportNotice(null), 3500);
         }
@@ -140,6 +142,7 @@ export function App() {
   }, []);
 
   const goPage = (p: Page) => {
+    setError(null);
     if (p === "gcsim") setPotentialMode(false);
     if (p === "potential") setPotentialMode(true);
     setPage(p);
@@ -253,7 +256,7 @@ export function App() {
             <h1 className="page-title">{label(page)}</h1>
           </div>
           {page === "home" && (
-            <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={setJson} nav={nav}
+            <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={handleJsonText} nav={nav}
               onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
           )}
           {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={false} nav={nav} />}

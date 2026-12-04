@@ -230,6 +230,36 @@ pub fn kqm_open(entry_id: String) -> CmdResult<()> {
         .map_err(|e| e.to_string().into())
 }
 
+/// Opens teyvat.me in the system's default browser so the player can export their GOOD JSON.
+#[tauri::command]
+pub fn open_teyvat_me() -> CmdResult<()> {
+    std::process::Command::new("explorer")
+        .arg("https://teyvat.me")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string().into())
+}
+
+/// Generates the gcsim character block (level, talents, weapon, sets, stats) for one owned character.
+#[tauri::command]
+pub fn gcsim_character_config(state: tauri::State<AppState>, key: String) -> CmdResult<String> {
+    let acc = account(&state)?;
+    let cfg = miga_gcsim::config(
+        embedded(),
+        &acc,
+        std::slice::from_ref(&key),
+        "",
+        &miga_gcsim::Settings::default(),
+    )
+    .map_err(|problems| CmdError::NotSimulable { problems })?;
+    // Keep only the character lines (drop trailing options/target/energy boilerplate).
+    let lines: Vec<&str> = cfg
+        .lines()
+        .take_while(|l| !l.starts_with("options ") && !l.starts_with("target ") && !l.starts_with("energy "))
+        .collect();
+    Ok(lines.join("\n").trim().to_string())
+}
+
 /// Longest gcsim waits for its viewer to read a result before it is stopped.
 const VIEWER_WAIT: std::time::Duration = std::time::Duration::from_secs(600);
 

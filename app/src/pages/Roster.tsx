@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getCachedCharacterStats, setCachedCharacterStats } from "../advice";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
@@ -62,6 +62,16 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   }, [view]);
   const gaps = useMemo(() => new Set(view?.gcsimGaps.map((g) => g.character) ?? []), [view]);
   const unknownChars = useMemo(() => (view?.audit.characters ?? []).filter((c) => !c.known), [view]);
+  const rarityCounts = useMemo(() => {
+    let r5 = 0;
+    let r4 = 0;
+    for (const c of view?.audit.characters ?? []) {
+      if (!c.known) continue;
+      if (c.rarity === 5) r5 += 1;
+      else if (c.rarity === 4) r4 += 1;
+    }
+    return { r5, r4 };
+  }, [view]);
   const hasActiveFilters = Boolean(element || rarity || weaponType || query.trim() || statusFilter !== "all");
   const resetFilters = () => {
     setElement(null);
@@ -127,8 +137,8 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
           </div>
           <div className="segmented small-seg" role="group">
             <button className={rarity === null ? "on" : ""} onClick={() => setRarity(null)}>{t.all}</button>
-            <button className={rarity === 5 ? "on" : ""} onClick={() => setRarity(5)}>5★</button>
-            <button className={rarity === 4 ? "on" : ""} onClick={() => setRarity(4)}>4★</button>
+            <button className={rarity === 5 ? "on" : ""} onClick={() => setRarity(5)}>5★ ({rarityCounts.r5})</button>
+            <button className={rarity === 4 ? "on" : ""} onClick={() => setRarity(4)}>4★ ({rarityCounts.r4})</button>
           </div>
           <span className="search-wrap">
             <input className="search" placeholder={t.ro_searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.ro_searchPlaceholder} />
@@ -241,13 +251,33 @@ function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
   const row = view.audit.characters.find((c) => c.key === k);
   const b = view.builds[k];
   const name = (x: string) => view.names[x] ?? x;
+  const sheetRef = useRef<HTMLElement>(null);
   const [copiedBuild, setCopiedBuild] = useState(false);
-  useEffect(() => { setCopiedBuild(false); }, [k]);
+  const [copiedGcsim, setCopiedGcsim] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    setCopiedBuild(false);
+    setCopiedGcsim(false);
+    sheetRef.current?.scrollTo?.(0, 0);
+  }, [k]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.altKey && e.key === "ArrowLeft" && onPrev) { e.preventDefault(); onPrev(); }
+      else if (e.altKey && e.key === "ArrowRight" && onNext) { e.preventDefault(); onNext(); }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, onPrev, onNext]);
+
+  const copyGcsim = () => {
+    api.gcsimCharacterConfig?.(k)
+      .then((cfg) => navigator.clipboard?.writeText(cfg))
+      .then(() => {
+        setCopiedGcsim(true);
+        setTimeout(() => setCopiedGcsim(false), 2000);
+      })
+      .catch(() => {});
+  };
 
   const copyBuild = () => {
     if (!b) return;
@@ -274,7 +304,7 @@ function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
   return (
     <>
       <div className="sheet-backdrop" onClick={onClose} aria-hidden />
-      <aside className="sheet">
+      <aside className="sheet" ref={sheetRef}>
         <header className="drawer-head">
           <div className="row" style={{ marginTop: 0, gap: 12 }}>
             <GameIcon src={iconUrl(icons, k)} className="gm-avatar-lg" />
@@ -283,10 +313,11 @@ function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
               <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
-          <div className="row" style={{ marginTop: 0, gap: 6 }}>
+          <div className="row" style={{ marginTop: 0, gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
             {b && <button className="btn ghost small" onClick={copyBuild}>{copiedBuild ? t.ro_copiedBuild : t.ro_copyBuild}</button>}
-            {onPrev && <button className="close" onClick={onPrev} aria-label={t.ro_prevChar} title={t.ro_prevChar}>‹</button>}
-            {onNext && <button className="close" onClick={onNext} aria-label={t.ro_nextChar} title={t.ro_nextChar}>›</button>}
+            {b?.weapon && <button className="btn ghost small" onClick={copyGcsim}>{copiedGcsim ? t.ro_copiedGcsim : t.ro_copyGcsim}</button>}
+            {onPrev && <button className="close" onClick={onPrev} aria-label={t.ro_prevChar} title={`${t.ro_prevChar} (Alt+←)`}>‹</button>}
+            {onNext && <button className="close" onClick={onNext} aria-label={t.ro_nextChar} title={`${t.ro_nextChar} (Alt+→)`}>›</button>}
             <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
           </div>
         </header>

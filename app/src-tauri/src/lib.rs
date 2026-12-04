@@ -290,6 +290,8 @@ pub fn run() {
             gcsim_cmd::simulate::gcsim_config,
             gcsim_cmd::simulate::gcsim_view,
             gcsim_cmd::simulate::kqm_open,
+            gcsim_cmd::simulate::open_teyvat_me,
+            gcsim_cmd::simulate::gcsim_character_config,
             gcsim_cmd::advice::gcsim_weapons,
             gcsim_cmd::advice::gcsim_artifacts,
             gcsim_cmd::advice::gcsim_sets,

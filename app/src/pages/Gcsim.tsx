@@ -276,6 +276,12 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             <div className="tm-sidebar-controls">
               {analyzeButton}
               {saved && !saved.current && !busy && <p className="small warn" style={{ margin: 0 }}>{t.gc_analysisStale}</p>}
+              {status?.fetchedAt && !busy && Math.floor((Date.now() / 1000 - status.fetchedAt) / 86400) >= 30 && (
+                <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
+                  <span className="small warn">{fill(t.gc_kqmOld, { days: Math.floor((Date.now() / 1000 - status.fetchedAt) / 86400) })}</span>
+                  <button className="btn ghost small" onClick={() => act("sync", api.kqmSync)}>{t.gc_resync}</button>
+                </div>
+              )}
 
               {showProgress && (
                 <div className="gc-progress">

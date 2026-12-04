@@ -555,6 +555,9 @@ const fr = {
   ro_sortName: "Tri : nom (A → Z)",
   hm_openTeyvat: "Ouvrir teyvat.me ↗",
   ro_goTeams: "Aller dans Équipes →",
+  gc_kqmOld: "Base KQM synchronisée il y a {days} jours — pense à la mettre à jour.",
+  ro_copyGcsim: "Copier gcsim",
+  ro_copiedGcsim: "gcsim copié ✓",
 };
 
 const en: typeof fr = {
@@ -1110,6 +1113,9 @@ const en: typeof fr = {
   ro_sortName: "Sort: name (A → Z)",
   hm_openTeyvat: "Open teyvat.me ↗",
   ro_goTeams: "Go to Teams →",
+  gc_kqmOld: "KQM database synced {days} days ago — consider updating.",
+  ro_copyGcsim: "Copy gcsim",
+  ro_copiedGcsim: "gcsim copied ✓",
 };
 
 export type Strings = typeof fr;

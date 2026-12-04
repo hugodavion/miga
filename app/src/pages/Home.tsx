@@ -71,9 +71,16 @@ export function Home(p: Props) {
     .map((r, i) => ({ r, rank: i + 1 }))
     .filter(({ r }) => favIds.has(r.entryId));
 
-  const exportAgeDays = view.extras.exportedAt
-    ? Math.floor((Date.now() / 1000 - view.extras.exportedAt) / 86400)
+  const fallbackImportedAt = (() => {
+    try { return Number(localStorage.getItem("miga-imported-at") || 0) || null; } catch { return null; }
+  })();
+  const effectiveExportedAt = view.extras.exportedAt ?? fallbackImportedAt;
+  const exportAgeDays = effectiveExportedAt
+    ? Math.floor((Date.now() / 1000 - effectiveExportedAt) / 86400)
     : 0;
+  const openTeyvat = () => {
+    api.openTeyvatMe?.().catch(() => window.open("https://teyvat.me", "_blank", "noopener,noreferrer"));
+  };
 
   return (
     <div className="home">
@@ -82,13 +89,13 @@ export function Home(p: Props) {
         {exportAgeDays >= 14 && (
           <span className="warn" style={{ marginLeft: 8 }}>
             · {fill(t.hm_exportOld, { days: exportAgeDays })}{" "}
-            <a href="https://teyvat.me" target="_blank" rel="noreferrer" style={{ color: "var(--gold)", textDecoration: "underline" }}>
+            <button className="btn ghost small" style={{ padding: "1px 7px", marginLeft: 4 }} onClick={openTeyvat}>
               {t.hm_openTeyvat}
-            </a>
+            </button>
           </span>
         )}
       </div>
-      <Status t={t} lang={lang} view={view} />
+      <Status t={t} lang={lang} view={view} exportedAt={effectiveExportedAt} />
 
       {best ? (
         <section className="hm-showcase">
@@ -381,7 +388,7 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
 }
 
 /** Account status exactly as the export gives it (values at export time). */
-function Status({ t, lang, view }: { t: Strings; lang: Lang; view: ImportView }) {
+function Status({ t, lang, view, exportedAt }: { t: Strings; lang: Lang; view: ImportView; exportedAt: number | null }) {
   const e = view.extras;
   const locale = lang === "fr" ? "fr-FR" : "en-GB";
   const fmtDate = (s: number) => new Date(s * 1000).toLocaleDateString(locale, { day: "numeric", month: "long" });
@@ -412,7 +419,7 @@ function Status({ t, lang, view }: { t: Strings; lang: Lang; view: ImportView })
       {e.expeditions.length > 0 && <Tile label={t.expeditions} value={`${expDone}/${e.expeditions.length}`} sub={t.hm_doneNow} />}
       {e.realmCurrency && <Tile label={t.realm} value={`${e.realmCurrency.value}/${e.realmCurrency.limit}`} meter={e.realmCurrency.value / e.realmCurrency.limit} sub={t.hm_atExport} />}
       {e.transformerReadyAt !== null && <Tile label={t.hm_transformer} value={e.transformerReadyAt <= now ? t.hm_ready : fmtDate(e.transformerReadyAt)} sub={e.transformerReadyAt <= now ? "" : t.hm_readyOn} />}
-      {e.exportedAt && <p className="status-note muted small">{t.lastImport} {fmtTime(e.exportedAt)}</p>}
+      {exportedAt && <p className="status-note muted small">{t.lastImport} {fmtTime(exportedAt)}</p>}
     </section>
   );
 }
@@ -456,21 +463,13 @@ function actionText(a: RankedAction, t: Strings, name: (k: string) => string): s
 }
 
 function Hero({ t, busy, error, onFile }: Props) {
-  const [over, setOver] = useState(false);
+  const openTeyvat = () => {
+    api.openTeyvatMe?.().catch(() => window.open("https://teyvat.me", "_blank", "noopener,noreferrer"));
+  };
   return (
-    <section
-      className={`hero ${over ? "over" : ""}`}
-      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-      onDragLeave={() => setOver(false)}
-      onDrop={async (e) => {
-        e.preventDefault();
-        setOver(false);
-        const f = e.dataTransfer.files[0];
-        if (f) onFile(await f.text());
-      }}
-    >
+    <section className="hero">
       <h2>{t.hero_title}</h2>
-      <p className="muted">{over ? t.hero_drop : t.hero_text}</p>
+      <p className="muted">{t.hero_text}</p>
       <ol className="hero-steps">
         <li><strong>1</strong><span>{t.hero_step1.replace(/^1\.\s*/, "")}</span></li>
         <li><strong>2</strong><span>{t.hero_step2.replace(/^2\.\s*/, "")}</span></li>
@@ -478,9 +477,7 @@ function Hero({ t, busy, error, onFile }: Props) {
       </ol>
       <div className="row" style={{ marginTop: 4, gap: 10 }}>
         <FilePick label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
-        <a className="btn ghost" href="https://teyvat.me" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
-          {t.hm_openTeyvat}
-        </a>
+        <button className="btn ghost" onClick={openTeyvat}>{t.hm_openTeyvat}</button>
       </div>
       {error && <p className="error small">{t.error} : {error}</p>}
       <p className="muted small">{t.privacy}</p>
