@@ -38,5 +38,3 @@ The interface is available in **English** (default) and **French** (`EN | FR` to
 - Frontend tests: `cd app && npm test`
 - Dev mode: `cd app && npx tauri dev`
 - Windows release build (`.exe` + NSIS installer): `cd app && npx tauri build`
-
-Additional documentation (project design, sources, and release notes): `docs/GUIDE.md`, `docs/PLAN.md`, `docs/TODO.md`, `docs/SOURCES.md`, `docs/DECISIONS.md`, `docs/RELEASING.md`.
