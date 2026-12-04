@@ -41,16 +41,17 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
     if (sortBy === "default") return base;
     const builds = view?.builds ?? {};
     return [...base].sort((a, b) => {
+      const rarDiff = (b.rarity ?? 0) - (a.rarity ?? 0);
       if (sortBy === "level") {
-        return (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0) || b.rarity - a.rarity;
+        return (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0) || rarDiff;
       }
       if (sortBy === "cons") {
-        return b.constellation - a.constellation || b.rarity - a.rarity;
+        return b.constellation - a.constellation || rarDiff;
       }
       // "incomplete": characters missing weapon or < 5 artifacts first
       const incA = (!a.weapon ? 2 : 0) + (a.artifactCount < 5 ? 1 : 0);
       const incB = (!b.weapon ? 2 : 0) + (b.artifactCount < 5 ? 1 : 0);
-      return incB - incA || b.rarity - a.rarity || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
+      return incB - incA || rarDiff || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
     });
   }, [view, element, query, sortBy]);
 
