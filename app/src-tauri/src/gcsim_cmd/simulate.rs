@@ -241,23 +241,25 @@ pub fn open_teyvat_me() -> CmdResult<()> {
 }
 
 /// Generates the gcsim character block (level, talents, weapon, sets, stats) for one owned character.
-#[tauri::command]
-pub fn gcsim_character_config(state: tauri::State<AppState>, key: String) -> CmdResult<String> {
-    let acc = account(&state)?;
+fn character_config_block(acc: &miga_account::Account, key: &str) -> CmdResult<String> {
     let cfg = miga_gcsim::config(
         embedded(),
-        &acc,
-        std::slice::from_ref(&key),
+        acc,
+        &[key.to_string()],
         "",
         &miga_gcsim::Settings::default(),
     )
     .map_err(|problems| CmdError::NotSimulable { problems })?;
-    // Keep only the character lines (drop trailing options/target/energy boilerplate).
-    let lines: Vec<&str> = cfg
-        .lines()
-        .take_while(|l| !l.starts_with("options ") && !l.starts_with("target ") && !l.starts_with("energy "))
-        .collect();
-    Ok(lines.join("\n").trim().to_string())
+    // Keep only the character lines (`<char> char ...`, `<char> add ...`).
+    let prefix = format!("{} ", char_key(key));
+    let lines: Vec<&str> = cfg.lines().filter(|l| l.starts_with(&prefix)).collect();
+    Ok(lines.join("\n"))
+}
+
+#[tauri::command]
+pub fn gcsim_character_config(state: tauri::State<AppState>, key: String) -> CmdResult<String> {
+    let acc = account(&state)?;
+    character_config_block(&acc, &key)
 }
 
 /// Longest gcsim waits for its viewer to read a result before it is stopped.
@@ -307,16 +309,36 @@ pub fn gcsim_view(
 pub struct ViewerRun(std::sync::Arc<Mutex<std::process::Child>>);
 
 impl ViewerRun {
-    fn kill(&mut self) -> std::io::Result<()> {
+    pub(crate) fn kill(&mut self) -> std::io::Result<()> {
         self.0
             .lock()
             .map_err(|e| std::io::Error::other(e.to_string()))?
             .kill()
     }
-    fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
+    pub(crate) fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
         self.0
             .lock()
             .map_err(|e| std::io::Error::other(e.to_string()))?
             .wait()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn character_config_block_outputs_only_character_lines() {
+        let json = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/synthetic/beginner.json"
+        ))
+        .unwrap();
+        let acc = miga_account::import_good_str(&json).unwrap().account;
+        let block = character_config_block(&acc, "Amber").unwrap();
+        assert!(block.contains("amber char "), "missing char line: {block}");
+        assert!(block.contains("amber add weapon="), "missing weapon line: {block}");
+        assert!(!block.contains("options "), "unexpected options line: {block}");
+        assert!(!block.contains("target "), "unexpected target line: {block}");
     }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useHasAdviceResult } from "../advice";
+import { useAnyAdviceRunning, useHasAdviceResult } from "../advice";
 import type { Nav } from "../App";
 import { runAnalysisAction, setAnalysisError, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
@@ -55,6 +55,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const filterKey = potential ? "miga-filters-pot" : "miga-filters-cur";
   const initialFilters = useMemo(() => readFilters(filterKey), [filterKey]);
   const { busy, busyPotential, startedAt, progress, error, epoch } = useAnalysisStore();
+  const adviceBusy = useAnyAdviceRunning();
+  const locked = !!busy || adviceBusy;
   const maxLevels = potential;
   const showProgress = busy === "analyze" && progress && (busyPotential === null || busyPotential === potential);
   const etaText = (() => {
@@ -232,7 +234,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} style={{ width: "100%" }} disabled={!!busy} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential))}>
+    <button className={setupDone ? "btn ghost small" : "btn"} style={{ width: "100%" }} disabled={locked} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
@@ -383,11 +385,11 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 <div className="tm-box" style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
                     {ready && ranked.length > 0 && (
-                      <button className="btn ghost small" disabled={!!busy} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential, 5))}>
+                      <button className="btn ghost small" disabled={locked} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential, 5))}>
                         {t.gc_refineTop}
                       </button>
                     )}
-                    <button className="btn ghost small" disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>
+                    <button className="btn ghost small" disabled={locked} onClick={() => act("sync", api.kqmSync)}>
                       {busy === "sync" ? t.gc_syncing : t.gc_resync}
                     </button>
                   </div>

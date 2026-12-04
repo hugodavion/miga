@@ -558,6 +558,7 @@ const fr = {
   gc_kqmOld: "Base KQM synchronisée il y a {days} jours — pense à la mettre à jour.",
   ro_copyGcsim: "Copier gcsim",
   ro_copiedGcsim: "gcsim copié ✓",
+  drop_notGood: "Ce fichier JSON n'est pas un export Genshin Impact au format GOOD.",
 };
 
 const en: typeof fr = {
@@ -1116,6 +1117,7 @@ const en: typeof fr = {
   gc_kqmOld: "KQM database synced {days} days ago — consider updating.",
   ro_copyGcsim: "Copy gcsim",
   ro_copiedGcsim: "gcsim copied ✓",
+  drop_notGood: "This JSON file is not a Genshin Impact GOOD export.",
 };
 
 export type Strings = typeof fr;

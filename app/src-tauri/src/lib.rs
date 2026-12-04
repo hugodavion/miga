@@ -188,9 +188,15 @@ fn account_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 
 #[tauri::command]
 fn save_account(app: tauri::AppHandle, json: String) -> Result<(), String> {
-    // Validate before keeping it.
+    // Validate before keeping it, and write atomically so a crash never corrupts account.json.
     import_good_str(&json).map_err(|e| e.to_string())?;
-    std::fs::write(account_path(&app)?, json).map_err(|e| e.to_string())
+    let path = account_path(&app)?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
 }
 
 #[tauri::command]
@@ -205,10 +211,20 @@ fn load_account(app: tauri::AppHandle) -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
-fn forget_account(app: tauri::AppHandle) -> Result<(), String> {
+fn forget_account(app: tauri::AppHandle, state: tauri::State<AppState>) -> Result<(), String> {
+    if let Ok(mut guard) = state.account.lock() {
+        *guard = None;
+    }
     let p = account_path(&app)?;
     if p.exists() {
         std::fs::remove_file(p).map_err(|e| e.to_string())?;
+    }
+    // Remove saved rankings tied to the forgotten account so another account starts clean.
+    if let Ok(dir) = app.path().app_data_dir() {
+        let gdir = dir.join("gcsim");
+        for name in ["analysis.json", "analysis-potential.json", "analysis-potential-max.json"] {
+            let _ = std::fs::remove_file(gdir.join(name));
+        }
     }
     Ok(())
 }
@@ -263,6 +279,18 @@ pub fn run() {
             }
             gcsim_cmd::load_active_keys(app.handle());
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                let state = window.state::<AppState>();
+                state.cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+                if let Ok(mut slot) = state.viewer.lock()
+                    && let Some(mut child) = slot.take()
+                {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             import_good,

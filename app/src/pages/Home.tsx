@@ -133,7 +133,15 @@ export function Home(p: Props) {
                 <span className="small muted"><Margin t={t} lang={lang} pm={margin(best.sd, best.iterations)} it={best.iterations} /> · {fill(t.gc_metaRank, { it: best.iterations })}</span>
                 <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
                 <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
-                {saved && !saved.current && <span className="small warn">{t.gc_analysisStale}</span>}
+                {saved && !saved.current && (
+                  <div className="row" style={{ marginTop: 4, gap: 8 }}>
+                    <span className="small warn">{t.gc_analysisStale}</span>
+                    <button className="btn ghost small" onClick={() => {
+                      runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential), (e) => errorText(t, e, name), showingPotential);
+                      p.nav.openTeams(null, null, showingPotential);
+                    }}>{t.gc_reanalyze}</button>
+                  </div>
+                )}
               </div>
               <button className="btn" onClick={() => p.nav.openTeams(null, best.entryId, showingPotential)}>{t.hm_openTeams}</button>
             </div>

@@ -67,10 +67,15 @@ export function App() {
   const reimportRef = useRef<HTMLInputElement>(null);
 
   const handleJsonText = (txt: string) => {
+    let parsed: unknown;
     try {
-      JSON.parse(txt);
+      parsed = JSON.parse(txt);
     } catch {
       setError(strings[lang].drop_notJson);
+      return;
+    }
+    if (!parsed || typeof parsed !== "object" || (parsed as { format?: unknown }).format !== "GOOD") {
+      setError(strings[lang].drop_notGood);
       return;
     }
     manualImport.current = true;
@@ -100,19 +105,26 @@ export function App() {
     if (json === null) return;
     setBusy(true);
     setError(null);
+    const wasManual = manualImport.current;
     api.importGood(json, lang)
       .then((v) => {
         forgetAdvice();
         setView(v);
-        api.saveAccount(json).catch(() => {});
-        if (manualImport.current) {
+        if (wasManual) {
           manualImport.current = false;
+          setSelected(null);
+          setTeamsWith(null);
+          setTeamsEntry(null);
+          api.saveAccount(json).catch(() => {});
           try { localStorage.setItem("miga-imported-at", String(Math.floor(Date.now() / 1000))); } catch { /* ignore */ }
           setImportNotice(fill(strings[lang].import_ok, { n: v.summary.characters }));
           setTimeout(() => setImportNotice(null), 3500);
         }
       })
-      .catch((e) => { manualImport.current = false; setView(null); setError(String(e)); })
+      .catch((e) => {
+        manualImport.current = false;
+        setError(String(e));
+      })
       .finally(() => setBusy(false));
   }, [json, lang, epoch]);
 
@@ -257,7 +269,17 @@ export function App() {
           </div>
           {page === "home" && (
             <Home t={t} lang={lang} view={view} busy={busy} error={error} onFile={handleJsonText} nav={nav}
-              onForget={() => { api.forgetAccount().finally(() => { setView(null); setJson(null); }); }} />
+              onForget={() => {
+                api.forgetAccount().finally(() => {
+                  forgetAdvice();
+                  try { localStorage.removeItem("miga-imported-at"); } catch { /* ignore */ }
+                  setView(null);
+                  setJson(null);
+                  setSelected(null);
+                  setTeamsWith(null);
+                  setTeamsEntry(null);
+                });
+              }} />
           )}
           {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={false} nav={nav} />}
           {page === "potential" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={true} nav={nav} />}
