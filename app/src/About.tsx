@@ -11,6 +11,7 @@ export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang;
   const [cache, setCache] = useState<CacheInfo | null>(null);
   const [clearing, setClearing] = useState(false);
   const [cleared, setCleared] = useState(false);
+  const [copiedDiag, setCopiedDiag] = useState(false);
   const refresh = () => {
     api.gcsimStatus().then(setStatus).catch(() => {});
     api.gcsimCacheInfo?.().then(setCache).catch(() => {});
@@ -67,6 +68,23 @@ export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang;
         </ul>
         <div className="row">
           <button className="btn ghost small" onClick={() => api.openLogFolder()}>{t.ab_openFolder}</button>
+          {info && (
+            <button className="btn ghost small" onClick={() => {
+              const lines = [
+                `M.I.G.A. ${info.app}`,
+                `gcsim: ${status?.tag ?? info.gcsimTag} (${status?.installed ? "installed" : "not installed"})`,
+                `KQM rotations: ${status?.cached ?? 0}`,
+                `Game data: v${info.data.gameVersion} (${info.data.source.name} ${info.data.source.commit.slice(0, 7)})`,
+                cache ? `Cache: ${(cache.bytes / 1048576).toFixed(1)} MB (${cache.files} files)` : null,
+              ].filter(Boolean).join("\n");
+              navigator.clipboard?.writeText(lines).then(() => {
+                setCopiedDiag(true);
+                setTimeout(() => setCopiedDiag(false), 2000);
+              }).catch(() => {});
+            }}>
+              {copiedDiag ? t.ab_copiedDiag : t.ab_copyDiag}
+            </button>
+          )}
           <span className="small muted">{t.ab_logNote}</span>
         </div>
         <p className="small muted">{t.disclaimer}</p>

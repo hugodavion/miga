@@ -100,7 +100,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const setTab = (k: Tab) => { sessionStorage.setItem("teams-tab", k); setTabState(k); };
   const detailRef = useRef<HTMLDivElement>(null);
   const shownId = selected ?? "";
-  useEffect(() => { detailRef.current?.scrollTo?.(0, 0); }, [shownId]);
+  useEffect(() => { detailRef.current?.scrollTo?.(0, 0); }, [shownId, tab]);
 
   const refresh = (pot = potential, maxLv = maxLevels) => Promise.all([
     api.gcsimStatus().then(setStatus),
@@ -245,7 +245,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
           {showProgress && (
             <div className="gc-progress">
               <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
-              <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
+              <span className="small">{Math.round((progress.done / Math.max(progress.total, 1)) * 100)} % · {fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
               <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
             </div>
           )}
@@ -262,7 +262,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               {showProgress && (
                 <div className="gc-progress">
                   <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
-                  <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
+                  <span className="small">{Math.round((progress.done / Math.max(progress.total, 1)) * 100)} % · {fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
                   <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
                 </div>
               )}
@@ -326,8 +326,13 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 {hasActiveFilters && (
                   <button className="btn ghost small" onClick={resetFilters}>{t.gc_resetFilters}</button>
                 )}
-                {excludedChars.length > 0 && (
+                {(withChar || excludedChars.length > 0) && (
                   <div className="tm-chips">
+                    {withChar && (
+                      <button className="tm-chip with" onClick={() => setWithChar("")}>
+                        × {fill(t.gc_withChip, { name: name(withChar) })}
+                      </button>
+                    )}
                     {excludedChars.map((k) => (
                       <button key={k} className="tm-chip" onClick={() => setExcludedChars((prev) => prev.filter((x) => x !== k))}>
                         × {name(k)}
@@ -353,6 +358,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <div className="small muted">{fill(t.gc_customTitle, { n: customs.length })}</div>
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
                     <input className="select" style={{ flex: 1, minWidth: 0 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
+                    <button className="btn ghost small" onClick={() => {
+                      navigator.clipboard?.readText?.().then((txt) => txt && setCustomCfg(txt)).catch(() => {});
+                    }}>{t.gc_paste}</button>
                     <button className="btn small" disabled={!customCfg.trim()} onClick={() => {
                       setAnalysisError(null);
                       setCustomAdded(false);
@@ -486,7 +494,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, inGame = false, on, on
         ))}
       </span>
       <span className="tm-dps">
-        <span>{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">DPS</span></span>
+        <span>{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">{(r.targets ?? 1) > 1 ? t.gc_dpsPerTargetUnit : "DPS"}</span></span>
         {inGame && <span className="tag" style={{ fontSize: "0.66rem", padding: "1px 5px" }}>{t.gc_savedInGame}</span>}
         {maxErWait >= 3 && <span className="warn small">{fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
       </span>

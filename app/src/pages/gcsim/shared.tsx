@@ -90,7 +90,7 @@ export function AdviceControls({ t, lang, kind, entryId, state, label, name, mod
       {running && (
         <div className="gc-progress">
           <div className="tm-track"><div className="tm-fill" style={{ width: `${progress ? (progress.done / Math.max(progress.total, 1)) * 100 : 0}%` }} /></div>
-          {progress && <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
+          {progress && <span className="small">{Math.round((progress.done / Math.max(progress.total, 1)) * 100)} % · {fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>}
           <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
         </div>
       )}

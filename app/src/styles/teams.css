@@ -26,6 +26,8 @@
   cursor: pointer; transition: background 0.12s ease;
 }
 .tm-chip:hover { background: rgba(224, 58, 72, 0.28); }
+.tm-chip.with { border-color: rgba(232, 190, 86, 0.55); background: rgba(232, 190, 86, 0.14); color: var(--gold); }
+.tm-chip.with:hover { background: rgba(232, 190, 86, 0.26); }
 .tm-li { display: flex; align-items: stretch; gap: 4px; }
 .tm-li .tm-row { flex: 1; min-width: 0; }
 .tm-fav {

@@ -68,8 +68,21 @@ export function App() {
 
   const handleJsonFile = (file: File | undefined) => {
     if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".json") && file.type && !file.type.includes("json") && !file.type.includes("text")) {
+      setError(strings[lang].drop_notJson);
+      return;
+    }
     manualImport.current = true;
-    file.text().then(setJson).catch(() => {});
+    file.text().then((txt) => {
+      try {
+        JSON.parse(txt);
+      } catch {
+        manualImport.current = false;
+        setError(strings[lang].drop_notJson);
+        return;
+      }
+      setJson(txt);
+    }).catch(() => { manualImport.current = false; });
   };
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);

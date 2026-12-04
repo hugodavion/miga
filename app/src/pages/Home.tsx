@@ -315,6 +315,7 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
   }, [ranked]);
   const bestDps = ranked[0]?.dps ?? 1;
   const element = new Map(view.audit.characters.map((c) => [c.key, c.element]));
+  const gapChars = useMemo(() => new Set(view.gcsimGaps.map((g) => g.character)), [view.gcsimGaps]);
   const name = (k: string) => view.names[k] ?? k;
   return (
     <section className="hm-saved-section">
@@ -357,9 +358,17 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
               </div>
               {hit ? (
                 <span className="tm-track thin"><span className="tm-fill" style={{ width: `${Math.min(1, hit.dps / Math.max(bestDps, 1)) * 100}%` }} /></span>
-              ) : (
-                ranked.length > 0 && <span className="small muted">{t.hm_savedNotRanked}</span>
-              )}
+              ) : (() => {
+                const noWeapon = team.characters.filter((k) => !view.builds[k]?.weapon);
+                if (noWeapon.length > 0) {
+                  return <span className="small warn">{fill(t.hm_savedNoWeapon, { who: noWeapon.map(name).join(", ") })}</span>;
+                }
+                const gapped = team.characters.filter((k) => gapChars.has(k));
+                if (gapped.length > 0) {
+                  return <span className="small warn">{fill(t.hm_savedGcsimGap, { who: gapped.map(name).join(", ") })}</span>;
+                }
+                return ranked.length > 0 ? <span className="small muted">{t.hm_savedNotRanked}</span> : null;
+              })()}
             </div>
           );
         })}
@@ -376,11 +385,24 @@ function Status({ t, lang, view }: { t: Strings; lang: Lang; view: ImportView })
   const fmtTime = (s: number) => new Date(s * 1000).toLocaleString(locale, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const now = Date.now() / 1000;
   const expDone = e.expeditions.filter((x) => x.doneAt && x.doneAt <= now).length;
-  const lv90 = Object.values(view.builds).filter((b) => b.level >= 90).length;
+  const builds = Object.values(view.builds);
+  const lv90 = builds.filter((b) => b.level >= 90).length;
+  const w90 = builds.filter((b) => (b.weapon?.level ?? 0) >= 90).length;
+  const a20 = builds.reduce((sum, b) => sum + b.artifacts.filter((a) => a.level >= 20).length, 0);
+  const resinTile = (() => {
+    if (!e.resin) return null;
+    if (e.exportedAt && now > e.exportedAt + 480) {
+      const gained = Math.floor((now - e.exportedAt) / 480);
+      const est = Math.min(200, e.resin.value + gained);
+      const sub = est >= 200 ? t.hm_resinFull : fill(t.hm_resinEst, { n: e.resin.value });
+      return <Tile label={t.resin} value={`${est}/200`} meter={est / 200} sub={sub} />;
+    }
+    return <Tile label={t.resin} value={String(e.resin.value)} sub={e.resin.nextAt ? fill(t.hm_nextPoint, { time: fmtTime(e.resin.nextAt) }) : t.hm_atExport} />;
+  })();
   return (
     <section className="hud">
-      <Tile label={t.hm_inventory} value={String(view.summary.characters)} sub={fill(t.hm_inventorySub, { w: view.summary.weapons, a: view.summary.artifacts, lv90 })} />
-      {e.resin && <Tile label={t.resin} value={String(e.resin.value)} sub={e.resin.nextAt ? fill(t.hm_nextPoint, { time: fmtTime(e.resin.nextAt) }) : t.hm_atExport} />}
+      <Tile label={t.hm_inventory} value={String(view.summary.characters)} sub={fill(t.hm_inventoryRich, { lv90, w90, a20 })} />
+      {resinTile}
       {e.abyss && <Tile label={t.abyss} value={`${e.abyss.stars}/${e.abyss.maxStars}`} meter={e.abyss.stars / e.abyss.maxStars} sub={e.abyss.end ? `${t.endsOn} ${fmtDate(e.abyss.end)}` : t.stars} />}
       {e.theater && <Tile label={t.theater} value={`${e.theater.stars}/${e.theater.maxStars}`} meter={e.theater.stars / e.theater.maxStars} sub={t.stars} />}
       {e.welkinDays !== null && <Tile label={t.welkin} value={String(e.welkinDays)} sub={t.days} />}

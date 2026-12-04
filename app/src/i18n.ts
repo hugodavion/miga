@@ -530,6 +530,17 @@ const fr = {
   ro_nextChar: "Personnage suivant",
   gc_noErStall: "Sans blocage ER",
   gc_byAuthor: "par {who} · {date}",
+  hm_resinFull: "Pleine (estimé)",
+  hm_resinEst: "estimé · {n} à l'export",
+  hm_savedNoWeapon: "Arme manquante : {who}",
+  hm_savedGcsimGap: "Non supporté par gcsim : {who}",
+  hm_inventoryRich: "{lv90} persos niv. 90 · {w90} armes niv. 90 · {a20} art. +20",
+  gc_dpsPerTargetUnit: "DPS/cible",
+  gc_withChip: "Avec {name}",
+  gc_paste: "Coller",
+  drop_notJson: "Ce fichier n'est pas un export JSON valide (.json attendu).",
+  ab_copyDiag: "Copier le diagnostic",
+  ab_copiedDiag: "Diagnostic copié ✓",
 };
 
 const en: typeof fr = {
@@ -1060,6 +1071,17 @@ const en: typeof fr = {
   ro_nextChar: "Next character",
   gc_noErStall: "No ER stall",
   gc_byAuthor: "by {who} · {date}",
+  hm_resinFull: "Full (estimated)",
+  hm_resinEst: "estimated · {n} at export",
+  hm_savedNoWeapon: "Missing weapon: {who}",
+  hm_savedGcsimGap: "Not supported by gcsim: {who}",
+  hm_inventoryRich: "{lv90} chars lvl 90 · {w90} weapons lvl 90 · {a20} art. +20",
+  gc_dpsPerTargetUnit: "DPS/target",
+  gc_withChip: "With {name}",
+  gc_paste: "Paste",
+  drop_notJson: "This file is not a valid JSON export (.json expected).",
+  ab_copyDiag: "Copy diagnostics",
+  ab_copiedDiag: "Diagnostics copied ✓",
 };
 
 export type Strings = typeof fr;
