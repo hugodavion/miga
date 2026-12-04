@@ -1,6 +1,8 @@
-# M.I.G.A.
+# M.I.G.A. — Genshin Impact Team Ranker & Build Optimizer
 
-*Make Itto Great Again* — a 100% local Windows desktop app that connects your Genshin Impact account (GOOD / Leyline JSON export via [teyvat.me](https://teyvat.me), Inventory Kamera, or Irminsul) to [gcsim](https://github.com/genshinsim/gcsim) and community rotations from [db.kqm.gg](https://db.kqm.gg). All simulations and build optimizations run locally on your PC — no account data ever leaves your machine.
+A 100% local Windows desktop app that ranks **all** of your Genshin Impact teams and optimizes weapons, artifact sets, and full builds for your **entire roster**, powered by [gcsim](https://github.com/genshinsim/gcsim) and community rotations from the [KQM Sim Database](https://db.kqm.gg). Import your **GOOD JSON** export (from [teyvat.me](https://teyvat.me) / Leyline, Inventory Kamera, Irminsul, or Genshin Optimizer) and simulate everything locally on your PC — no account data ever leaves your machine.
+
+<sub>*M.I.G.A. stands for **Make Itto Great Again** — just a fun name; the app works for every character on your account.*</sub>
 
 The interface is available in **English** (default) and **French** (`EN | FR` toggle in the top bar).
 
