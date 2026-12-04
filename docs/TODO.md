@@ -16,9 +16,10 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Fini quand : chaque étape marche, le curseur et les polices s'affichent (politique de sécurité), aucune fenêtre de console ne s'ouvre.
   _En cours (2026-11-30)_ : installateur construit (`target/release/bundle/nsis/MIGA_0.1.0_x64-setup.exe`, 3,2 Mo) ; l'appli démarre et ouvre sa fenêtre. Reste le parcours complet, à faire à la main.
 
-- [ ] **1.2 Relancer l'analyse de ton compte** (S)
-  Pourquoi : le format d'analyse est passé à 3 (sets inconnus désormais bloquants).
+- [x] **1.2 Relancer l'analyse de ton compte** (S)
+  Pourquoi : le format d'analyse est passé à 7 (auto-équipement KQM, sauvetage ER `insufficient_energy`, filtrage deadlocks/constellations, mode Potentiel niv. 90 · 9/9/9).
   Fini quand : « Mes équipes » n'affiche plus « analyse périmée ».
+  _Fait (2026-12-04)_ : vérifié de bout en bout sur le compte réel (`real-account-2026-11-27.json`) : 849 compositions classées, `Skirk · Furina · Mona · Escoffier` n° 1 à 147 019 DPS, 435 équipes débloquées en ER, 0 deadlock.
 
 - [ ] **1.3 Comparer les stats gcsim à l'écran en jeu** (S)
   Pourquoi : clôt la phase « Confiance ».

@@ -2,7 +2,11 @@
 export type Lang = "fr" | "en";
 
 const fr = {
-  "ro_count": "{n} personnages",
+  ro_count: "{n} personnages",
+  ro_sortDefault: "Tri : par défaut",
+  ro_sortLevel: "Tri : niveau",
+  ro_sortCons: "Tri : constellation",
+  ro_sortIncomplete: "Tri : à équiper",
   "stat_all_dmg_": "Bonus de DGT",
   "stat_incHeal_": "Soins reçus",
   "stat_dmgInc": "DGT supplémentaires",
@@ -124,6 +128,8 @@ const fr = {
   gc_analyzing: "Analyse en cours…",
   gc_progress: "{done} / {total} simulations",
   gc_with: "Avec",
+  gc_without: "Sans",
+  gc_nobody: "personne",
   gc_anyone: "n'importe qui",
   gc_count: "{n} équipes",
   gc_failed: "{n} variante(s) publiée(s) que gcsim a refusée(s) ou n'a pas finie(s) à temps avec tes builds.",
@@ -244,6 +250,8 @@ const fr = {
   gc_assumpEnergy: "particules gratuites {iv}",
   gc_autoEquipped: "Équipé depuis l'inventaire : {who}",
   gc_erRescued: "ER débloquée (sablier ER / Favonius possédé)",
+  gc_erRescuedSandsWho: "ER débloquée sur {who} (sablier ER possédé)",
+  gc_erRescuedFavWho: "ER débloquée sur {who} (sablier ER + arme ER possédée)",
   gc_customTitle: "Rotations personnalisées ({n})",
   gc_customDesc: "Nom ou note (optionnel)",
   gc_customPlaceholder: "Colle ici une configuration gcsim complète (persos, target, options, while 1 { ... })…",
@@ -462,7 +470,11 @@ const fr = {
 };
 
 const en: typeof fr = {
-  "ro_count": "{n} characters",
+  ro_count: "{n} characters",
+  ro_sortDefault: "Sort: default",
+  ro_sortLevel: "Sort: level",
+  ro_sortCons: "Sort: constellation",
+  ro_sortIncomplete: "Sort: needs gear",
   "stat_all_dmg_": "DMG Bonus",
   "stat_incHeal_": "Incoming Healing",
   "stat_dmgInc": "Additional DMG",
@@ -584,6 +596,8 @@ const en: typeof fr = {
   gc_analyzing: "Analyzing…",
   gc_progress: "{done} / {total} simulations",
   gc_with: "With",
+  gc_without: "Without",
+  gc_nobody: "nobody",
   gc_anyone: "anyone",
   gc_count: "{n} teams",
   gc_failed: "{n} published variant(s) that gcsim refused or did not finish in time with your builds.",
@@ -704,6 +718,8 @@ const en: typeof fr = {
   gc_assumpEnergy: "free particles {iv}",
   gc_autoEquipped: "Auto-equipped from inventory: {who}",
   gc_erRescued: "ER unlocked (owned ER sands / Favonius)",
+  gc_erRescuedSandsWho: "ER unlocked on {who} (owned ER sands)",
+  gc_erRescuedFavWho: "ER unlocked on {who} (owned ER sands + ER weapon)",
   gc_customTitle: "Custom rotations ({n})",
   gc_customDesc: "Name or note (optional)",
   gc_customPlaceholder: "Paste a full gcsim configuration here (chars, target, options, while 1 { ... })…",

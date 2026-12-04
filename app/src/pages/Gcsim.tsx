@@ -45,6 +45,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [customCfg, setCustomCfg] = useState("");
   const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
   useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
+  const [withoutChar, setWithoutChar] = useState<string>("");
   const [onePerCarry, setOnePerCarry] = useState(false);
   const [selected, setSelected] = useState<string | null>(entryId);
   useEffect(() => { setSelected(entryId); }, [entryId]);
@@ -100,7 +101,11 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => {
-    const base = ranked.filter((r) => (r.targets ?? 1) === activeTargets && (!withChar || r.team.includes(withChar)));
+    const base = ranked.filter((r) =>
+      (r.targets ?? 1) === activeTargets
+      && (!withChar || r.team.includes(withChar))
+      && (!withoutChar || !r.team.includes(withoutChar)),
+    );
     if (!onePerCarry) return base;
     const seen = new Set<string>();
     return base.filter((r) => {
@@ -109,7 +114,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       seen.add(c);
       return true;
     });
-  }, [ranked, activeTargets, withChar, onePerCarry]);
+  }, [ranked, activeTargets, withChar, withoutChar, onePerCarry]);
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -189,6 +194,13 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <span className="small muted">{t.gc_with}</span>
                   <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); }}>
                     <option value="">{t.gc_anyone}</option>
+                    {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
+                  </select>
+                </label>
+                <label className="tm-with">
+                  <span className="small muted">{t.gc_without}</span>
+                  <select className="select narrow" value={withoutChar} onChange={(e) => { setWithoutChar(e.target.value); }}>
+                    <option value="">{t.gc_nobody}</option>
                     {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
                   </select>
                 </label>
@@ -382,7 +394,11 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
       {((r.autoEquipped?.length ?? 0) > 0 || r.erRescued || maxLevels) && (
         <p className="small muted">
           {[(r.autoEquipped?.length ?? 0) > 0 ? fill(t.gc_autoEquipped, { who: r.autoEquipped!.map(name).join(", ") }) : null,
-            r.erRescued ? t.gc_erRescued : null,
+            r.erRescued
+              ? (r.erRescueStalled?.length
+                ? fill(r.erRescueFav ? t.gc_erRescuedFavWho : t.gc_erRescuedSandsWho, { who: r.erRescueStalled.map(name).join(", ") })
+                : t.gc_erRescued)
+              : null,
             maxLevels ? t.gc_maxLevelsNote : null].filter(Boolean).join(" · ")}
         </p>
       )}

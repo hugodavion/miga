@@ -34,9 +34,25 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   const icons = useIcons();
   const [element, setElement] = useState<Element | null>(null);
   const [query, setQuery] = useState("");
-  const list = useMemo(() => (view?.audit.characters ?? [])
-    .filter((c) => c.known && (!element || c.element === element) && c.name.toLowerCase().includes(query.toLowerCase())),
-  [view, element, query]);
+  const [sortBy, setSortBy] = useState<"default" | "level" | "cons" | "incomplete">("default");
+  const list = useMemo(() => {
+    const base = (view?.audit.characters ?? [])
+      .filter((c) => c.known && (!element || c.element === element) && c.name.toLowerCase().includes(query.toLowerCase()));
+    if (sortBy === "default") return base;
+    const builds = view?.builds ?? {};
+    return [...base].sort((a, b) => {
+      if (sortBy === "level") {
+        return (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0) || b.rarity - a.rarity;
+      }
+      if (sortBy === "cons") {
+        return b.constellation - a.constellation || b.rarity - a.rarity;
+      }
+      // "incomplete": characters missing weapon or < 5 artifacts first
+      const incA = (!a.weapon ? 2 : 0) + (a.artifactCount < 5 ? 1 : 0);
+      const incB = (!b.weapon ? 2 : 0) + (b.artifactCount < 5 ? 1 : 0);
+      return incB - incA || b.rarity - a.rarity || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
+    });
+  }, [view, element, query, sortBy]);
 
   const gaps = new Set(view?.gcsimGaps.map((g) => g.character) ?? []);
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
@@ -52,6 +68,12 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             ))}
           </div>
           <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.search} />
+          <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.ro_sortDefault}>
+            <option value="default">{t.ro_sortDefault}</option>
+            <option value="level">{t.ro_sortLevel}</option>
+            <option value="cons">{t.ro_sortCons}</option>
+            <option value="incomplete">{t.ro_sortIncomplete}</option>
+          </select>
           <span className="small muted">{fill(t.ro_count, { n: list.length })}</span>
         </div>
 

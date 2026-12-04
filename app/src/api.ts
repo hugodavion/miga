@@ -104,6 +104,10 @@ export interface Ranked { team: string[]; entryId: string; description: string; 
   autoEquipped?: string[];
   /** Whether an ER-stalled member was rescued with owned ER gear in potential mode. */
   erRescued?: boolean;
+  /** Members who received an owned ER Sands (and optionally an ER weapon) during ER rescue. */
+  erRescueStalled?: string[];
+  /** True when the winning ER rescue also equipped an owned ER weapon. */
+  erRescueFav?: boolean;
   /** Published config assumptions (constellations, target lvl/resist, free energy). */
   assumptions?: KqmAssumptions; }
 export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean } }
