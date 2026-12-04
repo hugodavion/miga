@@ -45,8 +45,24 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [customCfg, setCustomCfg] = useState("");
   const [withChar, setWithChar] = useState<string>(withCharacter ?? "");
   useEffect(() => { setWithChar(withCharacter ?? ""); }, [withCharacter]);
-  const [withoutChar, setWithoutChar] = useState<string>("");
+  const [excludedChars, setExcludedChars] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [onePerCarry, setOnePerCarry] = useState(false);
+  const [favOnly, setFavOnly] = useState(false);
+  const [favorites, setFavorites] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem("miga-fav-teams");
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch { return new Set(); }
+  });
+  const toggleFav = (id: string) => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      try { localStorage.setItem("miga-fav-teams", JSON.stringify([...next])); } catch { /* ignore */ }
+      return next;
+    });
+  };
   const [selected, setSelected] = useState<string | null>(entryId);
   useEffect(() => { setSelected(entryId); }, [entryId]);
   const [precise, setPrecise] = useState<Record<string, SimView>>({});
@@ -101,11 +117,19 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => {
-    const base = ranked.filter((r) =>
-      (r.targets ?? 1) === activeTargets
-      && (!withChar || r.team.includes(withChar))
-      && (!withoutChar || !r.team.includes(withoutChar)),
-    );
+    const q = searchQuery.trim().toLowerCase();
+    const base = ranked.filter((r) => {
+      if ((r.targets ?? 1) !== activeTargets) return false;
+      if (withChar && !r.team.includes(withChar)) return false;
+      if (excludedChars.length > 0 && excludedChars.some((ex) => r.team.includes(ex))) return false;
+      if (favOnly && !favorites.has(r.entryId)) return false;
+      if (q) {
+        const matchChar = r.team.some((k) => name(k).toLowerCase().includes(q) || k.toLowerCase().includes(q));
+        const matchReact = reactionsOf(r.profile).some(([rk]) => reactionName(t, rk).toLowerCase().includes(q));
+        if (!matchChar && !matchReact) return false;
+      }
+      return true;
+    });
     if (!onePerCarry) return base;
     const seen = new Set<string>();
     return base.filter((r) => {
@@ -114,7 +138,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       seen.add(c);
       return true;
     });
-  }, [ranked, activeTargets, withChar, withoutChar, onePerCarry]);
+  }, [ranked, activeTargets, withChar, excludedChars, favOnly, favorites, searchQuery, onePerCarry, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -190,6 +214,13 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                     ))}
                   </div>
                 )}
+                <input
+                  className="search tm-search"
+                  placeholder={t.gc_searchPlaceholder}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label={t.gc_searchPlaceholder}
+                />
                 <label className="tm-with">
                   <span className="small muted">{t.gc_with}</span>
                   <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); }}>
@@ -199,16 +230,32 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 </label>
                 <label className="tm-with">
                   <span className="small muted">{t.gc_without}</span>
-                  <select className="select narrow" value={withoutChar} onChange={(e) => { setWithoutChar(e.target.value); }}>
+                  <select className="select narrow" value="" onChange={(e) => {
+                    const v = e.target.value;
+                    if (v && !excludedChars.includes(v)) setExcludedChars((prev) => [...prev, v]);
+                  }}>
                     <option value="">{t.gc_nobody}</option>
-                    {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
+                    {chars.filter((k) => !excludedChars.includes(k)).map((k) => <option key={k} value={k}>{name(k)}</option>)}
                   </select>
                 </label>
                 <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
                   <input type="checkbox" checked={onePerCarry} onChange={(e) => setOnePerCarry(e.target.checked)} />
                   {t.gc_onePerCarry}
                 </label>
+                <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                  <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
+                  {t.gc_favOnly}
+                </label>
                 <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
+                {excludedChars.length > 0 && (
+                  <div className="tm-chips">
+                    {excludedChars.map((k) => (
+                      <button key={k} className="tm-chip" onClick={() => setExcludedChars((prev) => prev.filter((x) => x !== k))}>
+                        × {name(k)}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <details className="method">
@@ -253,12 +300,19 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             <section className="tm-list tm-pane" aria-label={t.gc_ranking} onKeyDown={(e) => onArrows(e, ".tm-row")}>
               {filtered.length === 0 && <p className="tm-empty">{t.gc_noMatch}</p>}
               <ol>
-                {list.map((r) => (
-                  <li key={r.entryId}>
-                    <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
-                      on={current?.entryId === r.entryId} onPick={() => setSelected(r.entryId)} />
-                  </li>
-                ))}
+                {list.map((r) => {
+                  const isFav = favorites.has(r.entryId);
+                  return (
+                    <li key={r.entryId} className="tm-li">
+                      <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
+                        on={current?.entryId === r.entryId} onPick={() => setSelected(r.entryId)} />
+                      <button className={`tm-fav ${isFav ? "on" : ""}`} aria-pressed={isFav} title={t.gc_favOnly}
+                        onClick={() => toggleFav(r.entryId)}>
+                        {isFav ? "★" : "☆"}
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
               <p className="small muted">{t.gc_listLegend}</p>
 
@@ -283,7 +337,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
                 others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
-                potential={potential} maxLevels={!!saved?.analysis.maxLevels} />
+                potential={potential} maxLevels={!!saved?.analysis.maxLevels}
+                fav={favorites.has(current.entryId)} onToggleFav={() => toggleFav(current.entryId)}
+                onExcludeTeam={() => { setExcludedChars(current.team); setWithChar(""); setSelected(null); }} />
             )}
           </div>
         </div>
@@ -354,9 +410,12 @@ interface DetailProps {
   potential?: boolean;
   /** Whether potential mode simulated members/weapons at lvl 90 / 9-9-9. */
   maxLevels?: boolean;
+  fav: boolean;
+  onToggleFav: () => void;
+  onExcludeTeam: () => void;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false, fav, onToggleFav, onExcludeTeam }: DetailProps) {
   const adviceMode = { potential, maxLevels: potential && maxLevels };
   const dps = precise?.result.dps.mean ?? r.dps;
   const sd = precise?.result.dps.sd ?? r.sd;
@@ -379,7 +438,13 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
     <article className="tm-detail">
       <div className="tm-detail-head">
         <div>
-          <span className="tm-pill">{fill(t.gc_rankOf, { n: rank })}</span>
+          <div className="row" style={{ marginTop: 0, gap: 8 }}>
+            <span className="tm-pill">{fill(t.gc_rankOf, { n: rank })}</span>
+            <button className={`btn ghost small tm-fav-head ${fav ? "on" : ""}`} aria-pressed={fav} onClick={onToggleFav} title={t.gc_favOnly}>
+              {fav ? "★" : "☆"}
+            </button>
+            <button className="btn ghost small" onClick={onExcludeTeam}>{t.gc_excludeTeam}</button>
+          </div>
           <h3 className="tm-detail-title">{r.team.map(name).join(" · ")}</h3>
         </div>
         <div className="tm-detail-dps">
@@ -469,7 +534,10 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
 
           {waits.length > 0 && (
             <section className="tm-waits">
-              <h4>{t.gc_slowsYou}</h4>
+              <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 8 }}>
+                <h4>{t.gc_slowsYou}</h4>
+                <button className="btn ghost small" onClick={() => setTab("solver")}>{t.gc_fixInSolver}</button>
+              </div>
               <p className="small muted">{t.gc_waitsNote}</p>
               <Bars label={t.gc_slowsYou} format={(s) => `${s.toLocaleString(lang, { maximumFractionDigits: 1 })} s`}
                 rows={[...waits].sort((x, y) => y.s - x.s).map((w) => ({ key: w.k + w.why, label: `${name(w.k)} · ${tr(t, `why_wait_${w.why}`)}`, value: w.s, color: `var(--${element[w.k] || "ash"}, var(--ash))` }))} />

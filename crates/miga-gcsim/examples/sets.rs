@@ -22,6 +22,7 @@ fn main() {
         cancel: None,
         known: &known,
         weapon_lvl90: false,
+        only_character: None,
     };
     let t = std::time::Instant::now();
     let (advice, measured) = sets(

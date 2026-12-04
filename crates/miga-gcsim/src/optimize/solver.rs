@@ -721,6 +721,13 @@ fn solve_team_inner(
     let mut members = Vec::new();
 
     for character in &team {
+        if opts
+            .only_character
+            .as_deref()
+            .is_some_and(|only| only != character)
+        {
+            continue;
+        }
         if stopped() {
             return None;
         }

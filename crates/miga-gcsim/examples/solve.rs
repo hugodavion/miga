@@ -21,6 +21,7 @@ fn main() {
         cancel: None,
         known: &known,
         weapon_lvl90: a.iter().any(|x| x == "--weapon-lvl90"),
+        only_character: None,
     };
     let t = std::time::Instant::now();
     let (advice, measured) = solve_team(

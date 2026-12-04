@@ -257,7 +257,7 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
   const [copiedPlan, setCopiedPlan] = useState(false);
   useEffect(() => { if (mode?.maxLevels) setWeaponLvl90(true); }, [mode?.maxLevels]);
   useEffect(() => { setCopiedPlan(false); }, [entryId]);
-  const solverMode: AdviceMode = { ...mode, weaponLvl90 };
+  const solverMode: AdviceMode = { ...mode, weaponLvl90, onlyCharacter: only };
   const a = useAdvice<SolverAdvice>("solver", entryId, solverMode);
   const advice = a.result;
   const members = advice?.members.filter((m) => !only || m.character === only);

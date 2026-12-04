@@ -286,6 +286,7 @@ pub async fn gcsim_refine_top(
                 cancel: Some(&cancel),
                 known: &known,
                 weapon_lvl90: max_levels,
+                only_character: None,
             };
             let Some((advice, measured)) = miga_gcsim::optimize::solve_team(
                 embedded(),

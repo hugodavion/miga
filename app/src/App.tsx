@@ -1,6 +1,6 @@
 import { forgetAdvice } from "./advice";
 import { setPotentialMode } from "./analysis_store";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type GcsimRelease, type ImportView } from "./api";
 import { fill, strings, type Lang } from "./i18n";
 import { IconHome, IconRoster, IconTeams } from "./Icons";
@@ -44,6 +44,14 @@ export function App() {
   const [epoch, setEpoch] = useState(0);
   const [gcsimUp, setGcsimUp] = useState<GcsimRelease | null>(null);
   const [upBusy, setUpBusy] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const dragDepth = useRef(0);
+  const reimportRef = useRef<HTMLInputElement>(null);
+
+  const handleJsonFile = (file: File | undefined) => {
+    if (!file) return;
+    file.text().then(setJson).catch(() => {});
+  };
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => { api.loadAccount().then((j) => j && setJson(j)).catch(() => {}); }, []);
@@ -94,8 +102,25 @@ export function App() {
   };
 
   return (
-    <div className="stage">
+    <div
+      className="stage"
+      onDragEnter={(e) => { e.preventDefault(); dragDepth.current += 1; setDragOver(true); }}
+      onDragOver={(e) => { e.preventDefault(); }}
+      onDragLeave={() => { dragDepth.current = Math.max(0, dragDepth.current - 1); if (dragDepth.current === 0) setDragOver(false); }}
+      onDrop={(e) => {
+        e.preventDefault();
+        dragDepth.current = 0;
+        setDragOver(false);
+        const f = e.dataTransfer?.files?.[0];
+        if (f) handleJsonFile(f);
+      }}
+    >
       <div className="sky" aria-hidden />
+      {dragOver && (
+        <div className="drop-overlay" aria-live="polite">
+          <div className="drop-overlay-box">{t.drop_overlay}</div>
+        </div>
+      )}
 
       <header className="topbar">
         <button className="brand" onClick={() => setPage("home")}>
@@ -113,6 +138,13 @@ export function App() {
         </nav>
 
         <div className="topbar-right">
+          {view && (
+            <>
+              <input ref={reimportRef} type="file" accept=".json,application/json" style={{ display: "none" }}
+                onChange={(e) => { handleJsonFile(e.target.files?.[0]); e.target.value = ""; }} />
+              <button className="btn ghost small" onClick={() => reimportRef.current?.click()}>{t.nav_reimport}</button>
+            </>
+          )}
           <button className="btn ghost small" onClick={() => setAboutOpen(true)}>{t.ab_title}</button>
           <div className="segmented small-seg">
             <button className={lang === "fr" ? "on" : ""} onClick={() => setLang("fr")}>FR</button>

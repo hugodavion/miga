@@ -12,6 +12,7 @@ export interface AdviceMode {
   potential?: boolean;
   maxLevels?: boolean;
   weaponLvl90?: boolean;
+  onlyCharacter?: string;
 }
 
 export interface AdviceState<T> {
@@ -33,7 +34,8 @@ const modeSuffix = (m?: AdviceMode) => {
   const pot = !!m?.potential;
   const maxLv = pot && !!m?.maxLevels;
   const w90 = m?.weaponLvl90 ?? maxLv;
-  return `${pot ? "p" : "c"}${maxLv ? "90" : ""}${w90 ? "w" : ""}`;
+  const only = m?.onlyCharacter ? `#${m.onlyCharacter}` : "";
+  return `${pot ? "p" : "c"}${maxLv ? "90" : ""}${w90 ? "w" : ""}${only}`;
 };
 const keyOf = (kind: AdviceKind, entryId: string, mode?: AdviceMode) => `${kind}:${entryId}:${modeSuffix(mode)}`;
 const notify = () => listeners.forEach((f) => f());
@@ -60,7 +62,7 @@ const runners: Record<AdviceKind, (entryId: string, m?: AdviceMode) => Promise<u
   artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels),
   sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels),
   farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, !!m?.maxLevels),
-  solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90),
+  solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90, m?.onlyCharacter),
   progression: (id, m) => api.gcsimProgression(id, !!m?.potential, !!m?.maxLevels),
 };
 
@@ -79,7 +81,7 @@ function load(kind: AdviceKind, entryId: string, mode?: AdviceMode) {
   const key = keyOf(kind, entryId, mode);
   if (asked.has(key)) return;
   asked.add(key);
-  api.gcsimSavedAdvice(kind, entryId, !!mode?.potential, !!mode?.maxLevels, mode?.weaponLvl90)
+  api.gcsimSavedAdvice(kind, entryId, !!mode?.potential, !!mode?.maxLevels, mode?.weaponLvl90, mode?.onlyCharacter)
     .then((s) => { if (s && !states.get(key)?.result) set(key, { result: s.result, created: s.created }); })
     .catch(() => {});
 }

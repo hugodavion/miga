@@ -27,6 +27,20 @@
 .hero.over { border-color: var(--red-hot); box-shadow: 0 0 32px var(--red-glow); }
 .hero h2 { font-size: 1.65rem; font-weight: 900; margin: 0; }
 .hero-mark { width: 72px; height: 72px; margin-bottom: 4px; }
+.hero-steps {
+  list-style: none; margin: 4px 0 6px; padding: 0; width: 100%;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left;
+}
+.hero-steps li {
+  display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px;
+  border-radius: 6px; border: 1px solid var(--line); background: rgba(13, 14, 18, 0.55);
+  font-size: 0.8rem; line-height: 1.35; color: var(--muted);
+}
+.hero-steps li strong {
+  flex: none; width: 20px; height: 20px; border-radius: 4px; display: grid; place-items: center;
+  background: rgba(232, 190, 86, 0.16); color: var(--gold); font-size: 0.75rem;
+}
+@media (max-width: 600px) { .hero-steps { grid-template-columns: 1fr; } }
 
 /* Account HUD strip */
 .hud { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 26px; }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
-import { useAnalysisStore } from "../analysis_store";
+import { setPotentialMode, useAnalysisStore } from "../analysis_store";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
@@ -43,9 +43,20 @@ export function Home(p: Props) {
   const showingPotential = !!saved?.analysis.maxLevels;
   const best = ranked[0];
 
+  const exportAgeDays = view.extras.exportedAt
+    ? Math.floor((Date.now() / 1000 - view.extras.exportedAt) / 86400)
+    : 0;
+
   return (
     <div className="home">
-      <p className="hm-notice small muted">{t.hm_gcsimNotice}</p>
+      <div className="hm-notice small muted">
+        <span>{t.hm_gcsimNotice}</span>
+        {exportAgeDays >= 14 && (
+          <span className="warn" style={{ marginLeft: 8 }}>
+            · {fill(t.hm_exportOld, { days: exportAgeDays })}
+          </span>
+        )}
+      </div>
       <Status t={t} lang={lang} view={view} />
 
       {best ? (
@@ -87,6 +98,10 @@ export function Home(p: Props) {
             <div className="hm-runners">
               <div className="hm-runners-head">
                 <h2 className="section-title" style={{ margin: 0 }}>{t.hm_top}</h2>
+                <div className="segmented small-seg" role="group">
+                  <button className={!showingPotential ? "on" : ""} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
+                  <button className={showingPotential ? "on" : ""} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
+                </div>
               </div>
               <ol className="hm-top" onKeyDown={(e) => onArrows(e, ".hm-top-row")}>
                 {ranked.slice(1, 5).map((r, i) => (
@@ -325,6 +340,11 @@ function Hero({ t, busy, error, onFile }: Props) {
     >
       <h2>{t.hero_title}</h2>
       <p className="muted">{over ? t.hero_drop : t.hero_text}</p>
+      <div className="hero-steps small">
+        <span>{t.hero_step1}</span>
+        <span>{t.hero_step2}</span>
+        <span>{t.hero_step3}</span>
+      </div>
       <FilePick label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
       {error && <p className="error small">{t.error} : {error}</p>}
       <p className="muted small">{t.privacy}</p>

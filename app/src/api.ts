@@ -202,10 +202,10 @@ export const api = {
   gcsimArtifacts: (entryId: string, potential = false, maxLevels = false) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels }),
   gcsimSets: (entryId: string, potential = false, maxLevels = false) => invoke<SetAdvice>("gcsim_sets", { entryId, potential, maxLevels }),
   gcsimFarmSets: (entryId: string, potential = false, maxLevels = false) => invoke<FarmAdvice>("gcsim_farm_sets", { entryId, potential, maxLevels }),
-  gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90 }),
+  gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),
   gcsimSolvePair: (entryA: string, entryB: string, potential = false, maxLevels = false) => invoke<AbyssPairAdvice>("gcsim_solve_pair", { entryA, entryB, potential, maxLevels }),
   gcsimProgression: (entryId: string, potential = false, maxLevels = false) => invoke<StepGain[]>("gcsim_progression", { entryId, potential, maxLevels }),
-  gcsimSavedAdvice: (kind: string, entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId, potential, maxLevels, weaponLvl90 }),
+  gcsimSavedAdvice: (kind: string, entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),
   gcsimSimulate: (entryId: string, potential = false, maxLevels = false) => invoke<SimView>("gcsim_simulate", { entryId, potential, maxLevels }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
 };

@@ -144,6 +144,7 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
             <Fact label={t.colConstellation} value={consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement).text} />
             <Fact label={t.ro_talents} value={`${b.talents.auto} / ${b.talents.skill} / ${b.talents.burst}`} />
             <Fact label={t.colWeapon} value={b.weapon ? `${name(b.weapon.key)} · ${fill(t.ro_level, { n: b.weapon.level })} · R${b.weapon.refinement}` : t.none} />
+            <Fact label={t.ro_activeSets} value={activeSetsLabel(b, name, t.ro_noSetBonus)} />
           </div>
           <div className="ro-artifacts">
             {SLOTS.map((slot) => {
@@ -290,6 +291,17 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
         )}
     </section>
   );
+}
+
+/** Summarizes active 4-piece or 2-piece artifact set bonuses from the character's equipped pieces. */
+function activeSetsLabel(b: BuildView, name: (x: string) => string, noneLabel: string): string {
+  const counts = new Map<string, number>();
+  for (const a of b.artifacts) counts.set(a.set, (counts.get(a.set) ?? 0) + 1);
+  const parts = [...counts.entries()]
+    .filter(([, n]) => n >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .map(([s, n]) => `${n >= 4 ? "4p" : "2p"} ${name(s)}`);
+  return parts.length > 0 ? parts.join(" + ") : noneLabel;
 }
 
 function Fact({ label, value }: { label: string; value: string }) {

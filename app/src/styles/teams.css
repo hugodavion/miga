@@ -17,6 +17,23 @@
 .tm-track.thin { height: 4px; }
 .tm-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--red) 0%, var(--gold) 100%); transition: width 0.35s ease; }
 .tm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.tm-search { flex: 1 1 100%; min-width: 0; }
+.tm-chips { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.tm-chip {
+  font: 700 0.78rem var(--ui); padding: 2px 8px; border-radius: 999px;
+  border: 1px solid rgba(224, 58, 72, 0.5); background: rgba(224, 58, 72, 0.14); color: var(--ink);
+  cursor: pointer; transition: background 0.12s ease;
+}
+.tm-chip:hover { background: rgba(224, 58, 72, 0.28); }
+.tm-li { display: flex; align-items: stretch; gap: 4px; }
+.tm-li .tm-row { flex: 1; min-width: 0; }
+.tm-fav {
+  flex: none; width: 28px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--panel);
+  color: var(--muted); font-size: 0.95rem; display: grid; place-items: center; cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.tm-fav:hover { color: var(--gold); border-color: rgba(232, 190, 86, 0.5); background: var(--panel-2); }
+.tm-fav.on, .tm-fav-head.on { color: var(--gold); border-color: rgba(232, 190, 86, 0.55); background: rgba(232, 190, 86, 0.12); }
 .tm-with { display: inline-flex; align-items: center; gap: 10px; }
 .tm-layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .tm-list { flex: 1 1 360px; max-width: 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }

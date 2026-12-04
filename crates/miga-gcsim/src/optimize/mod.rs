@@ -40,6 +40,8 @@ pub struct Options<'a> {
     /// When true, candidate weapons below level 90 are simulated at 90/90 in the solver
     /// (preserving owned refinement; `SolvedBuild.weapon_level` still reports owned level).
     pub weapon_lvl90: bool,
+    /// When set, `solve_team` optimizes only this GOOD character key (4× faster from character sheets).
+    pub only_character: Option<String>,
 }
 
 fn fight_config(

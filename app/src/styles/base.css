@@ -191,3 +191,16 @@ input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; ve
 :focus-visible { outline: 2px solid var(--red-hot); outline-offset: 2px; }
 .loading { animation: loading-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes loading-pulse { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* Full-window drag-and-drop overlay for global JSON re-import. */
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  display: grid; place-items: center;
+  background: rgba(10, 11, 15, 0.78); backdrop-filter: blur(4px);
+}
+.drop-overlay-box {
+  padding: 28px 40px; border-radius: 10px;
+  border: 2px dashed var(--red-hot); background: var(--panel-2);
+  color: var(--ink); font-size: 1.15rem; font-weight: 800;
+  box-shadow: 0 0 36px rgba(224, 58, 72, 0.25);
+}
