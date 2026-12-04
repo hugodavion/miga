@@ -5,6 +5,15 @@
   background: rgba(232, 190, 86, 0.1); color: var(--gold); white-space: nowrap; letter-spacing: 0.05em; text-transform: uppercase;
 }
 .home { max-width: 1320px; margin: 0 auto; }
+.hm-notice {
+  margin: 0 0 16px; padding: 9px 14px; border-radius: 6px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02);
+}
+.up-banner {
+  max-width: 1320px; margin: 0 auto 14px; padding: 10px 16px; border-radius: 6px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid rgba(232, 190, 86, 0.45); background: rgba(232, 190, 86, 0.08); color: var(--ink);
+}
 
 /* First-run / import hero card */
 .hero {

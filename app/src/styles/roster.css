@@ -39,6 +39,7 @@
 }
 .char-top, .char-name, .char-meta { position: relative; z-index: 2; }
 .char-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.cons.sig { background: rgba(232, 190, 86, 0.16); border-color: rgba(232, 190, 86, 0.55); color: var(--gold); }
 .char-name { font-size: 1.08rem; font-weight: 900; letter-spacing: -0.01em; color: var(--ink); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85); }
 .char-meta { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; margin-top: auto; color: var(--muted); }
 .char-wp-pill {

@@ -5,6 +5,7 @@ import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
 import { IconClose } from "../Icons";
 import { GameIcon, iconUrl, portraitUrl, useIcons } from "../icons_media";
+import { consSigLabel } from "../signatures";
 import type { Nav } from "../App";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
@@ -57,13 +58,14 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
         <div className="cards-grid" onKeyDown={(e) => onArrows(e, ".char-card")}>
           {list.map((c) => {
             const b = view.builds[c.key];
+            const cs = consSigLabel(c.key, c.constellation, b?.weapon?.key, b?.weapon?.refinement);
             return (
               <button key={c.key} className={`char-card el-${c.element ?? "none"} r${c.rarity} ${selected === c.key ? "sel" : ""}`} onClick={() => setSelected(c.key)}>
                 <GameIcon src={portraitUrl(icons, c.key)} fallback={iconUrl(icons, c.key)} className="char-portrait" />
                 <span className="watermark" aria-hidden>{c.name.charAt(0)}</span>
                 <div className="char-top">
                   <span className="char-name">{c.name}</span>
-                  <span className="cons">C{c.constellation}</span>
+                  <span className={`cons ${cs.hasSig ? "sig" : ""}`}>{cs.text}</span>
                 </div>
                 <Stars n={c.rarity} />
                 <div className="char-meta">
@@ -116,7 +118,7 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
           <h3>{t.ro_fromExport}</h3>
           <div className="facts">
             <Fact label={t.ro_levelLabel} value={`${b.level} (${fill(t.ro_ascension, { n: b.ascension })})`} />
-            <Fact label={t.colConstellation} value={`C${b.constellation}`} />
+            <Fact label={t.colConstellation} value={consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement).text} />
             <Fact label={t.ro_talents} value={`${b.talents.auto} / ${b.talents.skill} / ${b.talents.burst}`} />
             <Fact label={t.colWeapon} value={b.weapon ? `${name(b.weapon.key)} · ${fill(t.ro_level, { n: b.weapon.level })} · R${b.weapon.refinement}` : t.none} />
           </div>

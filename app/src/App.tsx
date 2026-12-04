@@ -1,8 +1,8 @@
 import { forgetAdvice } from "./advice";
 import { setPotentialMode } from "./analysis_store";
 import { useEffect, useState, type ReactNode } from "react";
-import { api, type ImportView } from "./api";
-import { strings, type Lang } from "./i18n";
+import { api, type GcsimRelease, type ImportView } from "./api";
+import { fill, strings, type Lang } from "./i18n";
 import { IconHome, IconRoster, IconTeams } from "./Icons";
 import { Home } from "./pages/Home";
 import { Roster } from "./pages/Roster";
@@ -40,11 +40,21 @@ export function App() {
   const [teamsEntry, setTeamsEntry] = useState<string | null>(null);
   const t = strings[lang];
   const [aboutOpen, setAboutOpen] = useState(false);
-  // Bumped when gcsim or the rotations change from the About box: the page reloads.
+  // Bumped when gcsim or the rotations change from the About box or update banner: the page reloads.
   const [epoch, setEpoch] = useState(0);
+  const [gcsimUp, setGcsimUp] = useState<GcsimRelease | null>(null);
+  const [upBusy, setUpBusy] = useState(false);
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => { api.loadAccount().then((j) => j && setJson(j)).catch(() => {}); }, []);
+  // Silent startup check for a newer official gcsim release (never blocks or errors if offline).
+  useEffect(() => {
+    let live = true;
+    api.gcsimStatus()
+      .then((st) => st.installed ? api.gcsimLatest().then((lat) => live && lat.tag !== st.tag && setGcsimUp(lat)) : undefined)
+      .catch(() => {});
+    return () => { live = false; };
+  }, [epoch]);
   useEffect(() => {
     if (json === null) return;
     setBusy(true);
@@ -112,6 +122,22 @@ export function App() {
       </header>
 
       <main className="viewport" key={`${page}-${epoch}`}>
+        {gcsimUp && (
+          <div className="up-banner">
+            <span className="small">{fill(t.up_banner, { tag: gcsimUp.tag })}</span>
+            <div className="row" style={{ marginTop: 0, gap: 8 }}>
+              <button className="btn small" disabled={upBusy} onClick={() => {
+                setUpBusy(true);
+                api.gcsimUpdate()
+                  .then(() => api.kqmSync().catch(() => {}))
+                  .then(() => { forgetAdvice(); setGcsimUp(null); setEpoch((e) => e + 1); })
+                  .catch(() => {})
+                  .finally(() => setUpBusy(false));
+              }}>{upBusy ? t.up_bannerBusy : t.up_bannerBtn}</button>
+              <button className="btn ghost small" disabled={upBusy} onClick={() => setGcsimUp(null)} aria-label={t.close}>×</button>
+            </div>
+          </div>
+        )}
         <div className="page-enter" key={page}>
           <div className="page-header">
             <span className="page-eyebrow">M.I.G.A. · {page === "home" ? "GENSHIN IMPACT" : page === "gcsim" ? "GCSIM · ACTUEL" : page === "potential" ? "GCSIM · POTENTIEL" : "ROSTER"}</span>

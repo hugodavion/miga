@@ -5,6 +5,7 @@ import { api, type GcsimStatus, type ImportView, type ImportWarning, type Ranked
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
+import { consSigLabel } from "../signatures";
 
 interface Props {
   t: Strings;
@@ -44,6 +45,7 @@ export function Home(p: Props) {
 
   return (
     <div className="home">
+      <p className="hm-notice small muted">{t.hm_gcsimNotice}</p>
       <Status t={t} lang={lang} view={view} />
 
       {best ? (
@@ -65,7 +67,7 @@ export function Home(p: Props) {
                     onClick={() => p.nav.openCharacter(k)}>
                     <GameIcon src={iconUrl(icons, k)} className="hm-best-avatar" />
                     <span className="hm-best-char-name">{name(k)}</span>
-                    {b && <span className="hm-best-char-sub muted">{fill(t.ro_level, { n: b.level })} · C{b.constellation}</span>}
+                    {b && <span className="hm-best-char-sub muted">{fill(t.ro_level, { n: b.level })} · {consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement).text}</span>}
                   </button>
                 );
               })}
@@ -228,7 +230,7 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
                       <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
                       <span className="hm-saved-char-info">
                         <span className="hm-saved-char-name">{name(k)}</span>
-                        {b && <span className="hm-saved-char-meta muted">{fill(t.ro_level, { n: b.level })} · C{b.constellation}</span>}
+                        {b && <span className="hm-saved-char-meta muted">{fill(t.ro_level, { n: b.level })} · {consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement).text}</span>}
                       </span>
                     </button>
                   );
