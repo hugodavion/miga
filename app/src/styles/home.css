@@ -42,19 +42,19 @@
 }
 @media (max-width: 600px) { .hero-steps { grid-template-columns: 1fr; } }
 
-/* Account HUD strip */
-.hud { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 26px; }
+/* Account HUD strip: crisp balanced grid so no single tile ever stretches full-width alone. */
+.hud { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin: 0 0 26px; }
 .hud-item {
-  flex: 1; min-width: 160px; padding: 14px 16px;
+  min-width: 0; padding: 12px 14px;
   border-radius: 6px; background: var(--panel); border: 1px solid var(--line);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .hud-item:hover { border-color: rgba(224, 58, 72, 0.45); box-shadow: 0 0 18px rgba(224, 58, 72, 0.1); }
-.hud-item .muted.small:first-child { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.74rem; }
-.big { font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-weight: 900; margin: 4px 0 6px; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
+.hud-item .muted.small:first-child { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; }
+.big { font-size: clamp(1.5rem, 2.2vw, 1.95rem); font-weight: 900; margin: 4px 0 6px; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; }
 .meter { height: 5px; border-radius: 3px; background: var(--track); overflow: hidden; margin-bottom: 6px; }
 .meter span { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); animation: grow 0.6s ease-out both; transform-origin: left; }
-.status-note { flex-basis: 100%; margin: 2px 0 0; font-size: 0.8rem; }
+.status-note { grid-column: 1 / -1; margin: 2px 0 0; font-size: 0.8rem; }
 
 /* Unified Top 5 Showcase: #1 spotlight on the left, #2-#5 stacked on the right */
 .hm-showcase {
@@ -110,36 +110,57 @@
   background: linear-gradient(180deg, var(--panel-2) 0%, var(--panel) 100%);
 }
 
-/* Saved in-game teams: rich visual cards with character avatars & level/cons */
+/* Saved in-game teams: 4 cards on a single aligned row at default 1280px window width. */
 .hm-saved-section { margin: 0 0 28px; }
-.hm-saved { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.hm-saved { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1060px) { .hm-saved { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .hm-saved { grid-template-columns: 1fr; } }
 .hm-saved-team {
-  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
   border-radius: 8px; border: 1px solid var(--line); background: var(--panel);
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease; min-width: 0;
 }
 .hm-saved-team.ranked { border-color: rgba(232, 190, 86, 0.35); }
-.hm-saved-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.hm-saved-name { font-weight: 800; font-size: 0.92rem; color: var(--ink); letter-spacing: 0.02em; }
+.hm-saved-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.hm-saved-name { font-weight: 800; font-size: 0.88rem; color: var(--ink); letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-saved-badge {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 4px;
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 4px; flex: none;
   background: rgba(232, 190, 86, 0.12); border: 1px solid rgba(232, 190, 86, 0.45);
-  color: var(--gold); font-size: 0.78rem; font-weight: 800; font-variant-numeric: tabular-nums;
+  color: var(--gold); font-size: 0.74rem; font-weight: 800; font-variant-numeric: tabular-nums;
   transition: background 0.14s ease;
 }
 .hm-saved-badge:hover { background: rgba(232, 190, 86, 0.24); }
 .hm-saved-rank { opacity: 0.8; }
-.hm-saved-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hm-saved-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .hm-saved-char {
-  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px;
+  display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 5px;
   border: 1px solid var(--line); border-left-width: 3px; background: rgba(13, 14, 18, 0.65);
   text-align: left; color: var(--ink); min-width: 0;
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 .hm-saved-char:hover { background: var(--panel-hi); border-color: rgba(255, 255, 255, 0.22); }
 .hm-saved-char-info { display: flex; flex-direction: column; min-width: 0; }
-.hm-saved-char-name { font-size: 0.84rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-saved-char-meta { font-size: 0.72rem; }
+.hm-saved-char-name { font-size: 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-saved-char-meta { font-size: 0.69rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Teams to unlock: structured character cards with avatars, missing weapon type, and impact bar. */
+.hm-unlock-panel {
+  display: flex; flex-direction: column; gap: 14px; padding: 16px 18px;
+  border-radius: 8px; border: 1px solid var(--line); background: var(--panel);
+}
+.hm-unlock-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.hm-unlock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.hm-unlock-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 11px 12px; text-align: left;
+  border-radius: 6px; border: 1px solid var(--line); border-left-width: 3px;
+  background: rgba(13, 14, 18, 0.68); color: var(--ink);
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+.hm-unlock-card:hover { background: var(--panel-hi); border-color: rgba(232, 190, 86, 0.45); transform: translateY(-1px); }
+.hm-unlock-card-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.hm-unlock-card-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.hm-unlock-card-name { font-weight: 800; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-unlock-card-foot { display: flex; flex-direction: column; gap: 5px; }
 
 .hm-todo-section { margin: 0 0 28px; }
 .todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

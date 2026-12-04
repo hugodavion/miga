@@ -253,19 +253,51 @@ export function Home(p: Props) {
                 ))}
               </ul>
             )}
-            {hasUnlock && saved && (
-              <div className="tm-unlock">
-                <strong>{t.gc_unlockTitle}</strong>
-                <p className="muted small">{t.gc_unlockText}</p>
-                <ul>
-                  {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => (
-                    <li key={k} className="link" onClick={() => p.nav.openCharacter(k)}>
-                      <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            {hasUnlock && saved && (() => {
+              const entries = Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]);
+              const maxUnlock = entries[0]?.[1] ?? 1;
+              const charByKey = new Map(view.audit.characters.map((c) => [c.key, c]));
+              return (
+                <div className="hm-unlock-panel">
+                  <div className="hm-unlock-head">
+                    <div>
+                      <strong>{t.gc_unlockTitle}</strong>
+                      <p className="muted small" style={{ margin: "2px 0 0" }}>{t.hm_unlockSub}</p>
+                    </div>
+                    <button className="btn ghost small" onClick={() => p.nav.openTeams(null, null, true)}>
+                      {t.hm_unlockViewPotential}
+                    </button>
+                  </div>
+                  <div className="hm-unlock-grid">
+                    {entries.slice(0, 8).map(([k, n]) => {
+                      const c = charByKey.get(k);
+                      const b = view.builds[k];
+                      const el = element.get(k) ?? "ash";
+                      return (
+                        <button key={k} className="hm-unlock-card" style={{ borderLeftColor: `var(--${el}, var(--ash))` }} onClick={() => p.nav.openCharacter(k)}>
+                          <div className="hm-unlock-card-top">
+                            <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
+                            <div className="hm-unlock-card-info">
+                              <span className="hm-unlock-card-name">{name(k)}</span>
+                              <span className="small muted">
+                                {b ? `${fill(t.ro_level, { n: b.level })} · C${b.constellation} · ${fill(t.ro_artifacts, { n: b.artifacts.length })}` : ""}
+                              </span>
+                            </div>
+                            <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
+                          </div>
+                          <div className="hm-unlock-card-foot">
+                            <span className="small warn">
+                              {c?.weaponType ? fill(t.hm_unlockMissingWeapon, { wt: tr(t, `wt_${c.weaponType}`) }) : t.flag_noWeapon}
+                            </span>
+                            <span className="tm-track thin"><span className="tm-fill" style={{ width: `${(n / Math.max(maxUnlock, 1)) * 100}%` }} /></span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </section>
         );
       })()}
@@ -426,7 +458,7 @@ function Status({ t, lang, view, exportedAt }: { t: Strings; lang: Lang; view: I
       {e.welkinDays !== null && <Tile label={t.welkin} value={String(e.welkinDays)} sub={t.days} />}
       {e.expeditions.length > 0 && <Tile label={t.expeditions} value={`${expDone}/${e.expeditions.length}`} sub={t.hm_doneNow} />}
       {e.realmCurrency && <Tile label={t.realm} value={`${e.realmCurrency.value}/${e.realmCurrency.limit}`} meter={e.realmCurrency.value / e.realmCurrency.limit} sub={t.hm_atExport} />}
-      {e.transformerReadyAt !== null && <Tile label={t.hm_transformer} value={e.transformerReadyAt <= now ? t.hm_ready : fmtDate(e.transformerReadyAt)} sub={e.transformerReadyAt <= now ? "" : t.hm_readyOn} />}
+      {e.transformerReadyAt !== null && <Tile label={t.hm_transformer} value={e.transformerReadyAt <= now ? t.hm_ready : fmtDate(e.transformerReadyAt)} sub={e.transformerReadyAt <= now ? t.hm_transformerReady : t.hm_readyOn} />}
       {exportedAt && <p className="status-note muted small">{t.lastImport} {fmtTime(exportedAt)}</p>}
     </section>
   );
