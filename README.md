@@ -1,36 +1,40 @@
 # M.I.G.A.
 
-Application Windows, 100 % locale, qui relie ton compte Genshin Impact (export JSON GOOD / Leyline via [teyvat.me](https://teyvat.me), Inventory Kamera ou Irminsul) à [gcsim](https://github.com/genshinsim/gcsim) et aux rotations publiées sur [db.kqm.gg](https://db.kqm.gg). Tous les calculs tournent sur ton PC — aucune donnée de compte ne quitte ta machine.
+*Make Itto Great Again* — a 100% local Windows desktop app that connects your Genshin Impact account (GOOD / Leyline JSON export via [teyvat.me](https://teyvat.me), Inventory Kamera, or Irminsul) to [gcsim](https://github.com/genshinsim/gcsim) and community rotations from [db.kqm.gg](https://db.kqm.gg). All simulations and build optimizations run locally on your PC — no account data ever leaves your machine.
 
-**Projet de fan non officiel, non affilié à HoYoverse.** Les noms, visuels et données du jeu appartiennent à leurs propriétaires respectifs.
+The interface is available in **English** (default) and **French** (`EN | FR` toggle in the top bar).
+
+> **Unofficial fan project, not affiliated with HoYoverse.** Game names, icons, and assets belong to their respective owners.
 
 ## Installation (Windows)
 
-1. Télécharge `MIGA_x.x.x_x64-setup.exe` dans l'onglet **Releases** de GitHub.
-2. **Note Windows SmartScreen** : comme M.I.G.A. est un projet open-source indépendant sans certificat payant, Windows peut afficher *« Windows a protégé votre ordinateur »* — clique sur **Informations complémentaires → Exécuter quand même** (ou compile-le toi-même depuis les sources).
-3. Exporte ton compte au format **GOOD JSON** (recommandé : [teyvat.me](https://teyvat.me) / Leyline) et dépose le fichier dans M.I.G.A.
-4. L'application télécharge le binaire officiel de `gcsim` (vérifié par SHA-256) et les rotations de `db.kqm.gg` avec ton accord, puis propose automatiquement les futures mises à jour de `gcsim` en un clic.
+1. Download `MIGA_x.x.x_x64-setup.exe` from the GitHub **Releases** tab.
+2. **Windows SmartScreen note**: because M.I.G.A. is an independent open-source project without a paid EV code-signing certificate, Windows may show *"Windows protected your PC"* — click **More info → Run anyway** (or build it yourself from source below).
+3. Export your Genshin account as **GOOD JSON** (recommended: [teyvat.me](https://teyvat.me) / Leyline) and drop the file anywhere into M.I.G.A.
+4. With your consent, the app downloads the official `gcsim` binary (verified by SHA-256) and syncs community rotations from `db.kqm.gg`, then offers one-click `gcsim` updates whenever a new release ships.
 
-> **Limites connues** : M.I.G.A. s'appuie sur `gcsim` et `db.kqm.gg`. Les personnages et armes sortis très récemment peuvent ne pas encore être simulables tant qu'ils ne sont pas ajoutés à `gcsim`.
+> **Known limitation**: M.I.G.A. relies on `gcsim` and `db.kqm.gg`. Brand-new characters and weapons may not be simulable until they are implemented upstream in `gcsim`.
 
-## Écrans
+## Screens & Features
 
-- **Accueil** : résumé du compte (inventaire, résine estimée en temps réel, rappel si export > 14 jours), Top 5 `gcsim` avec switch `Actuel | Potentiel`, **Mes équipes favorites ★**, équipes enregistrées en jeu (avec portraits, badges `C0R1` / `C0R0` et rangs `gcsim`), et personnages non encore pris en charge par `gcsim`.
-- **Équipes actuelles** : toutes les rotations publiées que tu peux jouer avec ton équipement actuel, classées par DPS réel mesuré par `gcsim` (confirmation à 1 000 combats, recherche texte, filtre par réaction, multi-exclusion par puces, bouton *« 2e équipe sans ces 4 persos »*, *1 équipe par carry*, *Sans blocage ER*, *Favoris ★*, résonances élémentaires, comparaison *Actuel vs Potentiel*, solveur **Build complet** avec substats et plan d'action copiable, **Quel set farmer ?**, comparateur et rotations personnalisées).
-- **Équipes potentielles** : simule le vrai potentiel de ton compte (personnages & armes niv. 90, talents ≥ 9/9/9, constellations et raffinements réels conservés, assemblage de sets 4p depuis ton inventaire, sauvetage ER et affinage du Top 5 par le solveur complet).
-- **Mes personnages** : roster complet avec portraits, badges `C0R1` / `C0R0` (détection automatique des armes signatures avec infobulle), filtres (élément, rareté `5★/4★`, type d'arme, état, recherche par perso/arme/set), tris (*Meilleur DPS*, *A → Z*, *Niveau*, *Constellation*, *Incomplets*), **Crit Value (CV)** sur chaque artéfact, hub d'optimisation ×4 plus rapide (1 personnage ciblé : *Build complet*, *Armes*, *Artéfacts*, *Sets & Farm*, *Progression*) avec choix de l'équipe de référence, et stats finales `gcsim` mises en cache.
-- **Confort global** : glisser-déposer d'un export JSON n'importe où dans la fenêtre, pastille de progression en direct et d'obsolescence dans la barre supérieure, gestion du cache `gcsim` et copie de diagnostic dans *À propos*.
+- **Home**: account HUD (inventory overview, real-time estimated resin, stale-export reminder after 14 days), unified Top 5 `gcsim` showcase with `Current | Potential` switcher, **My favorite teams ★**, saved in-game parties (with portraits, `C0R1` / `C0R0` signature badges, and `gcsim` ranks), actionable **Teams to unlock** cards, and characters not yet supported by `gcsim`.
+- **Current teams**: every published rotation you can field with your current gear, ranked by your real `gcsim` DPS (top teams confirmed at 1,000 fights), with text search, reaction filter, multi-exclude character chips, *"Find a 2nd team without these 4"* button, *1 team per carry*, *No ER stall*, *Favorites ★*, elemental resonances, `Current vs Potential` comparison, full coupled **Build solver** (weapon × sets × 5★ artifacts × ER threshold, with substats and copyable in-game action plan), **Which set to farm?**, side-by-side **Compare**, and **Custom rotations**.
+- **Potential teams**: simulates your account's full potential (characters & weapons lvl 90, talents ≥ 9/9/9, keeping your real constellations and refinements, KQM-aware 4pc auto-equip from your own bag, ER rescue, and Top-5 full-solver refinement). Clicking any member opens their sheet with their exact simulated potential build.
+- **My characters**: full roster with portraits, automatic `C0R1` / `C0R0` signature weapon badges, filters (element, `5★ / 4★` rarity, weapon type, incomplete / not in `gcsim`, search by character, weapon, or artifact set), sorts (*Best team DPS*, *A → Z*, *Level*, *Constellation*, *Needs gear*), **Crit Value (CV)** on every artifact, a 4× faster single-character optimization hub (*Full build*, *Weapons*, *Artifacts*, *Sets & Farm*, *Progression*) with reference-team picker, cached final `gcsim` stats, and one-click `gcsim` character-block copy.
+- **Quality of life**: global JSON drag-and-drop re-import, live progress pill and stale-ranking indicators in the top bar, atomic JSON persistence, automatic `gcsim` process cleanup on exit, and simulation cache management in **About**.
 
-## Crédits & sources
-- Simulation de combat : [genshinsim/gcsim](https://github.com/genshinsim/gcsim) (binaire officiel téléchargé localement, jamais redistribué ni copié).
-- Rotations communautaires : [KQM Sim Database](https://db.kqm.gg).
-- Portraits & icônes : [frzyc/genshin-optimizer](https://github.com/frzyc/genshin-optimizer).
+## Credits & Sources
 
-## Développement
-- Tests Rust : `cargo test --workspace`
-- Lint Rust : `cargo clippy --workspace --all-targets -- -D warnings`
-- Tests interface : `cd app && npm test`
-- Développement : `cd app && npx tauri dev`
-- Build Windows (`.exe` + installateur NSIS) : `cd app && npx tauri build`
+- Combat simulation: [genshinsim/gcsim](https://github.com/genshinsim/gcsim) (official binary downloaded locally; never copied or redistributed).
+- Community rotations: [KQM Sim Database](https://db.kqm.gg).
+- Portraits & icons: [frzyc/genshin-optimizer](https://github.com/frzyc/genshin-optimizer).
 
-Documentation détaillée : `docs/GUIDE.md`, `docs/PLAN.md`, `docs/TODO.md`, `docs/SOURCES.md`, `docs/DECISIONS.md`, `docs/RELEASING.md`.
+## Development
+
+- Rust tests: `cargo test --workspace`
+- Rust lint: `cargo clippy --workspace --all-targets -- -D warnings`
+- Frontend tests: `cd app && npm test`
+- Dev mode: `cd app && npx tauri dev`
+- Windows release build (`.exe` + NSIS installer): `cd app && npx tauri build`
+
+Additional documentation (project design, sources, and release notes): `docs/GUIDE.md`, `docs/PLAN.md`, `docs/TODO.md`, `docs/SOURCES.md`, `docs/DECISIONS.md`, `docs/RELEASING.md`.

@@ -35,7 +35,7 @@ export interface Nav {
 }
 
 export function App() {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || "fr");
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || "en");
   const [page, setPageState] = useState<Page>(() => {
     const saved = sessionStorage.getItem("miga-page") as Page | null;
     return saved && PAGES.some((p) => p.id === saved) ? saved : "home";
