@@ -47,7 +47,7 @@ jobs:
           projectPath: app
           tagName: v__VERSION__
           releaseName: M.I.G.A. v__VERSION__
-          releaseBody: "Installeur Windows 64 bits de M.I.G.A. Voir `docs/GUIDE.md` pour exporter ton compte Genshin Impact."
+          releaseBody: "Windows x64 installer for M.I.G.A. See the README to export your Genshin Impact account (GOOD JSON) and get started."
           releaseDraft: true
           prerelease: false
           args: --config '{"bundle":{"createUpdaterArtifacts":true}}'
