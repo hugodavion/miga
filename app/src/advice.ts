@@ -114,3 +114,8 @@ export function useAdvice<T>(kind: AdviceKind, entryId: string, mode?: AdviceMod
   const busy = useSyncExternalStore(subscribe, () => anyRunning);
   return { ...state, busy };
 }
+
+/** True while any advice test (solver, weapons, sets, progression…) is running. */
+export function useAnyAdviceRunning(): boolean {
+  return useSyncExternalStore(subscribe, () => anyRunning);
+}

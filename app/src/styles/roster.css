@@ -11,7 +11,7 @@
 .stars.r5 { color: var(--gold); }
 .stars.r4 { color: #c79bff; }
 .stars.r3 { color: #8dbdf0; }
-.cons { display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: rgba(232, 190, 86, 0.12); color: var(--gold); border: 1px solid rgba(232, 190, 86, 0.35); }
+.cons { display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); color: var(--muted); border: 1px solid var(--line); }
 .roster .toolbar { position: sticky; top: -26px; z-index: 2; padding: 12px 0; background: linear-gradient(180deg, rgba(13, 14, 18, 0.96) 70%, rgba(13, 14, 18, 0)); }
 
 .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 16px; }
@@ -53,6 +53,10 @@
 .gm-avatar { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; object-position: top; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; vertical-align: middle; }
 .gm-avatar-lg { width: 46px; height: 46px; border-radius: 6px; object-fit: cover; object-position: top; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
 
+.sheet-backdrop {
+  position: fixed; inset: 64px 0 0 0; z-index: 5;
+  background: rgba(8, 9, 13, 0.45);
+}
 .sheet {
   position: fixed; top: 64px; right: 0; bottom: 0; width: min(620px, 94vw); z-index: 6; overflow: auto; padding: 24px 26px 48px;
   background: var(--char); border-left: 1px solid rgba(224, 58, 72, 0.45); box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
@@ -90,4 +94,5 @@
 .ro-artifact.empty { border-style: dashed; opacity: 0.65; }
 .ro-artifact ul { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88rem; display: flex; flex-direction: column; gap: 2px; }
 .ro-artifact li { display: flex; justify-content: space-between; gap: 8px; }
+.ro-artifact li.sub-crit { color: var(--gold); font-weight: 700; }
 .drawer-body > .btn { align-self: flex-start; }

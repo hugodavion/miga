@@ -524,6 +524,12 @@ const fr = {
   res_anemo: "Résonance Anémo · -5 % TdR",
   res_geo: "Résonance Géo · +15 % DGT bouclier",
   res_dendro: "Résonance Dendro · +50 à +100 ME",
+  ro_copyBuild: "Copier le build",
+  ro_copiedBuild: "Build copié ✓",
+  ro_prevChar: "Personnage précédent",
+  ro_nextChar: "Personnage suivant",
+  gc_noErStall: "Sans blocage ER",
+  gc_byAuthor: "par {who} · {date}",
 };
 
 const en: typeof fr = {
@@ -1048,6 +1054,12 @@ const en: typeof fr = {
   res_anemo: "Anemo Resonance · -5% CD",
   res_geo: "Geo Resonance · +15% shield DMG",
   res_dendro: "Dendro Resonance · +50–100 EM",
+  ro_copyBuild: "Copy build",
+  ro_copiedBuild: "Build copied ✓",
+  ro_prevChar: "Previous character",
+  ro_nextChar: "Next character",
+  gc_noErStall: "No ER stall",
+  gc_byAuthor: "by {who} · {date}",
 };
 
 export type Strings = typeof fr;

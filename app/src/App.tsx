@@ -1,4 +1,4 @@
-import { forgetAdvice } from "./advice";
+import { forgetAdvice, useAnyAdviceRunning } from "./advice";
 import { setPotentialMode, useAnalysisStore } from "./analysis_store";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type GcsimRelease, type ImportView } from "./api";
@@ -30,7 +30,14 @@ export interface Nav {
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || "fr");
-  const [page, setPage] = useState<Page>("home");
+  const [page, setPageState] = useState<Page>(() => {
+    const saved = sessionStorage.getItem("miga-page") as Page | null;
+    return saved && PAGES.some((p) => p.id === saved) ? saved : "home";
+  });
+  const setPage = (p: Page) => {
+    try { sessionStorage.setItem("miga-page", p); } catch { /* ignore */ }
+    setPageState(p);
+  };
   const [json, setJson] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<ImportView | null>(null);
@@ -45,6 +52,13 @@ export function App() {
   const [gcsimUp, setGcsimUp] = useState<GcsimRelease | null>(null);
   const [upBusy, setUpBusy] = useState(false);
   const { busy: analysisBusy, busyPotential, progress: analysisProgress, epoch: analysisEpoch } = useAnalysisStore();
+  const adviceBusy = useAnyAdviceRunning();
+  useEffect(() => {
+    if (!analysisBusy && !adviceBusy) return;
+    const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [analysisBusy, adviceBusy]);
   const [dragOver, setDragOver] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [staleTabs, setStaleTabs] = useState<{ cur: boolean; pot: boolean }>({ cur: false, pot: false });

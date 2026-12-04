@@ -34,6 +34,7 @@ interface StoredFilters {
   searchQuery: string;
   onePerCarry: boolean;
   favOnly: boolean;
+  noErStall: boolean;
   sortBy: "dps" | "gap";
   targets: number;
 }
@@ -74,6 +75,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [searchQuery, setSearchQuery] = useState<string>(initialFilters.searchQuery ?? "");
   const [onePerCarry, setOnePerCarry] = useState<boolean>(initialFilters.onePerCarry ?? false);
   const [favOnly, setFavOnly] = useState<boolean>(initialFilters.favOnly ?? false);
+  const [noErStall, setNoErStall] = useState<boolean>(initialFilters.noErStall ?? false);
   const [sortBy, setSortBy] = useState<"dps" | "gap">(initialFilters.sortBy ?? "dps");
   const [favorites, setFavorites] = useState<Set<string>>(() => {
     try {
@@ -134,16 +136,17 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [targets, setTargets] = useState<number>(initialFilters.targets ?? 1);
   useEffect(() => {
     try {
-      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, onePerCarry, favOnly, sortBy, targets }));
+      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, onePerCarry, favOnly, noErStall, sortBy, targets }));
     } catch { /* ignore */ }
-  }, [filterKey, withChar, excludedChars, searchQuery, onePerCarry, favOnly, sortBy, targets]);
-  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || onePerCarry || favOnly || sortBy !== "dps");
+  }, [filterKey, withChar, excludedChars, searchQuery, onePerCarry, favOnly, noErStall, sortBy, targets]);
+  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || onePerCarry || favOnly || noErStall || sortBy !== "dps");
   const resetFilters = () => {
     setWithChar("");
     setExcludedChars([]);
     setSearchQuery("");
     setOnePerCarry(false);
     setFavOnly(false);
+    setNoErStall(false);
     setSortBy("dps");
   };
   // Ranks within each number of targets (the ranking lists 1 target first, then 2…).
@@ -172,6 +175,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       if (withChar && !r.team.includes(withChar)) return false;
       if (excludedChars.length > 0 && excludedChars.some((ex) => r.team.includes(ex))) return false;
       if (favOnly && !favorites.has(r.entryId)) return false;
+      if (noErStall) {
+        const maxEr = Math.max(0, ...Object.values(r.waits ?? {}).map((w) => w.insufficient_energy ?? 0));
+        if (maxEr >= 3) return false;
+      }
       if (q) {
         const matchChar = r.team.some((k) => name(k).toLowerCase().includes(q) || k.toLowerCase().includes(q));
         const matchReact = reactionsOf(r.profile).some(([rk]) => reactionName(t, rk).toLowerCase().includes(q));
@@ -196,7 +203,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       });
     }
     return dedup;
-  }, [ranked, activeTargets, withChar, excludedChars, favOnly, favorites, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ranked, activeTargets, withChar, excludedChars, favOnly, favorites, noErStall, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -306,6 +313,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
                   <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
                   {t.gc_favOnly}
+                </label>
+                <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                  <input type="checkbox" checked={noErStall} onChange={(e) => setNoErStall(e.target.checked)} />
+                  {t.gc_noErStall}
                 </label>
                 <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as "dps" | "gap")} aria-label={t.gc_sortDps}>
                   <option value="dps">{t.gc_sortDps}</option>
@@ -735,7 +746,15 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
               <span className="small">{fill(reach >= 1 ? t.gc_reachMore : t.gc_reach, { pct: pct(reach) })}</span>
             </div>
             <div className="tm-box">
-              <span className="small muted">{fill(t.gc_rotationBy, { n: r.variants })}</span>
+              <span className="small muted">
+                {fill(t.gc_rotationBy, { n: r.variants })}
+                {(r.submitter || r.created > 0) && (
+                  <> · {fill(t.gc_byAuthor, {
+                    who: r.submitter || "KQM",
+                    date: r.created > 0 ? new Date(r.created * 1000).toLocaleDateString(lang) : "—",
+                  })}</>
+                )}
+              </span>
               {r.description && <span className="small">{r.description.slice(0, 260)}</span>}
               {r.assumptions && (r.assumptions.targetLevel != null || r.assumptions.energyInterval || Object.keys(r.assumptions.constellations ?? {}).length > 0) && (
                 <div className="small muted" style={{ marginTop: 6 }}>

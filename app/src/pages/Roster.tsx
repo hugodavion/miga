@@ -197,33 +197,80 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
         </div>
       </div>
 
-      {selected && <Drawer t={t} lang={lang} view={view} k={selected} icons={icons} onClose={() => setSelected(null)} nav={nav} />}
+      {selected && (() => {
+        const idx = list.findIndex((c) => c.key === selected);
+        const prevKey = idx > 0 ? list[idx - 1].key : null;
+        const nextKey = idx >= 0 && idx + 1 < list.length ? list[idx + 1].key : null;
+        return (
+          <Drawer
+            t={t} lang={lang} view={view} k={selected} icons={icons}
+            onClose={() => setSelected(null)}
+            onPrev={prevKey ? () => setSelected(prevKey) : undefined}
+            onNext={nextKey ? () => setSelected(nextKey) : undefined}
+            nav={nav}
+          />
+        );
+      })()}
     </div>
   );
 }
 
-function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: Lang; view: ImportView; k: string; icons: Record<string, string>; onClose: () => void; nav: Nav }) {
+function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
+  t: Strings; lang: Lang; view: ImportView; k: string; icons: Record<string, string>;
+  onClose: () => void; onPrev?: () => void; onNext?: () => void; nav: Nav;
+}) {
   const row = view.audit.characters.find((c) => c.key === k);
   const b = view.builds[k];
   const name = (x: string) => view.names[x] ?? x;
+  const [copiedBuild, setCopiedBuild] = useState(false);
+  useEffect(() => { setCopiedBuild(false); }, [k]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const copyBuild = () => {
+    if (!b) return;
+    const cs = consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement);
+    const sets = activeSetsLabel(b, name, t.ro_noSetBonus);
+    const totalCv = b.artifacts.reduce((s, a) => s + artifactCv(a), 0);
+    const cached = getCachedCharacterStats(k);
+    const parts = [
+      `**${row?.name ?? k}** ${fill(t.ro_level, { n: b.level })} ${cs.text} (${b.talents.auto}/${b.talents.skill}/${b.talents.burst})`,
+      b.weapon ? `${name(b.weapon.key)} R${b.weapon.refinement} ${fill(t.ro_level, { n: b.weapon.level })}` : t.flag_noWeapon,
+      sets,
+      totalCv > 0 ? `${totalCv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV` : null,
+      cached?.stats.critRate_ != null && cached?.stats.critDMG_ != null
+        ? `${fmtValue("critRate_", cached.stats.critRate_, lang)} / ${fmtValue("critDMG_", cached.stats.critDMG_, lang)}`
+        : null,
+      cached?.stats.enerRech_ != null ? `${statName(t, "enerRech_")} ${fmtValue("enerRech_", cached.stats.enerRech_, lang)}` : null,
+    ].filter(Boolean);
+    navigator.clipboard?.writeText(parts.join(" · ")).then(() => {
+      setCopiedBuild(true);
+      setTimeout(() => setCopiedBuild(false), 2000);
+    }).catch(() => {});
+  };
+
   return (
-    <aside className="sheet">
-      <header className="drawer-head">
-        <div className="row" style={{ marginTop: 0, gap: 12 }}>
-          <GameIcon src={iconUrl(icons, k)} className="gm-avatar-lg" />
-          <div>
-            <h2><Dot element={row?.element ?? null} /> {row?.name ?? k}</h2>
-            <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
+    <>
+      <div className="sheet-backdrop" onClick={onClose} aria-hidden />
+      <aside className="sheet">
+        <header className="drawer-head">
+          <div className="row" style={{ marginTop: 0, gap: 12 }}>
+            <GameIcon src={iconUrl(icons, k)} className="gm-avatar-lg" />
+            <div>
+              <h2><Dot element={row?.element ?? null} /> {row?.name ?? k}</h2>
+              <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
+            </div>
           </div>
-        </div>
-        <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
-      </header>
+          <div className="row" style={{ marginTop: 0, gap: 6 }}>
+            {b && <button className="btn ghost small" onClick={copyBuild}>{copiedBuild ? t.ro_copiedBuild : t.ro_copyBuild}</button>}
+            {onPrev && <button className="close" onClick={onPrev} aria-label={t.ro_prevChar} title={t.ro_prevChar}>‹</button>}
+            {onNext && <button className="close" onClick={onNext} aria-label={t.ro_nextChar} title={t.ro_nextChar}>›</button>}
+            <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
+          </div>
+        </header>
       {b && (
         <div className="drawer-body">
           <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} nav={nav} />
@@ -256,7 +303,11 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
                         <strong>{name(a.set)}</strong>
                       </div>
                       <span className="small">{a.rarity}★ · +{a.level} · {statName(t, a.mainStat)}</span>
-                      <ul>{a.substats.map(([s, v]) => <li key={s}><span>{statName(t, s)}</span><span>{fmtValue(s, v, lang)}</span></li>)}</ul>
+                      <ul>{a.substats.map(([s, v]) => (
+                        <li key={s} className={s === "critRate_" || s === "critDMG_" ? "sub-crit" : undefined}>
+                          <span>{statName(t, s)}</span><span>{fmtValue(s, v, lang)}</span>
+                        </li>
+                      ))}</ul>
                     </>
                   ) : <span className="small warn">{t.ro_noArtifact}</span>}
                 </div>
@@ -267,6 +318,7 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
       )}
 
     </aside>
+    </>
   );
 }
 
@@ -320,10 +372,10 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
       <div className="ro-opt-head">
         <h3>{fill(t.ro_optTitle, { name: charName })}</h3>
         <div className="row" style={{ marginTop: 0, gap: 6 }}>
-          <button className="btn ghost small" onClick={() => nav.openTeams(k, curTeams?.[0]?.entryId ?? null, false)}>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, (!isPot ? active?.entryId : curTeams?.[0]?.entryId) ?? null, false)}>
             {t.ro_teamsCurrent}{curCount > 0 ? ` (${curCount})` : ""}
           </button>
-          <button className="btn ghost small" onClick={() => nav.openTeams(k, potTeams?.[0]?.entryId ?? null, true)}>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, (isPot ? active?.entryId : potTeams?.[0]?.entryId) ?? null, true)}>
             {t.ro_teamsPotential}{potCount > 0 ? ` (${potCount})` : ""}
           </button>
         </div>
@@ -411,7 +463,14 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
     : [];
   return (
     <section className="tm-box">
-      <h4>{t.ro_gcsimStats}</h4>
+      <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 8 }}>
+        <h4>{t.ro_gcsimStats}</h4>
+        {res?.stats.critRate_ != null && res?.stats.critDMG_ != null && (
+          <span className="tag">
+            {fmtValue("critRate_", res.stats.critRate_, lang)} / {fmtValue("critDMG_", res.stats.critDMG_, lang)}
+          </span>
+        )}
+      </div>
       {!build.weapon ? <p className="small warn">{t.ro_noWeaponGcsim}</p>
         : busy ? <Loading text={t.gc_running} />
         : err ? <p className="small warn">{(err as { code?: string }).code === "notInstalled" ? t.ro_gcsimMissing : errorText(t, err, name)}</p>
