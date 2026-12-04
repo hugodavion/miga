@@ -5,7 +5,6 @@ import { api, type GcsimStatus, type ImportView, type ImportWarning, type Ranked
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Loading, Margin, Step, errorText, margin, num, onArrows, problemText } from "../ui";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
-import { abyssPairs } from "../pairs";
 
 interface Props {
   t: Strings;
@@ -95,37 +94,40 @@ export function Home(p: Props) {
           </section>
         )}
 
-        <section className="col">
-          <h2 className="section-title">{t.todo}</h2>
-          {view.actions.length === 0 ? (
-            <p className="muted">{t.todo_empty}</p>
-          ) : (
-            <ul className="todo">
-              {view.actions.slice(0, 10).map((a, i) => (
-                <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={`prio-p${Math.min(a.priority, 5)} ${"character" in a ? "link" : ""}`}>
-                  <span className="todo-text">{actionText(a, t, name)}</span>
-                  {a.active && <span className="tag">{t.activeTag}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-          {saved && Object.keys(saved.analysis.unequipped).length > 0 && (
-            <div className="tm-unlock">
-              <strong>{t.gc_unlockTitle}</strong>
-              <p className="muted small">{t.gc_unlockText}</p>
-              <ul>
-                {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => (
-                  <li key={k} className="link" onClick={() => p.nav.openCharacter(k)}>
-                    <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
+        {(() => {
+          const actions = view.actions.filter((a) => a.kind !== "abyssStars");
+          const hasUnlock = !!saved && Object.keys(saved.analysis.unequipped).length > 0;
+          if (actions.length === 0 && !hasUnlock) return null;
+          return (
+            <section className="col">
+              <h2 className="section-title">{t.todo}</h2>
+              {actions.length > 0 && (
+                <ul className="todo">
+                  {actions.slice(0, 10).map((a, i) => (
+                    <li key={i} onClick={() => "character" in a && p.nav.openCharacter(a.character)} className={`prio-p${Math.min(a.priority, 5)} ${"character" in a ? "link" : ""}`}>
+                      <span className="todo-text">{actionText(a, t, name)}</span>
+                      {a.active && <span className="tag">{t.activeTag}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {hasUnlock && saved && (
+                <div className="tm-unlock">
+                  <strong>{t.gc_unlockTitle}</strong>
+                  <p className="muted small">{t.gc_unlockText}</p>
+                  <ul>
+                    {Object.entries(saved.analysis.unequipped).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => (
+                      <li key={k} className="link" onClick={() => p.nav.openCharacter(k)}>
+                        <span className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span> <span className="tm-plus">{fill(t.gc_unlockCount, { n })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          );
+        })()}
       </div>
-
-      {ranked.length > 1 && <AbyssPairs t={t} lang={lang} ranked={ranked} name={name} element={element} nav={p.nav} potential={showingPotential} maxLevels={showingPotential} />}
 
       {view.gcsimGaps.length > 0 && (
         <section className="tm-unlock">
@@ -162,71 +164,6 @@ export function Home(p: Props) {
         </div>
       </details>
     </div>
-  );
-}
-
-/** Two teams with no character in common, best weaker half first (gcsim ranking). */
-function AbyssPairs({ t, lang, ranked, name, element, nav, potential = false, maxLevels = false }: {
-  t: Strings; lang: Lang; ranked: SavedAnalysis["analysis"]["ranked"]; name: (k: string) => string;
-  element: Map<string, string | null>; nav: Nav; potential?: boolean; maxLevels?: boolean;
-}) {
-  const pairs = useMemo(() => abyssPairs(ranked, 5), [ranked]);
-  const [running, setRunning] = useState<string | null>(null);
-  const [results, setResults] = useState<Record<string, import("../api").AbyssPairAdvice>>({});
-  const [pairErr, setPairErr] = useState<string | null>(null);
-  if (pairs.length === 0) return null;
-  const runPair = (aId: string, bId: string) => {
-    const key = `${aId}+${bId}`;
-    setRunning(key);
-    setPairErr(null);
-    api.gcsimSolvePair(aId, bId, potential, maxLevels)
-      .then((res) => setResults((r) => ({ ...r, [key]: res })))
-      .catch((e) => setPairErr(errorText(t, e, name)))
-      .finally(() => setRunning(null));
-  };
-  const team = (r: (typeof pairs)[number]["a"]) => (
-    <button className="hm-top-row" onClick={() => nav.openTeams(null, r.entryId, potential)}>
-      <span className="tm-names">{r.team.map((k) => <span key={k} className="tm-name" style={{ borderColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}>{name(k)}</span>)}</span>
-      <span className="tm-dps">{fmt(r.dps, lang)}</span>
-    </button>
-  );
-  return (
-    <section>
-      <h2 className="section-title">{t.ab_pairsTitle}</h2>
-      <p className="muted small">{t.ab_pairsText}</p>
-      {pairErr && <p className="small warn">{pairErr}</p>}
-      <ol className="hm-pairs">
-        {pairs.map((p, i) => {
-          const key = `${p.a.entryId}+${p.b.entryId}`;
-          const res = results[key];
-          const busy = running === key;
-          const gain = res ? res.newMinDps - res.baseMinDps : 0;
-          return (
-            <li key={i} className="hm-pair">
-              <div className="row">
-                <span className="small muted">{fill(t.ab_pairWeaker, { dps: fmt(p.weaker, lang) })}</span>
-                <button className="btn ghost small" disabled={running !== null} onClick={() => runPair(p.a.entryId, p.b.entryId)}>
-                  {busy ? t.ab_pairRunning : t.ab_pairOptimize}
-                </button>
-              </div>
-              {team(p.a)}
-              {team(p.b)}
-              {res && (
-                <p className="small ar-total">
-                  {fill(t.ab_pairResult, {
-                    from: fmt(res.baseMinDps, lang),
-                    to: fmt(res.newMinDps, lang),
-                    gain: `${gain >= 0 ? "+" : "−"}${fmt(Math.abs(gain), lang)} DPS`,
-                    totFrom: fmt(res.baseTotalDps, lang),
-                    totTo: fmt(res.newTotalDps, lang),
-                  })}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 
