@@ -203,6 +203,7 @@ export const api = {
   kqmOpen: (entryId: string) => invoke<void>("kqm_open", { entryId }),
   openTeyvatMe: () => invoke<void>("open_teyvat_me"),
   gcsimCharacterConfig: (key: string) => invoke<string>("gcsim_character_config", { key }),
+  gcsimPotentialBuild: (entryId: string, key: string, maxLevels = true) => invoke<BuildView | null>("gcsim_potential_build", { entryId, key, maxLevels }),
   gcsimWeapons: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimArtifacts: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimSets: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<SetAdvice>("gcsim_sets", { entryId, potential, maxLevels, onlyCharacter }),

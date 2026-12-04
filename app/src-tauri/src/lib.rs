@@ -52,7 +52,7 @@ struct ImportView {
 /// One character exactly as exported: no computed value.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct BuildView {
+pub(crate) struct BuildView {
     level: u32,
     ascension: u32,
     constellation: u32,
@@ -63,7 +63,7 @@ struct BuildView {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct WeaponView {
+pub(crate) struct WeaponView {
     key: String,
     level: u32,
     ascension: u32,
@@ -72,7 +72,7 @@ struct WeaponView {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ArtifactView {
+pub(crate) struct ArtifactView {
     set: String,
     slot: miga_account::model::Slot,
     level: u32,
@@ -83,7 +83,7 @@ struct ArtifactView {
     substats: Vec<(&'static str, f64)>,
 }
 
-fn build_view(a: &miga_account::Account, c: &miga_account::model::Character) -> BuildView {
+pub(crate) fn build_view(a: &miga_account::Account, c: &miga_account::model::Character) -> BuildView {
     BuildView {
         level: c.level,
         ascension: c.ascension,
@@ -320,6 +320,7 @@ pub fn run() {
             gcsim_cmd::simulate::kqm_open,
             gcsim_cmd::simulate::open_teyvat_me,
             gcsim_cmd::simulate::gcsim_character_config,
+            gcsim_cmd::simulate::gcsim_potential_build,
             gcsim_cmd::advice::gcsim_weapons,
             gcsim_cmd::advice::gcsim_artifacts,
             gcsim_cmd::advice::gcsim_sets,

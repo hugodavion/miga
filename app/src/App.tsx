@@ -20,10 +20,16 @@ const PAGES: { id: Page; icon: ReactNode }[] = [
   { id: "roster", icon: <IconRoster /> },
 ];
 
+/** Optional origin team/mode context when opening a character sheet from a team. */
+export interface CharacterContext {
+  entryId?: string;
+  potential?: boolean;
+}
+
 /** Navigation shared by every page, so each action can propose the next step. */
 export interface Nav {
   go: (p: Page) => void;
-  openCharacter: (k: string) => void;
+  openCharacter: (k: string, ctx?: CharacterContext) => void;
   /** Opens Current or Potential teams, optionally filtered on one character or team. */
   openTeams: (withCharacter?: string | null, entryId?: string | null, potential?: boolean) => void;
 }
@@ -43,6 +49,7 @@ export function App() {
   const [view, setView] = useState<ImportView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [charCtx, setCharCtx] = useState<CharacterContext | null>(null);
   const [teamsWith, setTeamsWith] = useState<string | null>(null);
   const [teamsEntry, setTeamsEntry] = useState<string | null>(null);
   const t = strings[lang];
@@ -113,6 +120,7 @@ export function App() {
         if (wasManual) {
           manualImport.current = false;
           setSelected(null);
+          setCharCtx(null);
           setTeamsWith(null);
           setTeamsEntry(null);
           api.saveAccount(json).catch(() => {});
@@ -162,7 +170,7 @@ export function App() {
   const label = (p: Page) => t[`nav_${p}` as const];
   const nav: Nav = {
     go: goPage,
-    openCharacter: (k) => { setSelected(k); setPage("roster"); },
+    openCharacter: (k, ctx) => { setSelected(k); setCharCtx(ctx ?? null); setPage("roster"); },
     openTeams: (k = null, entry = null, pot = false) => {
       setTeamsWith(k);
       setTeamsEntry(entry);
@@ -276,6 +284,7 @@ export function App() {
                   setView(null);
                   setJson(null);
                   setSelected(null);
+                  setCharCtx(null);
                   setTeamsWith(null);
                   setTeamsEntry(null);
                 });
@@ -283,7 +292,7 @@ export function App() {
           )}
           {page === "gcsim" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={false} nav={nav} />}
           {page === "potential" && <Gcsim t={t} lang={lang} view={view} withCharacter={teamsWith} entryId={teamsEntry} potential={true} nav={nav} />}
-          {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={setSelected} nav={nav} />}
+          {page === "roster" && <Roster t={t} lang={lang} view={view} selected={selected} setSelected={(k) => { setSelected(k); if (!k) setCharCtx(null); }} charCtx={charCtx} clearCharCtx={() => setCharCtx(null)} nav={nav} />}
           <p className="disclaimer">{t.disclaimer}</p>
         </div>
       </main>

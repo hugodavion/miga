@@ -113,7 +113,7 @@ export function Home(p: Props) {
                 const b = view.builds[k];
                 return (
                   <button key={k} className="hm-best-char" style={{ borderTopColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }}
-                    onClick={() => p.nav.openCharacter(k)}>
+                    onClick={() => p.nav.openCharacter(k, { entryId: best.entryId, potential: showingPotential })}>
                     <GameIcon src={iconUrl(icons, k)} className="hm-best-avatar" />
                     <span className="hm-best-char-name">{name(k)}</span>
                     {b && (() => {
@@ -389,7 +389,7 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
                 {team.characters.map((k) => {
                   const b = view.builds[k];
                   return (
-                    <button key={k} className="hm-saved-char" style={{ borderLeftColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                    <button key={k} className="hm-saved-char" style={{ borderLeftColor: `var(--${element.get(k) ?? "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k, hit ? { entryId: hit.entryId, potential } : undefined)}>
                       <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
                       <span className="hm-saved-char-info">
                         <span className="hm-saved-char-name">{name(k)}</span>

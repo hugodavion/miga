@@ -100,6 +100,25 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   };
   const [selected, setSelected] = useState<string | null>(entryId);
   useEffect(() => { setSelected(entryId); }, [entryId]);
+  // If an explicit team was requested (from Home, a character sheet, or the cross-mode pill)
+  // and is hidden by stale sessionStorage filters, clear the blocking filters so it always opens.
+  useEffect(() => {
+    if (!entryId || !saved) return;
+    const hit = saved.analysis.ranked.find((r) => r.entryId === entryId);
+    if (!hit) return;
+    const tg = hit.targets ?? 1;
+    if (targets !== tg) setTargets(tg);
+    if (withChar && !hit.team.includes(withChar)) setWithChar("");
+    if (excludedChars.some((ex) => hit.team.includes(ex))) setExcludedChars([]);
+    if (searchQuery.trim()) setSearchQuery("");
+    if (reactionFilter && !reactionsOf(hit.profile).some(([rk]) => rk === reactionFilter)) setReactionFilter("");
+    if (favOnly && !favorites.has(hit.entryId)) setFavOnly(false);
+    if (customOnly && !hit.entryId.startsWith("custom-")) setCustomOnly(false);
+    if (noErStall) {
+      const maxEr = Math.max(0, ...Object.values(hit.waits ?? {}).map((w) => w.insufficient_energy ?? 0));
+      if (maxEr >= 3) setNoErStall(false);
+    }
+  }, [entryId, saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const [precise, setPrecise] = useState<Record<string, SimView>>({});
   const [running, setRunning] = useState<string | null>(null);
   // The open tab is kept for the session, across teams and pages.
@@ -655,7 +674,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
                 </>
               );
               return nav ? (
-                <button key={k} className="tm-member-pill" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                <button key={k} className="tm-member-pill" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k, { entryId: r.entryId, potential })}>
                   {inner}
                 </button>
               ) : (
@@ -778,7 +797,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
               {[...perChar].sort((a, b) => b[1] - a[1]).map(([k, v]) => (
                 <div key={k} className="tm-share">
                   {nav ? (
-                    <button className="tm-name link" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                    <button className="tm-name link" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k, { entryId: r.entryId, potential })}>
                       {name(k)}
                     </button>
                   ) : (
@@ -877,7 +896,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
         {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
-        {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} />}
+        {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} potential={potential} />}
         {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential && maxLevels} />}
       </div>
     </article>

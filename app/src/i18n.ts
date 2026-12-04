@@ -563,6 +563,9 @@ const fr = {
   ro_copyGcsim: "Copier gcsim",
   ro_copiedGcsim: "gcsim copié ✓",
   drop_notGood: "Ce fichier JSON n'est pas un export Genshin Impact au format GOOD.",
+  ro_backToTeam: "← Retour à l'équipe",
+  ro_potBuildTitle: "Build simulé dans cette équipe potentielle",
+  ro_potBuildNote: "Niv. 90 · talents ≥ 9/9/9 · meilleur set/arme de ton sac (+ sauvetage ER si besoin) utilisés pour le classement Potentiel.",
 };
 
 const en: typeof fr = {
@@ -1126,6 +1129,9 @@ const en: typeof fr = {
   ro_copyGcsim: "Copy gcsim",
   ro_copiedGcsim: "gcsim copied ✓",
   drop_notGood: "This JSON file is not a Genshin Impact GOOD export.",
+  ro_backToTeam: "← Back to team",
+  ro_potBuildTitle: "Build simulated in this potential team",
+  ro_potBuildNote: "Lvl 90 · talents ≥ 9/9/9 · best owned set/weapon (+ ER rescue if needed) used for the Potential ranking.",
 };
 
 export type Strings = typeof fr;

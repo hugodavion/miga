@@ -8,9 +8,9 @@ import { errorText, margin } from "../../ui";
 import { count, fmt, pct, reactionsOf, sorted } from "./shared";
 
 /** Two teams of the same ranking side by side (their gcsim measurements). */
-export function Compare({ t, lang, r, others, rankOf, name, element, nav }: {
+export function Compare({ t, lang, r, others, rankOf, name, element, nav, potential = false }: {
   t: Strings; lang: string; r: Ranked; others: Ranked[]; rankOf: Map<string, number>;
-  name: (k: string) => string; element: Record<string, string>; nav?: Nav;
+  name: (k: string) => string; element: Record<string, string>; nav?: Nav; potential?: boolean;
 }) {
   const [other, setOther] = useState("");
   useEffect(() => { setOther(""); }, [r.entryId]);
@@ -29,7 +29,7 @@ export function Compare({ t, lang, r, others, rankOf, name, element, nav }: {
           {shares.map(([k, v]) => (
             <li key={k}>
               {nav ? (
-                <button className="tm-name link" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                <button className="tm-name link" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k, { entryId: x.entryId, potential })}>
                   {name(k)}
                 </button>
               ) : (

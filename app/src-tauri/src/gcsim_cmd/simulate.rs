@@ -262,6 +262,38 @@ pub fn gcsim_character_config(state: tauri::State<AppState>, key: String) -> Cmd
     character_config_block(&acc, &key)
 }
 
+/// Returns the exact build simulated for `key` in potential mode for `entry_id`
+/// (lvl 90 / talents >= 9, KQM-aware 4pc auto-equip, and any saved ER-rescue swap).
+#[tauri::command]
+pub fn gcsim_potential_build(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+    entry_id: String,
+    key: String,
+    max_levels: Option<bool>,
+) -> CmdResult<Option<crate::BuildView>> {
+    let Some(cache) = rotations(&app, &state)? else {
+        return Ok(None);
+    };
+    let Some(entry) = cache.entries.iter().find(|e| e.id == entry_id) else {
+        return Ok(None);
+    };
+    let raw_acc = account(&state)?;
+    let max_lv = max_levels.unwrap_or(true);
+    let acc = miga_gcsim::analysis::prepare_entry_account(
+        embedded(),
+        &raw_acc,
+        entry,
+        true,
+        max_lv,
+    );
+    let acc = apply_saved_er_rescue(&app, acc, entry, true, max_lv);
+    let Some(ch) = acc.characters.iter().find(|c| c.key == key) else {
+        return Ok(None);
+    };
+    Ok(Some(crate::build_view(&acc, ch)))
+}
+
 /// Longest gcsim waits for its viewer to read a result before it is stopped.
 const VIEWER_WAIT: std::time::Duration = std::time::Duration::from_secs(600);
 

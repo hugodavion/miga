@@ -7,7 +7,7 @@ import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
 import { IconClose } from "../Icons";
 import { GameIcon, iconUrl, portraitUrl, useIcons } from "../icons_media";
 import { consSigLabel } from "../signatures";
-import type { Nav } from "../App";
+import type { CharacterContext, Nav } from "../App";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
 const WEAPON_TYPES = ["sword", "claymore", "polearm", "catalyst", "bow"] as const;
@@ -23,6 +23,8 @@ interface Props {
   view: ImportView | null;
   selected: string | null;
   setSelected: (k: string | null) => void;
+  charCtx?: CharacterContext | null;
+  clearCharCtx?: () => void;
   nav: Nav;
 }
 
@@ -32,7 +34,7 @@ const fmtValue = (key: string, v: number, lang: string) =>
 const statName = (t: Strings, key: string) => GCSIM_ONLY[key] ?? tr(t, `stat_${key}`);
 
 /** The player's characters, exactly as exported, with gcsim's final stats. */
-export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
+export function Roster({ t, lang, view, selected, setSelected, charCtx = null, clearCharCtx, nav }: Props) {
   const icons = useIcons();
   const [element, setElement] = useState<Element | null>(null);
   const [rarity, setRarity] = useState<5 | 4 | null>(null);
@@ -187,7 +189,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
             const b = view.builds[c.key];
             const cs = consSigLabel(c.key, c.constellation, b?.weapon?.key, b?.weapon?.refinement);
             return (
-              <button key={c.key} className={`char-card el-${c.element ?? "none"} r${c.rarity} ${selected === c.key ? "sel" : ""}`} onClick={() => setSelected(c.key)}>
+              <button key={c.key} className={`char-card el-${c.element ?? "none"} r${c.rarity} ${selected === c.key ? "sel" : ""}`} onClick={() => { clearCharCtx?.(); setSelected(c.key); }}>
                 <GameIcon src={portraitUrl(icons, c.key)} fallback={iconUrl(icons, c.key)} className="char-portrait" />
                 <span className="watermark" aria-hidden>{c.name.charAt(0)}</span>
                 <div className="char-top">
@@ -233,9 +235,10 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
         return (
           <Drawer
             t={t} lang={lang} view={view} k={selected} icons={icons}
+            charCtx={charCtx}
             onClose={() => setSelected(null)}
-            onPrev={prevKey ? () => setSelected(prevKey) : undefined}
-            onNext={nextKey ? () => setSelected(nextKey) : undefined}
+            onPrev={prevKey ? () => { clearCharCtx?.(); setSelected(prevKey); } : undefined}
+            onNext={nextKey ? () => { clearCharCtx?.(); setSelected(nextKey); } : undefined}
             nav={nav}
           />
         );
@@ -244,8 +247,9 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   );
 }
 
-function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
+function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav }: {
   t: Strings; lang: Lang; view: ImportView; k: string; icons: Record<string, string>;
+  charCtx?: CharacterContext | null;
   onClose: () => void; onPrev?: () => void; onNext?: () => void; nav: Nav;
 }) {
   const row = view.audit.characters.find((c) => c.key === k);
@@ -314,6 +318,11 @@ function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
             </div>
           </div>
           <div className="row" style={{ marginTop: 0, gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {charCtx?.entryId && (
+              <button className="btn ghost small" onClick={() => nav.openTeams(null, charCtx.entryId, !!charCtx.potential)}>
+                {t.ro_backToTeam}
+              </button>
+            )}
             {b && <button className="btn ghost small" onClick={copyBuild}>{copiedBuild ? t.ro_copiedBuild : t.ro_copyBuild}</button>}
             {b?.weapon && <button className="btn ghost small" onClick={copyGcsim}>{copiedGcsim ? t.ro_copiedGcsim : t.ro_copyGcsim}</button>}
             {onPrev && <button className="close" onClick={onPrev} aria-label={t.ro_prevChar} title={`${t.ro_prevChar} (Alt+←)`}>‹</button>}
@@ -323,7 +332,7 @@ function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
         </header>
       {b && (
         <div className="drawer-body">
-          <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} nav={nav} />
+          <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} icons={icons} charCtx={charCtx} nav={nav} />
           <GcsimStats t={t} lang={lang} k={k} build={b} name={name} />
           <h3>{t.ro_fromExport}</h3>
           <div className="facts">
@@ -375,16 +384,18 @@ function Drawer({ t, lang, view, k, icons, onClose, onPrev, onNext, nav }: {
 /** Dedicated character optimization hub directly inside the character drawer:
  *  runs Full Build (solver), Weapons, and Sets & Farming for this character in
  *  their best Current or Potential team. */
-function SheetOptimizer({ t, lang, k, charName, name, nav }: {
-  t: Strings; lang: Lang; k: string; charName: string; name: (x: string) => string; nav: Nav;
+function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
+  t: Strings; lang: Lang; k: string; charName: string; name: (x: string) => string; icons: Record<string, string>;
+  charCtx?: CharacterContext | null; nav: Nav;
 }) {
   const [curTeams, setCurTeams] = useState<Ranked[] | undefined>(undefined);
   const [potTeams, setPotTeams] = useState<Ranked[] | undefined>(undefined);
   const [curCount, setCurCount] = useState(0);
   const [potCount, setPotCount] = useState(0);
-  const [usePot, setUsePot] = useState(false);
-  const [pickedEntry, setPickedEntry] = useState<string>("");
+  const [usePot, setUsePot] = useState(!!charCtx?.potential);
+  const [pickedEntry, setPickedEntry] = useState<string>(charCtx?.entryId ?? "");
   const [optTab, setOptTab] = useState<"solver" | "weapons" | "artifacts" | "sets" | "progression">("solver");
+  const [potBuild, setPotBuild] = useState<BuildView | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -392,7 +403,7 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
     setPotTeams(undefined);
     setCurCount(0);
     setPotCount(0);
-    setPickedEntry("");
+    setPickedEntry(charCtx?.entryId ?? "");
     Promise.all([
       api.gcsimAnalysis(false, false).catch(() => null),
       api.gcsimAnalysis(true, true).catch(() => null),
@@ -400,14 +411,26 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
       if (!live) return;
       const cAll = (cur?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
       const pAll = (pot?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
+      const withTarget = (all: Ranked[]) => {
+        const top = all.slice(0, 8);
+        if (charCtx?.entryId && !top.some((r) => r.entryId === charCtx.entryId)) {
+          const hit = (cur?.analysis.ranked ?? []).concat(pot?.analysis.ranked ?? []).find((r) => r.entryId === charCtx.entryId && r.team.includes(k));
+          if (hit && all.some((r) => r.entryId === hit.entryId)) return [hit, ...top];
+        }
+        return top;
+      };
       setCurCount(cAll.length);
       setPotCount(pAll.length);
-      setCurTeams(cAll.slice(0, 8));
-      setPotTeams(pAll.slice(0, 8));
-      setUsePot(cAll.length === 0 && pAll.length > 0);
+      setCurTeams(withTarget(cAll));
+      setPotTeams(withTarget(pAll));
+      if (charCtx?.potential != null) {
+        setUsePot(charCtx.potential ? pAll.length > 0 : cAll.length === 0 && pAll.length > 0);
+      } else {
+        setUsePot(cAll.length === 0 && pAll.length > 0);
+      }
     });
     return () => { live = false; };
-  }, [k]);
+  }, [k, charCtx?.entryId, charCtx?.potential]);
 
   const hasCur = (curTeams?.length ?? 0) > 0;
   const hasPot = (potTeams?.length ?? 0) > 0;
@@ -416,6 +439,16 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
   const active = activeList.find((r) => r.entryId === pickedEntry) ?? activeList[0] ?? null;
   const mode = { potential: isPot, maxLevels: isPot };
   const shortK = (dps: number) => `${Math.round(dps / 1000)}k`;
+
+  useEffect(() => {
+    setPotBuild(null);
+    if (!isPot || !active) return;
+    let live = true;
+    api.gcsimPotentialBuild?.(active.entryId, k, true)
+      .then((res) => live && setPotBuild(res ?? null))
+      .catch(() => live && setPotBuild(null));
+    return () => { live = false; };
+  }, [isPot, active?.entryId, k]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="ro-opt-hub">
@@ -475,6 +508,50 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
               </div>
             )}
           </div>
+
+          {isPot && potBuild && (
+            <div className="tm-box" style={{ borderColor: "rgba(232, 190, 86, 0.4)" }}>
+              <h4 style={{ color: "var(--gold)" }}>{t.ro_potBuildTitle}</h4>
+              <p className="small muted">{t.ro_potBuildNote}</p>
+              <div className="facts">
+                <Fact label={t.ro_levelLabel} value={`${potBuild.level} (${fill(t.ro_ascension, { n: potBuild.ascension })})`} />
+                <Fact label={t.ro_talents} value={`${potBuild.talents.auto} / ${potBuild.talents.skill} / ${potBuild.talents.burst}`} />
+                <Fact label={t.colWeapon} value={potBuild.weapon ? `${name(potBuild.weapon.key)} · ${fill(t.ro_level, { n: potBuild.weapon.level })} · R${potBuild.weapon.refinement}` : t.none} />
+                <Fact label={t.ro_activeSets} value={activeSetsLabel(potBuild, name, t.ro_noSetBonus)} />
+                {potBuild.artifacts.length > 0 && (
+                  <Fact label={t.ro_totalCv} value={`${potBuild.artifacts.reduce((s, a) => s + artifactCv(a), 0).toLocaleString(lang, { maximumFractionDigits: 1 })} CV`} />
+                )}
+              </div>
+              <div className="ro-artifacts">
+                {SLOTS.map((slot) => {
+                  const a = potBuild.artifacts.find((x) => x.slot === slot);
+                  const cv = a ? artifactCv(a) : 0;
+                  return (
+                    <div key={slot} className={`ro-artifact ${a ? "" : "empty"}`}>
+                      <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
+                        <span className="small muted">{tr(t, `slot_${slot}`)}</span>
+                        {a && cv > 0 && <span className="small st-gain">{cv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV</span>}
+                      </div>
+                      {a ? (
+                        <>
+                          <div className="row" style={{ marginTop: 0, gap: 6 }}>
+                            <GameIcon src={iconUrl(icons, a.set)} />
+                            <strong>{name(a.set)}</strong>
+                          </div>
+                          <span className="small">{a.rarity}★ · +{a.level} · {statName(t, a.mainStat)}</span>
+                          <ul>{a.substats.map(([s, v]) => (
+                            <li key={s} className={s === "critRate_" || s === "critDMG_" ? "sub-crit" : undefined}>
+                              <span>{statName(t, s)}</span><span>{fmtValue(s, v, lang)}</span>
+                            </li>
+                          ))}</ul>
+                        </>
+                      ) : <span className="small warn">{t.ro_noArtifact}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="tm-tabs" role="tablist">
             <button role="tab" className={optTab === "solver" ? "on" : ""} aria-selected={optTab === "solver"} onClick={() => setOptTab("solver")}>{t.tab_solver}</button>
