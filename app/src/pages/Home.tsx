@@ -3,7 +3,7 @@ import type { Nav } from "../App";
 import { useAnalysisStore } from "../analysis_store";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Loading, Margin, Step, errorText, margin, num, onArrows, problemText } from "../ui";
+import { Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 
 interface Props {
@@ -95,7 +95,7 @@ export function Home(p: Props) {
         )}
 
         {(() => {
-          const actions = view.actions.filter((a) => a.kind !== "abyssStars");
+          const actions = view.actions.filter((a) => a.code !== "abyssStars");
           const hasUnlock = !!saved && Object.keys(saved.analysis.unequipped).length > 0;
           if (actions.length === 0 && !hasUnlock) return null;
           return (
