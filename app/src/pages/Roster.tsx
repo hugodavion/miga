@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { getCachedCharacterStats, setCachedCharacterStats } from "../advice";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
 import { ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
@@ -33,6 +34,7 @@ const statName = (t: Strings, key: string) => GCSIM_ONLY[key] ?? tr(t, `stat_${k
 export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   const icons = useIcons();
   const [element, setElement] = useState<Element | null>(null);
+  const [rarity, setRarity] = useState<5 | 4 | null>(null);
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"default" | "dps" | "level" | "cons" | "incomplete">("default");
   const [statusFilter, setStatusFilter] = useState<"all" | "incomplete" | "gaps">("all");
@@ -62,6 +64,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
       .filter((c) => {
         if (!c.known) return false;
         if (element && c.element !== element) return false;
+        if (rarity && c.rarity !== rarity) return false;
         if (!c.name.toLowerCase().includes(query.toLowerCase())) return false;
         if (statusFilter === "incomplete" && c.weapon && c.artifactCount >= 5) return false;
         if (statusFilter === "gaps" && !gaps.has(c.key)) return false;
@@ -85,7 +88,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
       const incB = (!b.weapon ? 2 : 0) + (b.artifactCount < 5 ? 1 : 0);
       return incB - incA || rarDiff || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
     });
-  }, [view, element, query, sortBy, statusFilter, gaps, bestByChar]);
+  }, [view, element, rarity, query, sortBy, statusFilter, gaps, bestByChar]);
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
 
@@ -99,7 +102,15 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
               <button key={e} className={element === e ? "on" : ""} onClick={() => setElement(e)} title={tr(t, `ele_${e}`)} aria-label={tr(t, `ele_${e}`)}><Dot element={e} /></button>
             ))}
           </div>
-          <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.search} />
+          <div className="segmented small-seg" role="group">
+            <button className={rarity === null ? "on" : ""} onClick={() => setRarity(null)}>{t.all}</button>
+            <button className={rarity === 5 ? "on" : ""} onClick={() => setRarity(5)}>5★</button>
+            <button className={rarity === 4 ? "on" : ""} onClick={() => setRarity(4)}>4★</button>
+          </div>
+          <span className="search-wrap">
+            <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.search} />
+            {query && <button className="search-clear" onClick={() => setQuery("")} aria-label={t.clearSearch}>×</button>}
+          </span>
           <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.ro_sortDefault}>
             <option value="default">{t.ro_sortDefault}</option>
             {bestByChar.size > 0 && <option value="dps">{t.ro_sortDps}</option>}
@@ -192,13 +203,20 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
             <Fact label={t.ro_talents} value={`${b.talents.auto} / ${b.talents.skill} / ${b.talents.burst}`} />
             <Fact label={t.colWeapon} value={b.weapon ? `${name(b.weapon.key)} · ${fill(t.ro_level, { n: b.weapon.level })} · R${b.weapon.refinement}` : t.none} />
             <Fact label={t.ro_activeSets} value={activeSetsLabel(b, name, t.ro_noSetBonus)} />
+            {b.artifacts.length > 0 && (
+              <Fact label={t.ro_totalCv} value={`${b.artifacts.reduce((s, a) => s + artifactCv(a), 0).toLocaleString(lang, { maximumFractionDigits: 1 })} CV`} />
+            )}
           </div>
           <div className="ro-artifacts">
             {SLOTS.map((slot) => {
               const a = b.artifacts.find((x) => x.slot === slot);
+              const cv = a ? artifactCv(a) : 0;
               return (
                 <div key={slot} className={`ro-artifact ${a ? "" : "empty"}`}>
-                  <div className="small muted">{tr(t, `slot_${slot}`)}</div>
+                  <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
+                    <span className="small muted">{tr(t, `slot_${slot}`)}</span>
+                    {a && cv > 0 && <span className="small st-gain">{cv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV</span>}
+                  </div>
                   {a ? (
                     <>
                       <div className="row" style={{ marginTop: 0, gap: 6 }}>
@@ -226,31 +244,36 @@ function Drawer({ t, lang, view, k, icons, onClose, nav }: { t: Strings; lang: L
 function SheetOptimizer({ t, lang, k, charName, name, nav }: {
   t: Strings; lang: Lang; k: string; charName: string; name: (x: string) => string; nav: Nav;
 }) {
-  const [curTeam, setCurTeam] = useState<Ranked | null | undefined>(undefined);
-  const [potTeam, setPotTeam] = useState<Ranked | null | undefined>(undefined);
+  const [curTeams, setCurTeams] = useState<Ranked[] | undefined>(undefined);
+  const [potTeams, setPotTeams] = useState<Ranked[] | undefined>(undefined);
   const [usePot, setUsePot] = useState(false);
+  const [pickedEntry, setPickedEntry] = useState<string>("");
   const [optTab, setOptTab] = useState<"solver" | "weapons" | "sets" | "progression">("solver");
 
   useEffect(() => {
     let live = true;
-    setCurTeam(undefined);
-    setPotTeam(undefined);
+    setCurTeams(undefined);
+    setPotTeams(undefined);
+    setPickedEntry("");
     Promise.all([
       api.gcsimAnalysis(false, false).catch(() => null),
       api.gcsimAnalysis(true, true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
-      const cBest = cur?.analysis.ranked.find((r) => (r.targets ?? 1) === 1 && r.team.includes(k)) ?? null;
-      const pBest = pot?.analysis.ranked.find((r) => (r.targets ?? 1) === 1 && r.team.includes(k)) ?? null;
-      setCurTeam(cBest);
-      setPotTeam(pBest);
-      setUsePot(!cBest && !!pBest);
+      const cList = (cur?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k)).slice(0, 8);
+      const pList = (pot?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k)).slice(0, 8);
+      setCurTeams(cList);
+      setPotTeams(pList);
+      setUsePot(cList.length === 0 && pList.length > 0);
     });
     return () => { live = false; };
   }, [k]);
 
-  const active = usePot ? (potTeam ?? curTeam) : (curTeam ?? potTeam);
-  const isPot = usePot ? !!potTeam : (!curTeam && !!potTeam);
+  const hasCur = (curTeams?.length ?? 0) > 0;
+  const hasPot = (potTeams?.length ?? 0) > 0;
+  const isPot = usePot ? hasPot : (!hasCur && hasPot);
+  const activeList = (isPot ? potTeams : curTeams) ?? [];
+  const active = activeList.find((r) => r.entryId === pickedEntry) ?? activeList[0] ?? null;
   const mode = { potential: isPot, maxLevels: isPot };
 
   return (
@@ -258,28 +281,41 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
       <div className="ro-opt-head">
         <h3>{fill(t.ro_optTitle, { name: charName })}</h3>
         <div className="row" style={{ marginTop: 0, gap: 6 }}>
-          <button className="btn ghost small" onClick={() => nav.openTeams(k, curTeam?.entryId ?? null, false)}>{t.ro_teamsCurrent}</button>
-          <button className="btn ghost small" onClick={() => nav.openTeams(k, potTeam?.entryId ?? null, true)}>{t.ro_teamsPotential}</button>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, curTeams?.[0]?.entryId ?? null, false)}>{t.ro_teamsCurrent}</button>
+          <button className="btn ghost small" onClick={() => nav.openTeams(k, potTeams?.[0]?.entryId ?? null, true)}>{t.ro_teamsPotential}</button>
         </div>
       </div>
 
-      {curTeam === undefined || potTeam === undefined ? (
+      {curTeams === undefined || potTeams === undefined ? (
         <Loading text={t.loading} />
       ) : !active ? (
         <p className="small muted">{fill(t.ro_optNoTeam, { name: charName })}</p>
       ) : (
         <>
           <div className="ro-opt-ctx">
-            <span className="small muted">
-              {fill(t.ro_optTeamCtx, {
-                mode: isPot ? t.ro_teamsPotential : t.ro_teamsCurrent,
-                team: active.team.map(name).join(" · "),
-              })}
-            </span>
-            {curTeam && potTeam && (
+            {activeList.length > 1 ? (
+              <label className="tm-with" style={{ flex: 1, minWidth: 0 }}>
+                <span className="small muted">{t.ro_optPickTeam}</span>
+                <select className="select narrow" style={{ maxWidth: 320 }} value={active.entryId} onChange={(e) => setPickedEntry(e.target.value)}>
+                  {activeList.map((r) => (
+                    <option key={r.entryId} value={r.entryId}>
+                      {r.team.map(name).join(" · ")} ({num(r.dps, lang)} DPS)
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span className="small muted">
+                {fill(t.ro_optTeamCtx, {
+                  mode: isPot ? t.ro_teamsPotential : t.ro_teamsCurrent,
+                  team: active.team.map(name).join(" · "),
+                })}
+              </span>
+            )}
+            {hasCur && hasPot && (
               <div className="segmented small-seg" role="group">
-                <button className={!isPot ? "on" : ""} onClick={() => setUsePot(false)}>{t.gc_modeCurrent}</button>
-                <button className={isPot ? "on" : ""} onClick={() => setUsePot(true)}>{t.gc_modePotential}</button>
+                <button className={!isPot ? "on" : ""} onClick={() => { setUsePot(false); setPickedEntry(""); }}>{t.gc_modeCurrent}</button>
+                <button className={isPot ? "on" : ""} onClick={() => { setUsePot(true); setPickedEntry(""); }}>{t.gc_modePotential}</button>
               </div>
             )}
           </div>
@@ -307,14 +343,16 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    setRes(null);
     setErr(null);
-    if (!build.weapon) return;
+    if (!build.weapon) { setRes(null); return; }
+    const cached = getCachedCharacterStats(k);
+    if (cached) { setRes(cached); setBusy(false); return; }
+    setRes(null);
     setBusy(true);
     // Ignore an answer for a sheet that is no longer open.
     let live = true;
     api.gcsimCharacterStats(k)
-      .then((r) => live && setRes(r))
+      .then((r) => { setCachedCharacterStats(k, r); if (live) setRes(r); })
       .catch((e) => live && setErr(e ?? "?"))
       .finally(() => live && setBusy(false));
     return () => { live = false; };
@@ -340,6 +378,17 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
         )}
     </section>
   );
+}
+
+/** Substat Crit Value (2 × CRIT Rate + CRIT DMG) for quick artifact quality comparison. */
+function artifactCv(a: BuildView["artifacts"][number]): number {
+  let cr = 0;
+  let cd = 0;
+  for (const [stat, val] of a.substats) {
+    if (stat === "critRate_") cr += val;
+    if (stat === "critDMG_") cd += val;
+  }
+  return 2 * cr + cd;
 }
 
 /** Summarizes active 4-piece or 2-piece artifact set bonuses from the character's equipped pieces. */

@@ -80,6 +80,16 @@
   color: var(--red-hot); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
 }
 .tm-detail-title { margin: 8px 0 0; font-size: 1.6rem; font-weight: 900; line-height: 1.2; color: var(--ink); text-transform: none; letter-spacing: -0.01em; }
+.tm-detail-members { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tm-member-pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px;
+  border-radius: 6px; border: 1px solid var(--line); border-bottom-width: 3px;
+  background: var(--panel-2); color: var(--ink); font-size: 0.95rem; font-weight: 800;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY(-1px); }
+.tm-member-cs { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.tm-member-cs.sig { color: var(--gold); }
 .tm-detail-dps { text-align: right; }
 .tm-big { font: 900 2.8rem/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--gold); }
 .tm-mid { font: 800 1.45rem/1.2 var(--ui); font-variant-numeric: tabular-nums; }

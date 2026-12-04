@@ -7,6 +7,7 @@ import { fill, tr, type Strings } from "../i18n";
 import { auraName, elementName, reactionName } from "../names";
 import { errorText, Loading, margin, Margin, onArrows, Step } from "../ui";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
+import { consSigLabel } from "../signatures";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { Compare, ConfigView, SourceBar } from "./gcsim/CompareTab";
 import { count, fmt, pct, reactionsOf, sorted } from "./gcsim/shared";
@@ -33,6 +34,7 @@ interface StoredFilters {
   searchQuery: string;
   onePerCarry: boolean;
   favOnly: boolean;
+  sortBy: "dps" | "gap";
   targets: number;
 }
 
@@ -65,12 +67,14 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
   const [customDesc, setCustomDesc] = useState("");
   const [customCfg, setCustomCfg] = useState("");
+  const [customAdded, setCustomAdded] = useState(false);
   const [withChar, setWithChar] = useState<string>(withCharacter ?? initialFilters.withChar ?? "");
   useEffect(() => { if (withCharacter != null) setWithChar(withCharacter); }, [withCharacter]);
   const [excludedChars, setExcludedChars] = useState<string[]>(initialFilters.excludedChars ?? []);
   const [searchQuery, setSearchQuery] = useState<string>(initialFilters.searchQuery ?? "");
   const [onePerCarry, setOnePerCarry] = useState<boolean>(initialFilters.onePerCarry ?? false);
   const [favOnly, setFavOnly] = useState<boolean>(initialFilters.favOnly ?? false);
+  const [sortBy, setSortBy] = useState<"dps" | "gap">(initialFilters.sortBy ?? "dps");
   const [favorites, setFavorites] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem("miga-fav-teams");
@@ -107,6 +111,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const name = (k: string) => view?.names[k] ?? k;
   const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
   const ownedCons = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.constellation])), [view]);
+  const savedComps = useMemo(
+    () => new Set((view?.extras.savedTeams ?? []).map((st) => [...st.characters].sort().join("|"))),
+    [view],
+  );
   useEffect(() => { setPrecise({}); }, [potential, maxLevels]);
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
     // A new analysis replaces the precise runs of the old one.
@@ -126,16 +134,17 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [targets, setTargets] = useState<number>(initialFilters.targets ?? 1);
   useEffect(() => {
     try {
-      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, onePerCarry, favOnly, targets }));
+      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, onePerCarry, favOnly, sortBy, targets }));
     } catch { /* ignore */ }
-  }, [filterKey, withChar, excludedChars, searchQuery, onePerCarry, favOnly, targets]);
-  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || onePerCarry || favOnly);
+  }, [filterKey, withChar, excludedChars, searchQuery, onePerCarry, favOnly, sortBy, targets]);
+  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || onePerCarry || favOnly || sortBy !== "dps");
   const resetFilters = () => {
     setWithChar("");
     setExcludedChars([]);
     setSearchQuery("");
     setOnePerCarry(false);
     setFavOnly(false);
+    setSortBy("dps");
   };
   // Ranks within each number of targets (the ranking lists 1 target first, then 2…).
   const rankOf = useMemo(() => {
@@ -170,15 +179,24 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       }
       return true;
     });
-    if (!onePerCarry) return base;
-    const seen = new Set<string>();
-    return base.filter((r) => {
-      const c = carryOf(r) ?? r.team[0] ?? r.entryId;
-      if (seen.has(c)) return false;
-      seen.add(c);
-      return true;
-    });
-  }, [ranked, activeTargets, withChar, excludedChars, favOnly, favorites, searchQuery, onePerCarry, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
+    const dedup = !onePerCarry ? base : (() => {
+      const seen = new Set<string>();
+      return base.filter((r) => {
+        const c = carryOf(r) ?? r.team[0] ?? r.entryId;
+        if (seen.has(c)) return false;
+        seen.add(c);
+        return true;
+      });
+    })();
+    if (sortBy === "gap") {
+      return [...dedup].sort((a, b) => {
+        const gapA = a.publishedDps - a.dps / (a.targets ?? 1);
+        const gapB = b.publishedDps - b.dps / (b.targets ?? 1);
+        return gapB - gapA;
+      });
+    }
+    return dedup;
+  }, [ranked, activeTargets, withChar, excludedChars, favOnly, favorites, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -254,13 +272,16 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                     ))}
                   </div>
                 )}
-                <input
-                  className="search tm-search"
-                  placeholder={t.gc_searchPlaceholder}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label={t.gc_searchPlaceholder}
-                />
+                <span className="search-wrap tm-search">
+                  <input
+                    className="search"
+                    placeholder={t.gc_searchPlaceholder}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    aria-label={t.gc_searchPlaceholder}
+                  />
+                  {searchQuery && <button className="search-clear" onClick={() => setSearchQuery("")} aria-label={t.clearSearch}>×</button>}
+                </span>
                 <label className="tm-with">
                   <span className="small muted">{t.gc_with}</span>
                   <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); }}>
@@ -286,6 +307,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
                   {t.gc_favOnly}
                 </label>
+                <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as "dps" | "gap")} aria-label={t.gc_sortDps}>
+                  <option value="dps">{t.gc_sortDps}</option>
+                  <option value="gap">{t.gc_sortGap}</option>
+                </select>
                 <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
                 {hasActiveFilters && (
                   <button className="btn ghost small" onClick={resetFilters}>{t.gc_resetFilters}</button>
@@ -319,13 +344,15 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                     <input className="select" style={{ flex: 1, minWidth: 0 }} value={customDesc} onChange={(e) => setCustomDesc(e.target.value)} placeholder={t.gc_customDesc} />
                     <button className="btn small" disabled={!customCfg.trim()} onClick={() => {
                       setAnalysisError(null);
+                      setCustomAdded(false);
                       api.customRotationAdd(customDesc, customCfg)
-                        .then(() => { setCustomDesc(""); setCustomCfg(""); refresh(potential); })
+                        .then(() => { setCustomDesc(""); setCustomCfg(""); setCustomAdded(true); refresh(potential); })
                         .catch((e) => setAnalysisError(errorText(t, e, name)));
                     }}>{t.gc_customAdd}</button>
                   </div>
                   <textarea className="tm-config-text" rows={3} style={{ width: "100%", resize: "vertical" }}
                     value={customCfg} onChange={(e) => setCustomCfg(e.target.value)} placeholder={t.gc_customPlaceholder} />
+                  {customAdded && <p className="small ok" style={{ margin: 0 }}>{t.gc_customAdded}</p>}
                   {customs.length > 0 && (
                     <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 16 }}>
                       {customs.map((c) => (
@@ -355,6 +382,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   return (
                     <li key={r.entryId} className="tm-li">
                       <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
+                        inGame={savedComps.has([...r.team].sort().join("|"))}
                         on={current?.entryId === r.entryId} onPick={() => setSelected(r.entryId)} />
                       <button className={`tm-fav ${isFav ? "on" : ""}`} aria-pressed={isFav} title={t.gc_favOnly}
                         onClick={() => toggleFav(r.entryId)}>
@@ -402,7 +430,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
           {/* Right pane: full-height team detail from topbar to bottom */}
           <div className="tm-pane tm-detail-pane" ref={detailRef}>
             {current && (
-              <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons}
+              <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons} builds={view.builds}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
                 others={ranked.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
                 potential={potential} maxLevels={!!saved?.analysis.maxLevels}
@@ -427,10 +455,10 @@ const ROW_REACTIONS = 3;
 
 interface RowProps {
   r: Ranked; rank: number; best: number; t: Strings; lang: string; name: (k: string) => string;
-  element: Record<string, string>; on: boolean; onPick: () => void;
+  element: Record<string, string>; inGame?: boolean; on: boolean; onPick: () => void;
 }
 
-function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps) {
+function TeamRow({ r, rank, best, t, lang, name, element, inGame = false, on, onPick }: RowProps) {
   const icons = useIcons();
   const carry = carryOf(r);
   const reactions = reactionsOf(r.profile);
@@ -448,6 +476,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
       </span>
       <span className="tm-dps">
         <span>{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">DPS</span></span>
+        {inGame && <span className="tag" style={{ fontSize: "0.66rem", padding: "1px 5px" }}>{t.gc_savedInGame}</span>}
         {maxErWait >= 3 && <span className="warn small">{fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
       </span>
       <span className="tm-measures">
@@ -468,6 +497,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, on, onPick }: RowProps
 interface DetailProps {
   r: Ranked; rank: number; t: Strings; lang: string; name: (k: string) => string; element: Record<string, string>;
   ownedCons: Record<string, number>;
+  builds: ImportView["builds"];
   precise?: SimView; running: boolean; onPrecise: () => void;
   /** Teams of the same ranking, to compare with. */
   others: Ranked[]; rankOf: Map<string, number>;
@@ -487,7 +517,8 @@ interface DetailProps {
   onExcludeTeam: () => void;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false, otherDps, nav, fav, onToggleFav, onExcludeTeam }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false, otherDps, nav, fav, onToggleFav, onExcludeTeam }: DetailProps) {
+  const icons = useIcons();
   const [copiedSummary, setCopiedSummary] = useState(false);
   useEffect(() => { setCopiedSummary(false); }, [r.entryId]);
   const adviceMode = { potential, maxLevels: potential && maxLevels };
@@ -533,7 +564,32 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, precise, runni
             <button className="btn ghost small" onClick={onExcludeTeam}>{t.gc_excludeTeam}</button>
             <button className="btn ghost small" onClick={copySummary}>{copiedSummary ? t.gc_copiedSummary : t.gc_copySummary}</button>
           </div>
-          <h3 className="tm-detail-title">{r.team.map(name).join(" · ")}</h3>
+          <div className="tm-detail-members" aria-label={r.team.map(name).join(" · ")}>
+            {r.team.map((k) => {
+              const b = builds[k];
+              const cs = b ? consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement) : null;
+              const inner = (
+                <>
+                  <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
+                  <span>{name(k)}</span>
+                  {cs && (
+                    <span className={`tm-member-cs ${cs.hasSig ? "sig" : ""}`} title={cs.sigKey ? fill(t.sig_tooltip, { weapon: name(cs.sigKey) }) : undefined}>
+                      {cs.text}
+                    </span>
+                  )}
+                </>
+              );
+              return nav ? (
+                <button key={k} className="tm-member-pill" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }} onClick={() => nav.openCharacter(k)}>
+                  {inner}
+                </button>
+              ) : (
+                <span key={k} className="tm-member-pill" style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>
+                  {inner}
+                </span>
+              );
+            })}
+          </div>
           {otherDps != null && nav && (
             <button
               className="btn ghost small"

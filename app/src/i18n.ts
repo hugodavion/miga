@@ -505,6 +505,13 @@ const fr = {
   ab_cacheClear: "Vider le cache",
   ab_cacheCleared: "Cache vidé ✓",
   gc_footerMeta: "{n} équipes simulées en {s} s · mis à jour le {date}",
+  ro_totalCv: "Crit Value artéfacts",
+  ro_optPickTeam: "Équipe de référence",
+  gc_savedInGame: "En jeu",
+  gc_sortDps: "Tri : DPS",
+  gc_sortGap: "Tri : marge vs auteur",
+  gc_customAdded: "Rotation ajoutée ! Clique sur « Recalculer le classement » pour la simuler.",
+  clearSearch: "Effacer la recherche",
 };
 
 const en: typeof fr = {
@@ -1010,6 +1017,13 @@ const en: typeof fr = {
   ab_cacheClear: "Clear cache",
   ab_cacheCleared: "Cache cleared ✓",
   gc_footerMeta: "{n} teams simulated in {s}s · updated {date}",
+  ro_totalCv: "Artifact Crit Value",
+  ro_optPickTeam: "Reference team",
+  gc_savedInGame: "In-game",
+  gc_sortDps: "Sort: DPS",
+  gc_sortGap: "Sort: gap vs author",
+  gc_customAdded: "Rotation added! Click “Recalculate ranking” to simulate it.",
+  clearSearch: "Clear search",
 };
 
 export type Strings = typeof fr;

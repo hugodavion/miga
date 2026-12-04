@@ -196,6 +196,14 @@ input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; ve
   color: var(--gold) !important;
   animation: loading-pulse 1.2s ease-in-out infinite alternate;
 }
+.search-wrap { position: relative; display: inline-flex; align-items: center; }
+.search-wrap .search { padding-right: 26px; width: 100%; }
+.search-clear {
+  position: absolute; right: 5px; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+  font-size: 0.95rem; line-height: 1; display: grid; place-items: center; cursor: pointer;
+}
+.search-clear:hover { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
 
 /* Full-window drag-and-drop overlay for global JSON re-import. */
 .drop-overlay {

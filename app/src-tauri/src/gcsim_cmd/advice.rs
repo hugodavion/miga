@@ -146,6 +146,7 @@ async fn advice<T: Send + Serialize + 'static>(
         potential,
         max_lv,
     );
+    let acc = super::simulate::apply_saved_er_rescue(&app, acc, &entry, potential, max_lv);
     let work = data_dir(&app)?.join("gcsim").join("runs").join(kind);
     let (analysis_measured, saved_path) = (measured_path(&app)?, advice_measured_path(&app, kind)?);
     let results_path = advice_saved_path(&app, kind)?;

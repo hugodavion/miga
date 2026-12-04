@@ -64,40 +64,22 @@ pub struct SimView {
     result: SimResult,
 }
 
-/// The published rotation `entry_id` with the player's builds, as a fixed fight of
-/// its published length (90 s when unknown) and `iterations` fights: exactly what
-/// gcsim is given.
-fn entry_config(
+/// If `entry` was ER-rescued in the saved potential analysis, re-apply the exact same
+/// ER Sands / ER weapon swap so Config gcsim, viewer, precise runs, and advice tabs
+/// all match the ranking baseline.
+pub(super) fn apply_saved_er_rescue(
     app: &tauri::AppHandle,
-    state: &AppState,
-    entry_id: &str,
-    iterations: u32,
+    mut acc: miga_account::Account,
+    entry: &Entry,
     potential: bool,
-    max_levels: bool,
-) -> CmdResult<(String, BTreeMap<String, String>)> {
-    let cache = rotations(app, state)?.ok_or(CmdError::NoRotations)?;
-    let entry = cache
-        .entries
-        .iter()
-        .find(|e| e.id == entry_id)
-        .ok_or("configuration not found")?;
-    let raw_acc = account(state)?;
-    let max_lv = potential && max_levels;
-    let mut acc = miga_gcsim::analysis::prepare_entry_account(
-        embedded(),
-        &raw_acc,
-        entry,
-        potential,
-        max_lv,
-    );
+    max_lv: bool,
+) -> miga_account::Account {
     let owned = owned_map(&acc);
     let yours: Vec<String> = entry
         .team
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
-    // If this team was ER-rescued in the saved potential analysis, re-apply the exact same
-    // ER Sands / ER weapon swap so Config gcsim, viewer, and precise runs match the ranking.
     if potential
         && let Ok(dir) = gcsim_dir(app)
         && let Ok(text) = std::fs::read_to_string(dir.join(if max_lv {
@@ -109,7 +91,7 @@ fn entry_config(
         && let Some(ranked) = val["analysis"]["ranked"].as_array()
         && let Some(hit) = ranked
             .iter()
-            .find(|r| r["entryId"].as_str() == Some(entry_id))
+            .find(|r| r["entryId"].as_str() == Some(entry.id.as_str()))
         && hit["erRescued"].as_bool() == Some(true)
     {
         let stalled: Vec<String> = hit["erRescueStalled"]
@@ -132,6 +114,42 @@ fn entry_config(
             );
         }
     }
+    acc
+}
+
+/// The published rotation `entry_id` with the player's builds, as a fixed fight of
+/// its published length (90 s when unknown) and `iterations` fights: exactly what
+/// gcsim is given.
+fn entry_config(
+    app: &tauri::AppHandle,
+    state: &AppState,
+    entry_id: &str,
+    iterations: u32,
+    potential: bool,
+    max_levels: bool,
+) -> CmdResult<(String, BTreeMap<String, String>)> {
+    let cache = rotations(app, state)?.ok_or(CmdError::NoRotations)?;
+    let entry = cache
+        .entries
+        .iter()
+        .find(|e| e.id == entry_id)
+        .ok_or("configuration not found")?;
+    let raw_acc = account(state)?;
+    let max_lv = potential && max_levels;
+    let acc = miga_gcsim::analysis::prepare_entry_account(
+        embedded(),
+        &raw_acc,
+        entry,
+        potential,
+        max_lv,
+    );
+    let acc = apply_saved_er_rescue(app, acc, entry, potential, max_lv);
+    let owned = owned_map(&acc);
+    let yours: Vec<String> = entry
+        .team
+        .iter()
+        .filter_map(|k| owned.get(k).cloned())
+        .collect();
     let cfg = with_account_builds(embedded(), &acc, entry, &yours)
         .map_err(|problems| CmdError::NotSimulable { problems })?;
     let secs = if entry.sim_duration > 0.0 {

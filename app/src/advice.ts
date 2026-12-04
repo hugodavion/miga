@@ -4,7 +4,7 @@
 // were measured with the current builds, rotations and gcsim release.
 import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
-import { api } from "./api";
+import { api, type CharacterStats } from "./api";
 
 export type AdviceKind = "weapons" | "artifacts" | "sets" | "farm" | "progression" | "solver";
 
@@ -27,8 +27,17 @@ export interface AdviceState<T> {
 const empty: AdviceState<never> = { result: null, created: null, running: false, progress: null, error: null };
 const states = new Map<string, AdviceState<unknown>>();
 const asked = new Set<string>();
+const charStatsCache = new Map<string, CharacterStats>();
 const listeners = new Set<() => void>();
 let anyRunning = false;
+
+export function getCachedCharacterStats(key: string): CharacterStats | undefined {
+  return charStatsCache.get(key);
+}
+
+export function setCachedCharacterStats(key: string, stats: CharacterStats) {
+  charStatsCache.set(key, stats);
+}
 
 const modeSuffix = (m?: AdviceMode) => {
   const pot = !!m?.potential;
@@ -90,6 +99,7 @@ function load(kind: AdviceKind, entryId: string, mode?: AdviceMode) {
 export function forgetAdvice() {
   states.clear();
   asked.clear();
+  charStatsCache.clear();
   anyRunning = false;
   notify();
 }
