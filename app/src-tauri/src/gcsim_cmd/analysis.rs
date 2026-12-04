@@ -11,18 +11,30 @@ pub fn gcsim_cancel(state: tauri::State<AppState>) {
 }
 
 /// A short fingerprint of what the analysis depends on: the builds, the
-/// configurations fetched, the gcsim release and what an analysis records.
-pub(super) fn fingerprint(acc: &miga_account::Account, fetched_at: u64, tag: &str) -> String {
+/// configurations fetched (including custom rotations), the gcsim release and format.
+pub(super) fn fingerprint(
+    acc: &miga_account::Account,
+    fetched_at: u64,
+    tag: &str,
+    custom_ids: &[String],
+) -> String {
     // Only what gcsim uses: a new export of the same builds (new resin, new Abyss
     // period…) keeps the analysis current.
-    let text =
-        serde_json::to_string(&(&acc.characters, &acc.weapons, &acc.artifacts)).unwrap_or_default();
+    let text = serde_json::to_string(&(&acc.characters, &acc.weapons, &acc.artifacts, custom_ids))
+        .unwrap_or_default();
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     for b in text.bytes() {
         h ^= b as u64;
         h = h.wrapping_mul(0x0100_0000_01b3);
     }
     format!("{h:016x}-{fetched_at}-{tag}-{ANALYSIS_FORMAT}")
+}
+
+pub(super) fn custom_ids(app: &tauri::AppHandle) -> Vec<String> {
+    read_custom_rotations(app)
+        .into_iter()
+        .map(|e| e.id)
+        .collect()
 }
 
 /// Bumped when a saved analysis lacks something the page needs or was made under
@@ -173,10 +185,11 @@ pub fn gcsim_analysis(
     };
     let fetched = rotations(&app, &state)?.map(|c| c.fetched_at).unwrap_or(0);
     let tag = active_release(&app)?.tag;
+    let cids = custom_ids(&app);
     let guard = state.account.lock().map_err(|e| e.to_string())?;
     saved.current = guard
         .as_ref()
-        .is_some_and(|a| fingerprint(a, fetched, &tag) == saved.fingerprint);
+        .is_some_and(|a| fingerprint(a, fetched, &tag, &cids) == saved.fingerprint);
     Ok(Some(saved))
 }
 
@@ -214,6 +227,7 @@ pub async fn gcsim_analyze(
     let out = analysis_file(&app, potential, max_levels)?;
     let measured_out = measured_path(&app)?;
     let tag = active_release(&app)?.tag;
+    let cids = custom_ids(&app);
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     let app2 = app.clone();
@@ -258,7 +272,7 @@ pub async fn gcsim_analyze(
             &serde_json::to_string(&known).map_err(|e| e.to_string())?,
         )?;
         let saved = SavedAnalysis {
-            fingerprint: fingerprint(&acc, cache.fetched_at, &tag),
+            fingerprint: fingerprint(&acc, cache.fetched_at, &tag, &cids),
             created: now(),
             iterations: RANK_ITERATIONS,
             analysis,
@@ -405,4 +419,20 @@ pub async fn gcsim_refine_top(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fingerprint_changes_when_custom_rotations_change() {
+        let acc = miga_account::Account::default();
+        let a = fingerprint(&acc, 1000, "v2.50.0", &[]);
+        let b = fingerprint(&acc, 1000, "v2.50.0", &["custom-abc".into()]);
+        let c = fingerprint(&acc, 1000, "v2.50.0", &["custom-abc".into(), "custom-def".into()]);
+        assert_ne!(a, b);
+        assert_ne!(b, c);
+        assert_eq!(a, fingerprint(&acc, 1000, "v2.50.0", &[]));
+    }
 }

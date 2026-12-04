@@ -374,11 +374,10 @@ pub async fn kqm_sync(
             fetched_at: now(),
             entries,
         };
-        std::fs::write(
-            path,
-            serde_json::to_string(&cache).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+        analysis::write_atomic(
+            &path,
+            &serde_json::to_string(&cache).map_err(|e| e.to_string())?,
+        )?;
         Ok(cache)
     })
     .await
@@ -410,11 +409,10 @@ pub fn custom_rotation_add(
     list.retain(|e| e.id != entry.id);
     list.push(entry.clone());
     let path = custom_rotations_path(&app)?;
-    std::fs::write(
-        path,
-        serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
+    analysis::write_atomic(
+        &path,
+        &serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?,
+    )?;
     *state.rotations.lock().map_err(|e| e.to_string())? = None;
     Ok(entry)
 }
@@ -429,11 +427,10 @@ pub fn custom_rotation_remove(
     let mut list = read_custom_rotations(&app);
     list.retain(|e| e.id != id);
     let path = custom_rotations_path(&app)?;
-    std::fs::write(
-        path,
-        serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
+    analysis::write_atomic(
+        &path,
+        &serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?,
+    )?;
     *state.rotations.lock().map_err(|e| e.to_string())? = None;
     Ok(())
 }

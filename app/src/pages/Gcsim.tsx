@@ -36,6 +36,7 @@ interface StoredFilters {
   reactionFilter: string;
   onePerCarry: boolean;
   favOnly: boolean;
+  customOnly: boolean;
   noErStall: boolean;
   sortBy: "dps" | "gap";
   targets: number;
@@ -78,6 +79,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [reactionFilter, setReactionFilter] = useState<string>(initialFilters.reactionFilter ?? "");
   const [onePerCarry, setOnePerCarry] = useState<boolean>(initialFilters.onePerCarry ?? false);
   const [favOnly, setFavOnly] = useState<boolean>(initialFilters.favOnly ?? false);
+  const [customOnly, setCustomOnly] = useState<boolean>(initialFilters.customOnly ?? false);
   const [noErStall, setNoErStall] = useState<boolean>(initialFilters.noErStall ?? false);
   const [sortBy, setSortBy] = useState<"dps" | "gap">(initialFilters.sortBy ?? "dps");
   const [favorites, setFavorites] = useState<Set<string>>(() => {
@@ -139,10 +141,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [targets, setTargets] = useState<number>(initialFilters.targets ?? 1);
   useEffect(() => {
     try {
-      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, noErStall, sortBy, targets }));
+      sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, sortBy, targets }));
     } catch { /* ignore */ }
-  }, [filterKey, withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, noErStall, sortBy, targets]);
-  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || reactionFilter || onePerCarry || favOnly || noErStall || sortBy !== "dps");
+  }, [filterKey, withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, sortBy, targets]);
+  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || reactionFilter || onePerCarry || favOnly || customOnly || noErStall || sortBy !== "dps");
   const resetFilters = () => {
     setWithChar("");
     setExcludedChars([]);
@@ -150,6 +152,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     setReactionFilter("");
     setOnePerCarry(false);
     setFavOnly(false);
+    setCustomOnly(false);
     setNoErStall(false);
     setSortBy("dps");
   };
@@ -187,6 +190,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       if (excludedChars.length > 0 && excludedChars.some((ex) => r.team.includes(ex))) return false;
       if (reactionFilter && !reactionsOf(r.profile).some(([rk]) => rk === reactionFilter)) return false;
       if (favOnly && !favorites.has(r.entryId)) return false;
+      if (customOnly && !r.entryId.startsWith("custom-")) return false;
       if (noErStall) {
         const maxEr = Math.max(0, ...Object.values(r.waits ?? {}).map((w) => w.insufficient_energy ?? 0));
         if (maxEr >= 3) return false;
@@ -215,7 +219,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       });
     }
     return dedup;
-  }, [ranked, activeTargets, withChar, excludedChars, reactionFilter, favOnly, favorites, noErStall, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ranked, activeTargets, withChar, excludedChars, reactionFilter, favOnly, favorites, customOnly, noErStall, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasCustomRanked = useMemo(() => ranked.some((r) => r.entryId.startsWith("custom-")), [ranked]);
+  const favCount = useMemo(() => ranked.filter((r) => (r.targets ?? 1) === activeTargets && favorites.has(r.entryId)).length, [ranked, activeTargets, favorites]);
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -324,8 +330,14 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 </label>
                 <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
                   <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
-                  {t.gc_favOnly}
+                  {t.gc_favOnly}{favCount > 0 ? ` (${favCount})` : ""}
                 </label>
+                {hasCustomRanked && (
+                  <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                    <input type="checkbox" checked={customOnly} onChange={(e) => setCustomOnly(e.target.checked)} />
+                    {t.gc_customOnly}
+                  </label>
+                )}
                 <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
                   <input type="checkbox" checked={noErStall} onChange={(e) => setNoErStall(e.target.checked)} />
                   {t.gc_noErStall}
@@ -523,6 +535,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, inGame = false, on, on
       <span className="tm-dps">
         <span>{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">{(r.targets ?? 1) > 1 ? t.gc_dpsPerTargetUnit : "DPS"}</span></span>
         {inGame && <span className="tag" style={{ fontSize: "0.66rem", padding: "1px 5px" }}>{t.gc_savedInGame}</span>}
+        {r.entryId.startsWith("custom-") && <span className="tag" style={{ fontSize: "0.66rem", padding: "1px 5px" }}>{t.gc_customTag}</span>}
         {maxErWait >= 3 && <span className="warn small">{fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
       </span>
       <span className="tm-measures">
@@ -599,7 +612,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
     const lines = [
       `**${r.team.map(name).join(" · ")}** — ${fmt(dps / tg, lang)} DPS (#${rank} · ${modeLabel}${ver ? ` · gcsim ${ver}` : ""})`,
       ...[...perChar].sort((a, b) => b[1] - a[1]).map(([k, v]) => `• ${name(k)}: ${fmt(v, lang)} DPS (${Math.round((v / Math.max(dps, 1)) * 100)}%)`),
-      ...(r.entryId.startsWith("custom:") ? [] : [`https://db.kqm.gg/db/${r.entryId}`]),
+      ...(r.entryId.startsWith("custom-") ? [] : [`https://db.kqm.gg/db/${r.entryId}`]),
     ];
     navigator.clipboard?.writeText(lines.join("\n")).then(() => {
       setCopiedSummary(true);
@@ -816,20 +829,25 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
                   <strong>{t.gc_assumptions} :</strong>{" "}
                   {[
                     Object.keys(r.assumptions.constellations ?? {}).length > 0
-                      ? r.team.map((k) => {
+                      ? r.team.map((k, idx) => {
                           const pub = r.assumptions?.constellations?.[k];
                           if (pub == null) return null;
                           const own = ownedCons[k] ?? 0;
-                          return pub > own ? `${name(k)} C${pub} (≠ C${own})` : `${name(k)} C${pub}`;
-                        }).filter(Boolean).join(", ")
+                          const mismatch = pub > own;
+                          return (
+                            <span key={k} className={mismatch ? "warn" : undefined}>
+                              {idx > 0 ? ", " : ""}{mismatch ? `${name(k)} C${pub} (≠ C${own})` : `${name(k)} C${pub}`}
+                            </span>
+                          );
+                        }).filter(Boolean)
                       : null,
                     r.assumptions.targetLevel != null
-                      ? fill(t.gc_assumpTarget, { lvl: r.assumptions.targetLevel, res: r.assumptions.targetResist ?? 10 })
+                      ? " · " + fill(t.gc_assumpTarget, { lvl: r.assumptions.targetLevel, res: r.assumptions.targetResist ?? 10 })
                       : null,
                     r.assumptions.energyInterval
-                      ? fill(t.gc_assumpEnergy, { iv: r.assumptions.energyInterval })
+                      ? " · " + fill(t.gc_assumpEnergy, { iv: r.assumptions.energyInterval })
                       : null,
-                  ].filter(Boolean).join(" · ")}
+                  ]}
                 </div>
               )}
             </div>

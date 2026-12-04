@@ -83,7 +83,8 @@ pub fn gcsim_saved_advice(
         return Ok(None);
     };
     let tag = active_release(&app)?.tag;
-    let now = super::analysis::fingerprint(&acc, cache.fetched_at, &tag);
+    let cids = super::analysis::custom_ids(&app);
+    let now = super::analysis::fingerprint(&acc, cache.fetched_at, &tag, &cids);
     let pot = potential.unwrap_or(false);
     let max_lv = pot && max_levels.unwrap_or(false);
     let w90 = weapon_lvl90.unwrap_or(max_lv);
@@ -150,8 +151,13 @@ async fn advice<T: Send + Serialize + 'static>(
     let work = data_dir(&app)?.join("gcsim").join("runs").join(kind);
     let (analysis_measured, saved_path) = (measured_path(&app)?, advice_measured_path(&app, kind)?);
     let results_path = advice_saved_path(&app, kind)?;
-    let fingerprint =
-        super::analysis::fingerprint(&raw_acc, cache.fetched_at, &active_release(&app)?.tag);
+    let cids = super::analysis::custom_ids(&app);
+    let fingerprint = super::analysis::fingerprint(
+        &raw_acc,
+        cache.fetched_at,
+        &active_release(&app)?.tag,
+        &cids,
+    );
     let cache_key = advice_cache_key(
         &entry.id,
         potential,

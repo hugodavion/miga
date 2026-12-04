@@ -14,7 +14,7 @@ Ordre conseillé : 1 → 2 → 3 → 4. Les sections 5 et 6 se font au fil de l'
   Pourquoi : seul l'aperçu de l'interface a été vu, jamais l'appli construite.
   Comment : `cd app && npx tauri build`, installer, puis parcours complet sur un PC sans gcsim : import, installation de gcsim, récupération des rotations, analyse, fiches, simulation précise, changement de langue, redémarrage (compte et analyse retrouvés).
   Fini quand : chaque étape marche, le curseur et les polices s'affichent (politique de sécurité), aucune fenêtre de console ne s'ouvre.
-  _En cours (2026-11-30)_ : installateur construit (`target/release/bundle/nsis/MIGA_0.1.0_x64-setup.exe`, 3,2 Mo) ; l'appli démarre et ouvre sa fenêtre. Reste le parcours complet, à faire à la main.
+  _En cours (2026-12-04)_ : installateur reconstruit (`target/release/bundle/nsis/MIGA_0.1.0_x64-setup.exe`, 4,1 Mo) après les vagues de finition (hub perso 5 onglets ×4 plus rapide, favoris ★, filtres persistants, résine estimée, CV artéfacts, écritures atomiques et gestion du cache). Reste le parcours complet manuel sur une machine vierge.
 
 - [x] **1.2 Relancer l'analyse de ton compte** (S)
   Pourquoi : le format d'analyse est passé à 7 (auto-équipement KQM, sauvetage ER `insufficient_energy`, filtrage deadlocks/constellations, mode Potentiel niv. 90 · 9/9/9).

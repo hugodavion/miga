@@ -137,7 +137,7 @@ export function SourceBar({ t, lang, entryId, fights, tag, potential = false, ma
       <span className="tm-source-tag small" title={fill(t.src_help, { v: tag })}>
         {fill(t.src_tag, { v: tag, it: fmt(fights, lang) })}
       </span>
-      {entryId.startsWith("custom:") ? (
+      {entryId.startsWith("custom-") ? (
         <span className="tag">{t.src_custom}</span>
       ) : (
         <button className="btn ghost small" onClick={() => api.kqmOpen(entryId).catch((e) => setError(errorText(t, e)))}>{t.src_kqm} ↗</button>

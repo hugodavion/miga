@@ -15,10 +15,11 @@ Application Windows, 100 % locale, qui relie ton compte Genshin Impact (export J
 
 ## Écrans
 
-- **Accueil** : résumé du compte, Top 5 `gcsim` unifié (n° 1 mis en avant + n° 2 à 5), équipes enregistrées en jeu avec portraits et rangs `gcsim`, et personnages non encore pris en charge par `gcsim`.
-- **Équipes actuelles** : toutes les rotations publiées que tu peux jouer avec ton équipement actuel, classées par DPS réel mesuré par `gcsim` (avec confirmation à 1 000 combats, filtre *1 équipe par carry*, solveur **Build complet** arme × sets × 5 artefacts × seuil ER, **Quel set farmer ?**, comparateur et rotations personnalisées).
+- **Accueil** : résumé du compte (inventaire, résine estimée en temps réel, rappel si export > 14 jours), Top 5 `gcsim` avec switch `Actuel | Potentiel`, **Mes équipes favorites ★**, équipes enregistrées en jeu (avec portraits, badges `C0R1` / `C0R0` et rangs `gcsim`), et personnages non encore pris en charge par `gcsim`.
+- **Équipes actuelles** : toutes les rotations publiées que tu peux jouer avec ton équipement actuel, classées par DPS réel mesuré par `gcsim` (confirmation à 1 000 combats, recherche texte, filtre par réaction, multi-exclusion par puces, bouton *« 2e équipe sans ces 4 persos »*, *1 équipe par carry*, *Sans blocage ER*, *Favoris ★*, résonances élémentaires, comparaison *Actuel vs Potentiel*, solveur **Build complet** avec substats et plan d'action copiable, **Quel set farmer ?**, comparateur et rotations personnalisées).
 - **Équipes potentielles** : simule le vrai potentiel de ton compte (personnages & armes niv. 90, talents ≥ 9/9/9, constellations et raffinements réels conservés, assemblage de sets 4p depuis ton inventaire, sauvetage ER et affinage du Top 5 par le solveur complet).
-- **Mes personnages** : roster complet avec portraits, badges `C0R1` / `C0R0` (détection automatique des armes signatures), hub d'optimisation directement dans chaque fiche (*Build complet*, *Armes*, *Sets & Farm*) et stats finales `gcsim`.
+- **Mes personnages** : roster complet avec portraits, badges `C0R1` / `C0R0` (détection automatique des armes signatures avec infobulle), filtres (élément, rareté `5★/4★`, type d'arme, état, recherche par perso/arme/set), tris (*Meilleur DPS*, *A → Z*, *Niveau*, *Constellation*, *Incomplets*), **Crit Value (CV)** sur chaque artéfact, hub d'optimisation ×4 plus rapide (1 personnage ciblé : *Build complet*, *Armes*, *Artéfacts*, *Sets & Farm*, *Progression*) avec choix de l'équipe de référence, et stats finales `gcsim` mises en cache.
+- **Confort global** : glisser-déposer d'un export JSON n'importe où dans la fenêtre, pastille de progression en direct et d'obsolescence dans la barre supérieure, gestion du cache `gcsim` et copie de diagnostic dans *À propos*.
 
 ## Crédits & sources
 - Simulation de combat : [genshinsim/gcsim](https://github.com/genshinsim/gcsim) (binaire officiel téléchargé localement, jamais redistribué ni copié).

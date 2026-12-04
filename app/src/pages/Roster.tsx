@@ -38,7 +38,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   const [rarity, setRarity] = useState<5 | 4 | null>(null);
   const [weaponType, setWeaponType] = useState<string>("");
   const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"default" | "dps" | "level" | "cons" | "incomplete">("default");
+  const [sortBy, setSortBy] = useState<"default" | "dps" | "name" | "level" | "cons" | "incomplete">("default");
   const [statusFilter, setStatusFilter] = useState<"all" | "incomplete" | "gaps">("all");
   const [bestByChar, setBestByChar] = useState<Map<string, { dps: number; rank: number }>>(new Map());
   useEffect(() => {
@@ -97,6 +97,9 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
       if (sortBy === "dps") {
         return (bestByChar.get(b.key)?.dps ?? 0) - (bestByChar.get(a.key)?.dps ?? 0) || rarDiff;
       }
+      if (sortBy === "name") {
+        return a.name.localeCompare(b.name, lang);
+      }
       if (sortBy === "level") {
         return (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0) || rarDiff;
       }
@@ -138,6 +141,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
           <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.ro_sortDefault}>
             <option value="default">{t.ro_sortDefault}</option>
             {bestByChar.size > 0 && <option value="dps">{t.ro_sortDps}</option>}
+            <option value="name">{t.ro_sortName}</option>
             <option value="level">{t.ro_sortLevel}</option>
             <option value="cons">{t.ro_sortCons}</option>
             <option value="incomplete">{t.ro_sortIncomplete}</option>
@@ -184,7 +188,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
                 <div className="char-meta">
                   {b && (
                     <span>
-                      {fill(t.ro_level, { n: b.level })} · <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span>
+                      {fill(t.ro_level, { n: b.level })} · {b.talents.auto}/{b.talents.skill}/{b.talents.burst} · <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span>
                       {(() => {
                         const hit = bestByChar.get(c.key);
                         return hit && hit.rank <= 20 ? <> · <span className="st-gain">#{hit.rank}</span></> : null;

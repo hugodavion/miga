@@ -550,6 +550,9 @@ const fr = {
   ro_carryTag: "Carry",
   gc_customClearAll: "Tout effacer",
   backToTop: "↑ Haut de page",
+  gc_customOnly: "Rotations perso",
+  gc_customTag: "Perso",
+  ro_sortName: "Tri : nom (A → Z)",
 };
 
 const en: typeof fr = {
@@ -1100,6 +1103,9 @@ const en: typeof fr = {
   ro_carryTag: "Carry",
   gc_customClearAll: "Clear all",
   backToTop: "↑ Back to top",
+  gc_customOnly: "Custom rotations",
+  gc_customTag: "Custom",
+  ro_sortName: "Sort: name (A → Z)",
 };
 
 export type Strings = typeof fr;
