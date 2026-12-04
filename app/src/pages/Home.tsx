@@ -81,7 +81,10 @@ export function Home(p: Props) {
         <span>{t.hm_gcsimNotice}</span>
         {exportAgeDays >= 14 && (
           <span className="warn" style={{ marginLeft: 8 }}>
-            · {fill(t.hm_exportOld, { days: exportAgeDays })}
+            · {fill(t.hm_exportOld, { days: exportAgeDays })}{" "}
+            <a href="https://teyvat.me" target="_blank" rel="noreferrer" style={{ color: "var(--gold)", textDecoration: "underline" }}>
+              {t.hm_openTeyvat}
+            </a>
           </span>
         )}
       </div>
@@ -191,7 +194,7 @@ export function Home(p: Props) {
 
       {favRanked.length > 0 && (
         <section className="hm-saved-section">
-          <h2 className="section-title">{t.hm_favorites}</h2>
+          <h2 className="section-title">{t.hm_favorites} · {showingPotential ? t.gc_modePotential : t.gc_modeCurrent}</h2>
           <ol className="hm-top" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 10 }}>
             {favRanked.slice(0, 6).map(({ r, rank }) => (
               <li key={r.entryId} className="tm-li">
@@ -473,7 +476,12 @@ function Hero({ t, busy, error, onFile }: Props) {
         <li><strong>2</strong><span>{t.hero_step2.replace(/^2\.\s*/, "")}</span></li>
         <li><strong>3</strong><span>{t.hero_step3.replace(/^3\.\s*/, "")}</span></li>
       </ol>
-      <FilePick label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
+      <div className="row" style={{ marginTop: 4, gap: 10 }}>
+        <FilePick label={busy ? t.importing : t.hero_button} onFile={onFile} primary />
+        <a className="btn ghost" href="https://teyvat.me" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
+          {t.hm_openTeyvat}
+        </a>
+      </div>
       {error && <p className="error small">{t.error} : {error}</p>}
       <p className="muted small">{t.privacy}</p>
     </section>

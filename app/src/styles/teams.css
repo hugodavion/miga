@@ -155,7 +155,7 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .tm-detail-pane .tm-detail { flex: none; min-height: 100%; }
 /* Rows off screen are not drawn until scrolled to. */
 .tm-list li { content-visibility: auto; contain-intrinsic-size: auto 104px; }
-.tm-tabs { position: sticky; top: -24px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; margin: -6px 0 0; background: var(--panel); border-bottom: 1px solid var(--line); }
+.tm-tabs { position: sticky; top: -24px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 0; margin: -6px 0 0; background: var(--panel); border-bottom: 1px solid var(--line); user-select: none; }
 .tm-tabs [role=tab] { font: inherit; font-family: var(--ui); font-size: 0.82rem; font-weight: 700; padding: 5px 10px; white-space: nowrap; border-radius: 4px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: inherit; transition: color 0.12s, background 0.12s, border-color 0.12s; }
 .tm-tabs [role=tab]:hover { color: var(--ink); background: var(--panel-2); }
 .tm-tabs [role=tab].on { color: var(--ink); background: rgba(224, 58, 72, 0.18); border-color: rgba(224, 58, 72, 0.6); }
@@ -238,3 +238,11 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .ch-gains-head { display: grid; }
 .ch-gains .ch-label { white-space: normal; line-height: 1.25; }
 .ch-gains li { grid-template-columns: minmax(120px, 34%) minmax(140px, 1fr) minmax(150px, auto); }
+
+/* Responsive half-screen / narrow window layout: stack sidebar above detail. */
+@media (max-width: 860px) {
+  .viewport:has(.tm-page.split) { overflow-y: auto; padding: 12px 14px 28px; }
+  .tm-page.split .tm-layout { flex-direction: column; height: auto; }
+  .tm-sidebar { flex: none; width: 100%; max-height: 46vh; }
+  .tm-detail-pane { overflow: visible; }
+}

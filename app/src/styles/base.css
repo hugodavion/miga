@@ -66,6 +66,7 @@ h3 { font-family: var(--ui); font-size: 0.85rem; font-weight: 800; margin: 20px 
   background: rgba(13, 14, 18, 0.92);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(12px);
+  user-select: none;
 }
 .brand { display: flex; gap: 10px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .brand-logo { width: 34px; height: 34px; transition: transform 0.18s ease; }
@@ -125,6 +126,7 @@ h3 { font-family: var(--ui); font-size: 0.85rem; font-weight: 800; margin: 20px 
 .segmented {
   display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 6px;
   background: var(--black); border: 1px solid var(--line);
+  user-select: none;
 }
 .segmented button {
   border: 1px solid transparent; background: transparent; padding: 5px 12px; border-radius: 4px;
@@ -208,6 +210,15 @@ input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; ve
   font-size: 0.95rem; line-height: 1; display: grid; place-items: center; cursor: pointer;
 }
 .search-clear:hover { color: var(--ink); background: rgba(255, 255, 255, 0.1); }
+
+/* Responsive half-screen / narrow window topbar. */
+@media (max-width: 1100px) {
+  .topbar { padding: 0 14px; grid-template-columns: auto 1fr auto; gap: 8px; }
+  .topnav { justify-content: center; gap: 2px; }
+  .topnav-item { padding: 0 10px; font-size: 0.78rem; gap: 5px; }
+  .topbar-right { gap: 6px; }
+  .viewport { padding: 18px 18px 36px; }
+}
 
 /* Full-window drag-and-drop overlay for global JSON re-import. */
 .drop-overlay {

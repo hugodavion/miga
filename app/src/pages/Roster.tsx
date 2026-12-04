@@ -403,7 +403,10 @@ function SheetOptimizer({ t, lang, k, charName, name, nav }: {
       {curTeams === undefined || potTeams === undefined ? (
         <Loading text={t.loading} />
       ) : !active ? (
-        <p className="small muted">{fill(t.ro_optNoTeam, { name: charName })}</p>
+        <div className="row" style={{ marginTop: 0, justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+          <p className="small muted" style={{ margin: 0 }}>{fill(t.ro_optNoTeam, { name: charName })}</p>
+          <button className="btn ghost small" onClick={() => nav.go("gcsim")}>{t.ro_goTeams}</button>
+        </div>
       ) : (
         <>
           <div className="ro-opt-ctx">

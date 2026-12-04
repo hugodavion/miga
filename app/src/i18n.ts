@@ -553,6 +553,8 @@ const fr = {
   gc_customOnly: "Rotations perso",
   gc_customTag: "Perso",
   ro_sortName: "Tri : nom (A → Z)",
+  hm_openTeyvat: "Ouvrir teyvat.me ↗",
+  ro_goTeams: "Aller dans Équipes →",
 };
 
 const en: typeof fr = {
@@ -1106,6 +1108,8 @@ const en: typeof fr = {
   gc_customOnly: "Custom rotations",
   gc_customTag: "Custom",
   ro_sortName: "Sort: name (A → Z)",
+  hm_openTeyvat: "Open teyvat.me ↗",
+  ro_goTeams: "Go to Teams →",
 };
 
 export type Strings = typeof fr;
