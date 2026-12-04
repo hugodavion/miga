@@ -35,9 +35,11 @@ export function WhyView({ t, lang, name, before, after }: {
     .filter((k) => !k.startsWith("base_") && Math.abs((after.stats[k] ?? 0) - (before.stats[k] ?? 0)) >= 0.05);
   const val = (k: string, v: number) => (k.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %` : num(v, lang));
   const secs = (v: number) => `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} s`;
-  const diff = (a: number, b: number, f: (v: number) => string) => {
+  const diff = (a: number, b: number, f: (v: number) => string, invert = false) => {
     const d = b - a;
-    return <span className={d > 0 ? "up" : d < 0 ? "down" : "muted"}>{d >= 0 ? "+" : "−"}{f(Math.abs(d))}</span>;
+    const good = invert ? d < 0 : d > 0;
+    const bad = invert ? d > 0 : d < 0;
+    return <span className={good ? "up" : bad ? "down" : "muted"}>{d >= 0 ? "+" : "−"}{f(Math.abs(d))}</span>;
   };
   return (
     <details className="why">
@@ -55,7 +57,7 @@ export function WhyView({ t, lang, name, before, after }: {
             <thead><tr><th>{t.why_waits}</th><th /><th /><th /></tr></thead>
             <tbody>
               {waits.map(([c, r, a, b]) => (
-                <tr key={c + r}><td>{name(c)} · {tr(t, `why_wait_${r}`)}</td><td>{secs(a)}</td><td>{secs(b)}</td><td>{diff(a, b, secs)}</td></tr>
+                <tr key={c + r}><td>{name(c)} · {tr(t, `why_wait_${r}`)}</td><td>{secs(a)}</td><td>{secs(b)}</td><td>{diff(a, b, secs, true)}</td></tr>
               ))}
             </tbody>
           </>

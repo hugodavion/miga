@@ -27,6 +27,7 @@ export function Home(p: Props) {
   // undefined while it is read, null when there is none.
   const [curSaved, setCurSaved] = useState<SavedAnalysis | null | undefined>(undefined);
   const [potSaved, setPotSaved] = useState<SavedAnalysis | null | undefined>(undefined);
+  const [confirmForget, setConfirmForget] = useState(false);
   useEffect(() => {
     if (!p.view) return;
     let live = true;
@@ -264,7 +265,20 @@ export function Home(p: Props) {
         </p>
         <div className="row">
           <FilePick label={t.reimport} onFile={p.onFile} />
-          <button className="btn ghost" onClick={p.onForget}>{t.forget}</button>
+          <button
+            className={`btn ghost ${confirmForget ? "warn" : ""}`}
+            onClick={() => {
+              if (!confirmForget) {
+                setConfirmForget(true);
+                setTimeout(() => setConfirmForget(false), 4000);
+              } else {
+                setConfirmForget(false);
+                p.onForget();
+              }
+            }}
+          >
+            {confirmForget ? t.forgetConfirm : t.forget}
+          </button>
         </div>
       </details>
     </div>
@@ -339,8 +353,10 @@ function Status({ t, lang, view }: { t: Strings; lang: Lang; view: ImportView })
   const fmtTime = (s: number) => new Date(s * 1000).toLocaleString(locale, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   const now = Date.now() / 1000;
   const expDone = e.expeditions.filter((x) => x.doneAt && x.doneAt <= now).length;
+  const lv90 = Object.values(view.builds).filter((b) => b.level >= 90).length;
   return (
     <section className="hud">
+      <Tile label={t.hm_inventory} value={String(view.summary.characters)} sub={fill(t.hm_inventorySub, { w: view.summary.weapons, a: view.summary.artifacts, lv90 })} />
       {e.resin && <Tile label={t.resin} value={String(e.resin.value)} sub={e.resin.nextAt ? fill(t.hm_nextPoint, { time: fmtTime(e.resin.nextAt) }) : t.hm_atExport} />}
       {e.abyss && <Tile label={t.abyss} value={`${e.abyss.stars}/${e.abyss.maxStars}`} meter={e.abyss.stars / e.abyss.maxStars} sub={e.abyss.end ? `${t.endsOn} ${fmtDate(e.abyss.end)}` : t.stars} />}
       {e.theater && <Tile label={t.theater} value={`${e.theater.stars}/${e.theater.maxStars}`} meter={e.theater.stars / e.theater.maxStars} sub={t.stars} />}

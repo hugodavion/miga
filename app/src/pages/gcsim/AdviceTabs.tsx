@@ -1,6 +1,6 @@
 import { useAdvice, type AdviceMode } from "../../advice";
 import { useEffect, useState } from "react";
-import type { ArtifactAdvice, FarmAdvice, MemberWeapons, SetAdvice, SetTrial, SolvedBuild, SolverAdvice, StepGain, WeaponTrial } from "../../api";
+import type { ArtifactAdvice, FarmAdvice, MemberWeapons, SetAdvice, SetPiece, SetTrial, SolvedBuild, SolverAdvice, StepGain, WeaponTrial } from "../../api";
 import { GainChart, type GainRow } from "../../charts";
 import { fill, tr, type Strings } from "../../i18n";
 import { num, problemText, Verdict } from "../../ui";
@@ -250,6 +250,14 @@ export function ProgressionTest({ t, lang, entryId, name, mode }: { t: Strings; 
   );
 }
 
+/** Compact substat list so the player can spot the exact artifact in their in-game bag. */
+function fmtSubstats(p: SetPiece, t: Strings, lang: string): string {
+  if (!p.substats || p.substats.length === 0) return "";
+  return " [" + p.substats.map(([k, v]) =>
+    `${tr(t, `stat_${k}`)} ${k.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} %` : num(v, lang)}`
+  ).join(", ") + "]";
+}
+
 /** Coupled global build solver: weapon × sets × 5★ artifacts under the rotation's ER threshold. */
 export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
   t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode; only?: string; caption?: string;
@@ -283,22 +291,32 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
         {t.sv_weaponLvl90}
       </label>
       <AdviceControls t={t} lang={lang} kind="solver" entryId={entryId} state={a} label={t.sv_run} name={name} mode={solverMode} />
-      {!only && advice?.combined && (
-        <div className="tm-box" style={{ marginTop: 10 }}>
-          <p className="ar-total" style={{ margin: 0 }}>{fill(t.sv_combined, {
-            who: advice.combined.changed.map(name).join(", "),
-            gain: num(advice.combined.dps - advice.combined.baseDps, lang),
-            from: num(advice.combined.baseDps, lang),
-            to: num(advice.combined.dps, lang),
-            pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
-            it: num(advice.combined.iterations, lang),
-          })}</p>
-          <div className="row" style={{ justifyContent: "space-between", alignItems: "center", marginTop: 10, marginBottom: 4 }}>
-            <strong className="small">{t.sv_actionTitle}</strong>
-            <button className="btn ghost small" onClick={() => {
-              const lines = advice.members
-                .filter((m) => advice.combined!.changed.includes(m.character) && m.builds[0])
-                .map((m) => {
+      {(() => {
+        const planMembers = only
+          ? (members ?? []).filter((m) => {
+              const b = m.builds[0];
+              return b && (!b.weaponCurrent || b.weaponSimulatedAt90 || b.pieces.some((p) => !p.current));
+            })
+          : advice?.combined
+            ? advice.members.filter((m) => advice.combined!.changed.includes(m.character) && m.builds[0])
+            : [];
+        if (planMembers.length === 0) return null;
+        return (
+          <div className="tm-box" style={{ marginTop: 10 }}>
+            {!only && advice?.combined && (
+              <p className="ar-total" style={{ margin: 0 }}>{fill(t.sv_combined, {
+                who: advice.combined.changed.map(name).join(", "),
+                gain: num(advice.combined.dps - advice.combined.baseDps, lang),
+                from: num(advice.combined.baseDps, lang),
+                to: num(advice.combined.dps, lang),
+                pm: num(1.96 * Math.hypot(se(advice.combined.sd, advice.combined.iterations), se(advice.combined.baseSd, advice.combined.iterations)), lang),
+                it: num(advice.combined.iterations, lang),
+              })}</p>
+            )}
+            <div className="row" style={{ justifyContent: "space-between", alignItems: "center", marginTop: !only && advice?.combined ? 10 : 0, marginBottom: 4 }}>
+              <strong className="small">{t.sv_actionTitle}</strong>
+              <button className="btn ghost small" onClick={() => {
+                const lines = planMembers.map((m) => {
                   const b = m.builds[0];
                   const parts: string[] = [];
                   if (!b.weaponCurrent || b.weaponSimulatedAt90) {
@@ -308,17 +326,15 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
                   }
                   for (const p of b.pieces.filter((x) => !x.current)) {
                     const held = p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : "";
-                    parts.push(`${tr(t, `slot_${p.slot}`)} ${p.set ? name(p.set) + " " : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${held}`);
+                    parts.push(`${tr(t, `slot_${p.slot}`)} ${p.set ? name(p.set) + " " : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${held}${fmtSubstats(p, t, lang)}`);
                   }
                   return `- ${name(m.character)}: ${parts.join(" | ")}`;
                 });
-              navigator.clipboard.writeText(lines.join("\n")).then(() => setCopiedPlan(true)).catch(() => {});
-            }}>{copiedPlan ? t.sv_actionCopied : t.sv_actionCopy}</button>
-          </div>
-          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
-            {advice.members
-              .filter((m) => advice.combined!.changed.includes(m.character) && m.builds[0])
-              .map((m) => {
+                navigator.clipboard.writeText(lines.join("\n")).then(() => setCopiedPlan(true)).catch(() => {});
+              }}>{copiedPlan ? t.sv_actionCopied : t.sv_actionCopy}</button>
+            </div>
+            <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+              {planMembers.map((m) => {
                 const b = m.builds[0];
                 const swapPieces = b.pieces.filter((p) => !p.current);
                 return (
@@ -333,14 +349,15 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
                       </>
                     )}
                     {swapPieces.map((p) =>
-                      `${tr(t, `slot_${p.slot}`)} ${p.set ? name(p.set) : ""} ${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`
+                      `${tr(t, `slot_${p.slot}`)} ${p.set ? name(p.set) : ""} ${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}${fmtSubstats(p, t, lang)}`
                     ).join(" · ")}
                   </li>
                 );
               })}
-          </ul>
-        </div>
-      )}
+            </ul>
+          </div>
+        );
+      })()}
       {members && (
         <div className="wp-members">
           {members.map((m) => (
@@ -380,7 +397,7 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
                             · <span className={gain > pm ? "st-gain" : "muted"}>{line(b)}</span>
                           </div>
                           <div className="small muted">
-                            {b.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}`).join(" · ")}
+                            {b.pieces.map((p) => `${tr(t, `slot_${p.slot}`)} : ${p.set ? `${name(p.set)}, ` : ""}${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.current ? ` (${t.st_wearing})` : p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}${fmtSubstats(p, t, lang)}`).join(" · ")}
                           </div>
                           <WhyView t={t} lang={lang} name={name} before={b.before} after={b.after} />
                         </li>

@@ -34,8 +34,28 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
   const icons = useIcons();
   const [element, setElement] = useState<Element | null>(null);
   const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"default" | "level" | "cons" | "incomplete">("default");
+  const [sortBy, setSortBy] = useState<"default" | "dps" | "level" | "cons" | "incomplete">("default");
   const [statusFilter, setStatusFilter] = useState<"all" | "incomplete" | "gaps">("all");
+  const [bestByChar, setBestByChar] = useState<Map<string, { dps: number; rank: number }>>(new Map());
+  useEffect(() => {
+    if (!view) return;
+    let live = true;
+    Promise.all([
+      api.gcsimAnalysis(false, false).catch(() => null),
+      api.gcsimAnalysis(true, true).catch(() => null),
+    ]).then(([cur, pot]) => {
+      if (!live) return;
+      const ranked = (cur?.analysis.ranked.length ? cur : pot)?.analysis.ranked.filter((r) => (r.targets ?? 1) === 1) ?? [];
+      const map = new Map<string, { dps: number; rank: number }>();
+      ranked.forEach((r, i) => {
+        for (const c of r.team) {
+          if (!map.has(c)) map.set(c, { dps: r.dps, rank: i + 1 });
+        }
+      });
+      setBestByChar(map);
+    });
+    return () => { live = false; };
+  }, [view]);
   const gaps = useMemo(() => new Set(view?.gcsimGaps.map((g) => g.character) ?? []), [view]);
   const list = useMemo(() => {
     const base = (view?.audit.characters ?? [])
@@ -51,6 +71,9 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
     const builds = view?.builds ?? {};
     return [...base].sort((a, b) => {
       const rarDiff = (b.rarity ?? 0) - (a.rarity ?? 0);
+      if (sortBy === "dps") {
+        return (bestByChar.get(b.key)?.dps ?? 0) - (bestByChar.get(a.key)?.dps ?? 0) || rarDiff;
+      }
       if (sortBy === "level") {
         return (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0) || rarDiff;
       }
@@ -62,7 +85,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
       const incB = (!b.weapon ? 2 : 0) + (b.artifactCount < 5 ? 1 : 0);
       return incB - incA || rarDiff || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
     });
-  }, [view, element, query, sortBy, statusFilter, gaps]);
+  }, [view, element, query, sortBy, statusFilter, gaps, bestByChar]);
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
 
@@ -79,6 +102,7 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
           <input className="search" placeholder={t.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t.search} />
           <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.ro_sortDefault}>
             <option value="default">{t.ro_sortDefault}</option>
+            {bestByChar.size > 0 && <option value="dps">{t.ro_sortDps}</option>}
             <option value="level">{t.ro_sortLevel}</option>
             <option value="cons">{t.ro_sortCons}</option>
             <option value="incomplete">{t.ro_sortIncomplete}</option>
@@ -107,7 +131,15 @@ export function Roster({ t, lang, view, selected, setSelected, nav }: Props) {
                 </div>
                 <Stars n={c.rarity} />
                 <div className="char-meta">
-                  {b && <span>{fill(t.ro_level, { n: b.level })} · <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span></span>}
+                  {b && (
+                    <span>
+                      {fill(t.ro_level, { n: b.level })} · <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span>
+                      {(() => {
+                        const hit = bestByChar.get(c.key);
+                        return hit && hit.rank <= 20 ? <> · <span className="st-gain">#{hit.rank}</span></> : null;
+                      })()}
+                    </span>
+                  )}
                   {c.weapon ? (
                     <span className="char-wp-pill">
                       <GameIcon src={b?.weapon ? iconUrl(icons, b.weapon.key) : undefined} />

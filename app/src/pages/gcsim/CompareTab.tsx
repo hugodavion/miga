@@ -32,16 +32,22 @@ export function Compare({ t, lang, r, others, rankOf, name, element }: {
       </div>
     );
   };
+  const top1 = others.find((x) => (rankOf.get(x.entryId) ?? 0) === 1);
   return (
     <section className="tm-box">
       <h4>{t.cmp_title}</h4>
-      <label className="tm-with">
-        <span className="small">{t.cmp_with}</span>
-        <select className="select narrow" value={other} onChange={(e) => setOther(e.target.value)}>
-          <option value="">—</option>
-          {others.map((x) => <option key={x.entryId} value={x.entryId}>{`#${rankOf.get(x.entryId) ?? 0} · ${x.team.map(name).join(" · ")}`}</option>)}
-        </select>
-      </label>
+      <div className="row" style={{ marginTop: 0, gap: 10, alignItems: "center" }}>
+        <label className="tm-with">
+          <span className="small">{t.cmp_with}</span>
+          <select className="select narrow" value={other} onChange={(e) => setOther(e.target.value)}>
+            <option value="">—</option>
+            {others.map((x) => <option key={x.entryId} value={x.entryId}>{`#${rankOf.get(x.entryId) ?? 0} · ${x.team.map(name).join(" · ")}`}</option>)}
+          </select>
+        </label>
+        {top1 && other !== top1.entryId && (
+          <button className="btn ghost small" onClick={() => setOther(top1.entryId)}>{t.cmp_vsTop1}</button>
+        )}
+      </div>
       {o && (
         <>
           <TwinBars names={[fill(t.gc_rankOf, { n: rankOf.get(r.entryId) ?? 0 }), fill(t.gc_rankOf, { n: rankOf.get(o.entryId) ?? 0 })]}
@@ -64,29 +70,31 @@ export function Compare({ t, lang, r, others, rankOf, name, element }: {
   );
 }
 
-/** The exact gcsim configuration of a team, to read or copy (shown on request). */
+/** The exact gcsim configuration of a team, loaded immediately when the tab opens. */
 export function ConfigView({ t, entryId, name, potential = false, maxLevels = false }: {
   t: Strings; entryId: string; name: (k: string) => string; potential?: boolean; maxLevels?: boolean;
 }) {
   const [text, setText] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  useEffect(() => { setText(null); setOpen(false); setCopied(false); }, [entryId, potential, maxLevels]);
-  const show = () => {
-    setOpen(!open);
-    if (text === null) api.gcsimConfig(entryId, potential, maxLevels).then(setText).catch((e) => setText(errorText(t, e, name)));
-  };
+  useEffect(() => {
+    let live = true;
+    setText(null);
+    setCopied(false);
+    api.gcsimConfig(entryId, potential, maxLevels)
+      .then((res) => live && setText(res))
+      .catch((e) => live && setText(errorText(t, e, name)));
+    return () => { live = false; };
+  }, [entryId, potential, maxLevels]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="tm-config">
       <div className="tm-actions">
-        <button className="btn ghost small" onClick={show} aria-expanded={open}>{open ? t.gc_configHide : t.gc_configShow}</button>
-        {open && text && (
+        {text && (
           <button className="btn ghost small" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
             {copied ? t.gc_configCopied : t.gc_configCopy}
           </button>
         )}
       </div>
-      {open && <pre className="tm-config-text">{text ?? "…"}</pre>}
+      <pre className="tm-config-text">{text ?? "…"}</pre>
     </section>
   );
 }
@@ -109,7 +117,11 @@ export function SourceBar({ t, lang, entryId, fights, tag, potential = false, ma
       <span className="tm-source-tag small" title={fill(t.src_help, { v: tag })}>
         {fill(t.src_tag, { v: tag, it: fmt(fights, lang) })}
       </span>
-      <button className="btn ghost small" onClick={() => api.kqmOpen(entryId).catch((e) => setError(errorText(t, e)))}>{t.src_kqm} ↗</button>
+      {entryId.startsWith("custom:") ? (
+        <span className="tag">{t.src_custom}</span>
+      ) : (
+        <button className="btn ghost small" onClick={() => api.kqmOpen(entryId).catch((e) => setError(errorText(t, e)))}>{t.src_kqm} ↗</button>
+      )}
       <button className="btn ghost small" onClick={() => setAsk(!ask)} aria-expanded={ask}>{t.src_view}</button>
       {ask && (
         <div className="tm-source-ask small">

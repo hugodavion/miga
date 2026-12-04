@@ -499,6 +499,11 @@ fn piece_view(acc: &Account, character: &str, i: usize) -> SetPiece {
         level: a.level,
         current: a.equipped_by.as_deref() == Some(character),
         held_by: a.equipped_by.clone().filter(|h| h != character),
+        substats: a
+            .substats
+            .iter()
+            .map(|s| (s.key.good_key().to_string(), s.value))
+            .collect(),
     }
 }
 

@@ -243,7 +243,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               )}
               {error && <p className="small warn" style={{ margin: 0 }}>{error}</p>}
 
-              <div className="tm-filters">
+              <div className={`tm-filters ${hasActiveFilters ? "active" : ""}`}>
                 {targetCounts.length > 1 && (
                   <div className="segmented small-seg" role="group" aria-label={t.gc_targets}>
                     {targetCounts.map(([n, c]) => (
@@ -386,7 +386,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             {current && (
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
-                others={filtered.filter((x) => x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
+                others={ranked.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
                 potential={potential} maxLevels={!!saved?.analysis.maxLevels}
                 otherDps={otherDpsByEntry.get(current.entryId)} nav={nav}
                 fav={favorites.has(current.entryId)} onToggleFav={() => toggleFav(current.entryId)}

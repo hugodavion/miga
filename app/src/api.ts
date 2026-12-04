@@ -132,7 +132,7 @@ export interface ArtifactAdvice {
   combined: { baseDps: number; baseSd: number; dps: number; sd: number; iterations: number } | null;
 }
 /** One member wearing four pieces of one set, or 2 + 2 of two sets (crates/miga-gcsim, `optimize::sets`). */
-export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; set?: string; mainStat: string; level: number; current: boolean; heldBy: string | null }
+export interface SetPiece { slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; artifact: number; set?: string; mainStat: string; level: number; current: boolean; heldBy: string | null; substats?: [string, number][] }
 export interface SetTrial { set: string; second?: string | null; pieces: SetPiece[]; dps: number; sd: number; baseDps: number; baseSd: number; iterations: number; before?: Why | null; after?: Why | null; }
 export interface SetAdvice { measured: number; members: { character: string; sets: SetTrial[] }[] }
 /** Hypothetical 4-piece set bonus tested at equal stats (farming guide). */

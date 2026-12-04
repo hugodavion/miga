@@ -492,6 +492,12 @@ const fr = {
   ro_filterAll: "Tous",
   ro_filterIncomplete: "Incomplets",
   ro_filterGaps: "Hors gcsim",
+  src_custom: "Rotation personnalisée",
+  cmp_vsTop1: "Comparer avec #1",
+  ro_sortDps: "Tri : meilleur DPS d'équipe",
+  forgetConfirm: "Confirmer l'oubli ?",
+  hm_inventory: "Inventaire",
+  hm_inventorySub: "{w} armes · {a} artéfacts · {lv90} niv. 90",
 };
 
 const en: typeof fr = {
@@ -984,6 +990,12 @@ const en: typeof fr = {
   ro_filterAll: "All",
   ro_filterIncomplete: "Needs gear",
   ro_filterGaps: "Not in gcsim",
+  src_custom: "Custom rotation",
+  cmp_vsTop1: "Compare with #1",
+  ro_sortDps: "Sort: best team DPS",
+  forgetConfirm: "Confirm forget?",
+  hm_inventory: "Inventory",
+  hm_inventorySub: "{w} weapons · {a} artifacts · {lv90} lvl 90",
 };
 
 export type Strings = typeof fr;

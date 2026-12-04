@@ -16,7 +16,8 @@
 .tm-track { display: block; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .tm-track.thin { height: 4px; }
 .tm-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--red) 0%, var(--gold) 100%); transition: width 0.35s ease; }
-.tm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.tm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); transition: border-color 0.15s ease; }
+.tm-filters.active { border-color: rgba(232, 190, 86, 0.55); box-shadow: 0 0 12px rgba(232, 190, 86, 0.08); }
 .tm-search { flex: 1 1 100%; min-width: 0; }
 .tm-chips { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
 .tm-chip {

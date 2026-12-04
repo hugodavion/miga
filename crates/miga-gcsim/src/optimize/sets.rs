@@ -61,6 +61,9 @@ pub struct SetPiece {
     pub current: bool,
     /// Who wears it in the export, when it is someone else (outside the team).
     pub held_by: Option<String>,
+    /// Piece substats (GOOD key + value) so the player can identify the exact artifact in-game.
+    #[serde(default)]
+    pub substats: Vec<(String, f64)>,
 }
 
 /// One member wearing four pieces of one set, or two pieces each of two sets.
@@ -227,6 +230,11 @@ fn piece(acc: &Account, character: &str, i: usize) -> SetPiece {
         level: a.level,
         current: a.equipped_by.as_deref() == Some(character),
         held_by: a.equipped_by.clone().filter(|h| h != character),
+        substats: a
+            .substats
+            .iter()
+            .map(|s| (s.key.good_key().to_string(), s.value))
+            .collect(),
     }
 }
 
