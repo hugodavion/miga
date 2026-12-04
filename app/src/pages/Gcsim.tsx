@@ -27,8 +27,9 @@ interface Props {
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false }: Props) {
-  const { busy, progress, error, epoch } = useAnalysisStore();
+  const { busy, busyPotential, progress, error, epoch } = useAnalysisStore();
   const maxLevels = potential;
+  const showProgress = busy === "analyze" && progress && (busyPotential === null || busyPotential === potential);
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
@@ -61,7 +62,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
     // A new analysis replaces the precise runs of the old one.
     if (what === "analyze") setPrecise({});
-    runAnalysisAction(what, f, (e) => errorText(t, e, name));
+    runAnalysisAction(what, f, (e) => errorText(t, e, name), what === "analyze" ? potential : null);
   };
   const runPrecise = (id: string) => {
     setRunning(id);
@@ -84,9 +85,12 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     for (const r of ranked) m.set(r.targets ?? 1, (m.get(r.targets ?? 1) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => a[0] - b[0]);
   }, [ranked]);
+  const activeTargets = targetCounts.length > 0 && !targetCounts.some(([n]) => n === targets)
+    ? targetCounts[0][0]
+    : targets;
   const chars = useMemo(() => [...new Set(ranked.flatMap((r) => r.team))].sort((a, b) => name(a).localeCompare(name(b), lang)),
     [ranked, view]); // eslint-disable-line react-hooks/exhaustive-deps
-  const filtered = ranked.filter((r) => (r.targets ?? 1) === targets && (!withChar || r.team.includes(withChar)));
+  const filtered = ranked.filter((r) => (r.targets ?? 1) === activeTargets && (!withChar || r.team.includes(withChar)));
   const list = filtered;
   const best = filtered[0]?.dps ?? 1;
   const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
@@ -125,7 +129,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 action={analyzeButton || null} />
             </section>
           )}
-          {busy === "analyze" && progress && (
+          {showProgress && (
             <div className="gc-progress">
               <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
               <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
@@ -142,7 +146,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               {analyzeButton}
               {saved && !saved.current && !busy && <p className="small warn" style={{ margin: 0 }}>{t.gc_analysisStale}</p>}
 
-              {busy === "analyze" && progress && (
+              {showProgress && (
                 <div className="gc-progress">
                   <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
                   <span className="small">{fill(t.gc_progress, { done: progress.done, total: progress.total })}</span>
@@ -155,7 +159,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 {targetCounts.length > 1 && (
                   <div className="segmented small-seg" role="group" aria-label={t.gc_targets}>
                     {targetCounts.map(([n, c]) => (
-                      <button key={n} className={targets === n ? "on" : ""} aria-pressed={targets === n}
+                      <button key={n} className={activeTargets === n ? "on" : ""} aria-pressed={activeTargets === n}
                         onClick={() => { setTargets(n); setSelected(null); }}>
                         {fill(n === 1 ? t.gc_oneTarget : t.gc_nTargets, { n })} ({c})
                       </button>

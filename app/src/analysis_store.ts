@@ -10,6 +10,8 @@ export interface AnalysisUiState {
   potential: boolean;
   maxLevels: boolean;
   busy: BusyKind;
+  /** Which tab ("current" vs "potential") triggered the active analysis, if any. */
+  busyPotential: boolean | null;
   progress: { done: number; total: number } | null;
   error: string | null;
   /** Bumped each time a background action completes so Gcsim refreshes its saved data. */
@@ -20,6 +22,7 @@ let state: AnalysisUiState = {
   potential: sessionStorage.getItem("teams-potential") === "1",
   maxLevels: true,
   busy: null,
+  busyPotential: null,
   progress: null,
   error: null,
   epoch: 0,
@@ -66,14 +69,15 @@ export function runAnalysisAction(
   what: Exclude<BusyKind, null>,
   fn: () => Promise<unknown>,
   formatError: (e: unknown) => string,
+  forPotential: boolean | null = null,
 ) {
   if (state.busy) return;
   if (what === "analyze") ensureProgressListener();
-  patch({ busy: what, error: null, progress: null });
+  patch({ busy: what, busyPotential: forPotential, error: null, progress: null });
   fn()
     .then(() => patch({ epoch: state.epoch + 1 }))
     .catch((e) => patch({ error: formatError(e) }))
-    .finally(() => patch({ busy: null, progress: null }));
+    .finally(() => patch({ busy: null, busyPotential: null, progress: null }));
 }
 
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };

@@ -66,6 +66,17 @@ fn analysis_file(
     }
 }
 
+/// Writes JSON atomically (`.tmp` then rename) so a crash or power loss never
+/// leaves a half-written corrupted file on disk.
+fn write_atomic(path: &std::path::Path, content: &str) -> Result<(), String> {
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, content).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
 /// The last analysis, if any (flagged when the builds or rotations changed since).
 #[tauri::command]
 pub fn gcsim_analysis(
@@ -76,10 +87,17 @@ pub fn gcsim_analysis(
 ) -> CmdResult<Option<SavedAnalysis>> {
     let pot = potential.unwrap_or(false);
     let max_lv = pot && max_levels.unwrap_or(true);
-    let Ok(t) = std::fs::read_to_string(analysis_file(&app, pot, max_lv)?) else {
+    let path = analysis_file(&app, pot, max_lv)?;
+    let Ok(t) = std::fs::read_to_string(&path) else {
         return Ok(None);
     };
-    let mut saved: SavedAnalysis = serde_json::from_str(&t).map_err(|e| e.to_string())?;
+    let mut saved: SavedAnalysis = match serde_json::from_str(&t) {
+        Ok(s) => s,
+        Err(e) => {
+            crate::log::error("analysis load", &format!("{}: {e}", path.display()));
+            return Ok(None);
+        }
+    };
     let fetched = rotations(&app, &state)?.map(|c| c.fetched_at).unwrap_or(0);
     let tag = active_release(&app)?.tag;
     let guard = state.account.lock().map_err(|e| e.to_string())?;
@@ -162,11 +180,10 @@ pub async fn gcsim_analyze(
         )
         .ok_or(CmdError::Cancelled)?;
         known.extend(measured);
-        std::fs::write(
+        write_atomic(
             &measured_out,
-            serde_json::to_string(&known).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+            &serde_json::to_string(&known).map_err(|e| e.to_string())?,
+        )?;
         let saved = SavedAnalysis {
             fingerprint: fingerprint(&acc, cache.fetched_at, &tag),
             created: now(),
@@ -174,11 +191,10 @@ pub async fn gcsim_analyze(
             analysis,
             current: true,
         };
-        std::fs::write(
+        write_atomic(
             &out,
-            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+            &serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )?;
         Ok(saved)
     })
     .await
@@ -303,16 +319,14 @@ pub async fn gcsim_refine_top(
                 .cmp(&y.targets)
                 .then(y.dps.total_cmp(&x.dps))
         });
-        std::fs::write(
+        write_atomic(
             &measured_out,
-            serde_json::to_string(&known).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
-        std::fs::write(
+            &serde_json::to_string(&known).map_err(|e| e.to_string())?,
+        )?;
+        write_atomic(
             &out_path,
-            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+            &serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )?;
         Ok(saved)
     })
     .await

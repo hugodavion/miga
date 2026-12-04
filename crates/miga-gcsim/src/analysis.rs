@@ -967,9 +967,22 @@ pub fn analyze(
         .enumerate()
         .flat_map(|(g, es)| es.iter().map(move |e| (g, *e)))
         .collect();
-    let total = jobs.len() + opts.confirm.min(groups.len()) + 3 * opts.confirm_multi;
+    // Exact confirmation count: top `opts.confirm` for 1-target + `opts.confirm_multi` per
+    // multi-target bucket actually present in `groups`.
+    let mut target_buckets: BTreeMap<u32, usize> = BTreeMap::new();
+    for es in &groups {
+        if let Some(e) = es.first() {
+            *target_buckets.entry(e.target_count.max(1)).or_default() += 1;
+        }
+    }
+    let confirm_total: usize = target_buckets
+        .iter()
+        .map(|(&tg, &cnt)| cnt.min(if tg == 1 { opts.confirm } else { opts.confirm_multi }))
+        .sum();
+    let total = (jobs.len() + confirm_total).max(1);
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
+    let emit_progress = |d: usize| progress(d.min(total), total);
     let results: Mutex<Vec<Outcome>> = Mutex::new(Vec::new());
     let by_key: BTreeMap<String, String> = acc
         .characters
@@ -1021,7 +1034,7 @@ pub fn analyze(
     };
     std::thread::scope(|s| {
         for w in 0..opts.workers.max(1) {
-            let (jobs, next, done, results, stopped, config_for, group_accounts, by_key) = (
+            let (jobs, next, done, results, stopped, config_for, group_accounts, by_key, emit_progress) = (
                 &jobs,
                 &next,
                 &done,
@@ -1030,6 +1043,7 @@ pub fn analyze(
                 &config_for,
                 &group_accounts,
                 &by_key,
+                &emit_progress,
             );
             s.spawn(move || {
                 while !stopped() {
@@ -1091,7 +1105,7 @@ pub fn analyze(
                                 .lock()
                                 .expect("results")
                                 .push((g, e, None, None, Err(false)));
-                            progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
+                            emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
                             continue;
                         }
                         if opts.max_levels {
@@ -1124,7 +1138,7 @@ pub fn analyze(
                         .lock()
                         .expect("results")
                         .push((g, e, key, owned_override, r));
-                    progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
+                    emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
                 }
             });
         }
@@ -1311,11 +1325,12 @@ pub fn analyze(
                 }
             }
         }
-        progress(done.fetch_add(1, Ordering::SeqCst) + 1, total);
+        emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
     }
     if stopped() {
         return None;
     }
+    emit_progress(total);
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
         .into_iter()
