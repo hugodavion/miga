@@ -68,6 +68,14 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       : " · " + fill(t.gc_etaSec, { s: rem });
   })();
   const [status, setStatus] = useState<GcsimStatus | null>(null);
+  const [syncFetched, setSyncFetched] = useState(0);
+  useEffect(() => {
+    if (busy !== "sync") { setSyncFetched(0); return; }
+    let unlisten: (() => void) | undefined;
+    api.onKqmSyncProgress?.((n) => setSyncFetched(n)).then((fn) => { unlisten = fn; }).catch(() => {});
+    return () => { unlisten?.(); };
+  }, [busy]);
+  const syncLabel = syncFetched > 0 ? `${t.gc_syncing} (${syncFetched.toLocaleString(lang)})` : t.gc_syncing;
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
   const [otherSaved, setOtherSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
@@ -275,7 +283,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
               <Step n={2} done={status.cached > 0} now={status.installed && !status.cached} title={t.gc_step2}
                 text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
-                action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? t.gc_syncing : status.cached ? t.gc_resync : t.gc_sync}</button>} />
+                action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? syncLabel : status.cached ? t.gc_resync : t.gc_sync}</button>} />
               <Step n={3} done={!!saved?.current} now={ready && !saved?.current} title={t.gc_step3}
                 text={saved ? (saved.current ? fill(t.gc_analysisDone, { n: saved.analysis.ranked.length, date: new Date(saved.created * 1000).toLocaleDateString(lang) }) : t.gc_analysisStale) : t.gc_analysisAsk}
                 action={analyzeButton || null} />
@@ -409,7 +417,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                       </button>
                     )}
                     <button className="btn ghost small" disabled={locked} onClick={() => act("sync", api.kqmSync)}>
-                      {busy === "sync" ? t.gc_syncing : t.gc_resync}
+                      {busy === "sync" ? syncLabel : t.gc_resync}
                     </button>
                   </div>
                   <div className="row" style={{ justifyContent: "space-between", marginTop: 0 }}>

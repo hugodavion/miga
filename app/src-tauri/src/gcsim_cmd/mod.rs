@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use tauri::Emitter;
 
 pub mod advice;
 pub mod analysis;
@@ -365,11 +366,14 @@ pub async fn kqm_sync(
     state: tauri::State<'_, AppState>,
 ) -> CmdResult<usize> {
     let path = cache_path(&app)?;
+    let app_ev = app.clone();
     let cache = tauri::async_runtime::spawn_blocking(move || -> Result<Cache, String> {
-        let entries: Vec<Entry> = net::fetch_all(100, 200)?
-            .into_iter()
-            .filter(|e| e.valid)
-            .collect();
+        let entries: Vec<Entry> = net::fetch_all_with_progress(100, 200, |n| {
+            let _ = app_ev.emit("kqm-sync-progress", n);
+        })?
+        .into_iter()
+        .filter(|e| e.valid)
+        .collect();
         let cache = Cache {
             fetched_at: now(),
             entries,

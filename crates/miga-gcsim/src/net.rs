@@ -6,6 +6,17 @@ use crate::run::Release;
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::Path;
+use std::time::Duration;
+
+/// Builds a ureq HTTP agent with explicit connect and global timeouts so a
+/// stalled TCP socket or hung server can never freeze the UI indefinitely.
+fn http_agent(timeout_secs: u64) -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_global(Some(Duration::from_secs(timeout_secs)))
+        .build()
+        .into()
+}
 
 /// SHA-256 of a file, in lowercase hex.
 pub fn sha256_file(path: &Path) -> Result<String, String> {
@@ -31,7 +42,8 @@ pub fn install(dest: &Path, release: &Release) -> Result<(), String> {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     let tmp = dest.with_extension("download");
-    let mut resp = ureq::get(release.url.as_ref())
+    let mut resp = http_agent(180)
+        .get(release.url.as_ref())
         .call()
         .map_err(|e| e.to_string())?;
     let mut bytes = Vec::with_capacity(release.size.min(MAX_SIZE) as usize);
@@ -114,7 +126,8 @@ pub fn parse_release(json: &str) -> Result<Release, String> {
 
 /// gcsim's latest final release, as GitHub describes it.
 pub fn latest_release() -> Result<Release, String> {
-    let body = ureq::get("https://api.github.com/repos/genshinsim/gcsim/releases/latest")
+    let body = http_agent(30)
+        .get("https://api.github.com/repos/genshinsim/gcsim/releases/latest")
         .header("Accept", "application/vnd.github+json")
         .call()
         .map_err(|e| e.to_string())?
@@ -128,20 +141,49 @@ pub fn latest_release() -> Result<Release, String> {
 
 /// All entries of the KQM Sim Database, page by page.
 pub fn fetch_all(page: u32, max_pages: u32) -> Result<Vec<Entry>, String> {
+    fetch_all_with_progress(page, max_pages, |_| {})
+}
+
+/// All entries of the KQM Sim Database, page by page, with per-page timeout,
+/// transient retry, and live progress callback (total valid/raw entries fetched).
+pub fn fetch_all_with_progress(
+    page: u32,
+    max_pages: u32,
+    mut on_progress: impl FnMut(usize),
+) -> Result<Vec<Entry>, String> {
+    let agent = http_agent(30);
     let mut all = Vec::new();
     for p in 0..max_pages {
         let url = kqm::query_url(None, page, p * page);
-        let body = ureq::get(&url)
-            .call()
-            .map_err(|e| e.to_string())?
-            .body_mut()
-            .with_config()
-            .limit(50 * 1024 * 1024)
-            .read_to_string()
-            .map_err(|e| e.to_string())?;
+        let mut last_err = String::new();
+        let mut body = None;
+        for attempt in 0..3 {
+            match agent.get(&url).call() {
+                Ok(mut resp) => {
+                    match resp
+                        .body_mut()
+                        .with_config()
+                        .limit(50 * 1024 * 1024)
+                        .read_to_string()
+                    {
+                        Ok(text) => {
+                            body = Some(text);
+                            break;
+                        }
+                        Err(e) => last_err = format!("db.kqm.gg page {}: {e}", p + 1),
+                    }
+                }
+                Err(e) => last_err = format!("db.kqm.gg page {}: {e}", p + 1),
+            }
+            if attempt < 2 {
+                std::thread::sleep(Duration::from_secs(1));
+            }
+        }
+        let body = body.ok_or(last_err)?;
         let entries = kqm::parse_entries(&body)?;
         let n = entries.len();
         all.extend(entries);
+        on_progress(all.len());
         if n < page as usize {
             break;
         }
@@ -180,11 +222,13 @@ pub fn fetch_catalog_keys(tag: &str) -> Result<crate::Keys, String> {
     {
         return Err(format!("invalid release tag: {tag}"));
     }
+    let agent = http_agent(30);
     let fetch = |file: &str| -> Result<std::collections::BTreeSet<String>, String> {
         let url = format!(
             "https://raw.githubusercontent.com/genshinsim/gcsim/{tag}/pkg/catalog/{file}"
         );
-        let body = ureq::get(&url)
+        let body = agent
+            .get(&url)
             .call()
             .map_err(|e| format!("{file}: {e}"))?
             .body_mut()

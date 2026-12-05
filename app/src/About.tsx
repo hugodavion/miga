@@ -105,6 +105,13 @@ function Updates({ t, lang, app, status, onChanged }: { t: Strings; lang: Lang; 
   const [latest, setLatest] = useState<GcsimRelease | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [syncFetched, setSyncFetched] = useState(0);
+  useEffect(() => {
+    if (busy !== "sync") { setSyncFetched(0); return; }
+    let unlisten: (() => void) | undefined;
+    api.onKqmSyncProgress?.((n) => setSyncFetched(n)).then((fn) => { unlisten = fn; }).catch(() => {});
+    return () => { unlisten?.(); };
+  }, [busy]);
   const run = <T,>(what: NonNullable<typeof busy>, f: () => Promise<T>, then: (x: T) => void) => {
     setBusy(what);
     setError(null);
@@ -168,7 +175,7 @@ function Updates({ t, lang, app, status, onChanged }: { t: Strings; lang: Lang; 
         </p>
         <div className="row">
           <button className="btn ghost small" disabled={!!busy} onClick={() => run("sync", api.kqmSync, () => {})}>
-            {busy === "sync" ? t.gc_syncing : t.up_rotationsSync}
+            {busy === "sync" ? (syncFetched > 0 ? `${t.gc_syncing} (${syncFetched.toLocaleString(lang)})` : t.gc_syncing) : t.up_rotationsSync}
           </button>
         </div>
       </div>

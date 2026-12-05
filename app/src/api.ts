@@ -231,4 +231,6 @@ export const api = {
   watchFolderClear: () => invoke<void>("watch_folder_clear"),
   onWatchImport: (cb: (payload: WatchImportPayload) => void) =>
     listen<WatchImportPayload>("watch-import", (e) => cb(e.payload)).catch(() => () => {}),
+  onKqmSyncProgress: (cb: (fetched: number) => void) =>
+    listen<number>("kqm-sync-progress", (e) => cb(e.payload)).catch(() => () => {}),
 };
