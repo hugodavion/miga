@@ -584,6 +584,11 @@ const fr = {
   wf_guideStep2a: "Clique sur « Choisir un dossier » ci-dessus et sélectionne ce même dossier.",
   wf_guideStep2b: "Dès qu'un nouveau fichier .json au format GOOD y apparaît, M.I.G.A. le détecte en arrière-plan et met à jour ton compte automatiquement (tous les autres fichiers du dossier sont ignorés).",
   wf_guideOptional: "100 % optionnel : le glisser-déposer manuel fonctionne toujours et tu peux désactiver la surveillance en 1 clic.",
+  up_appBanner: "Nouvelle version de M.I.G.A. disponible (v{v}).",
+  up_appBannerBtn: "Installer et redémarrer",
+  err_netOffline: "Impossible de joindre le serveur ({service}) — vérifie ta connexion Internet ou réessaie plus tard. Tes données locales restent utilisables hors ligne.",
+  err_netRateLimit: "Limite de requêtes atteinte sur GitHub — réessaie dans quelques minutes. Tes données locales restent utilisables.",
+  err_netChecksum: "Le fichier téléchargé pour gcsim est incomplet ou corrompu (vérification SHA-256 échouée) et a été supprimé par sécurité. Réessaie le téléchargement.",
 };
 
 const en: typeof fr = {
@@ -1168,6 +1173,11 @@ const en: typeof fr = {
   wf_guideStep2a: "Click \"Choose export folder\" above and pick that same folder.",
   wf_guideStep2b: "Whenever a newer valid GOOD .json file lands there, M.I.G.A. detects it in the background and re-imports your account automatically (all other files in the folder are safely ignored).",
   wf_guideOptional: "100% optional: manual drag-and-drop always works, and you can disable watching in 1 click.",
+  up_appBanner: "New M.I.G.A. version available (v{v}).",
+  up_appBannerBtn: "Install & restart",
+  err_netOffline: "Could not reach {service} — check your internet connection or try again later. Your local data still works offline.",
+  err_netRateLimit: "GitHub API rate limit reached — please wait a few minutes and try again. Your local data still works normally.",
+  err_netChecksum: "The downloaded gcsim binary failed SHA-256 verification (incomplete or corrupted) and was safely removed. Please try downloading again.",
 };
 
 export type Strings = typeof fr;

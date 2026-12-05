@@ -1,8 +1,9 @@
 import { forgetAdvice, useAnyAdviceRunning } from "./advice";
 import { setPotentialMode, useAnalysisStore } from "./analysis_store";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, type GcsimRelease, type ImportView } from "./api";
+import { api, type AppUpdate, type GcsimRelease, type ImportView } from "./api";
 import { fill, strings, type Lang } from "./i18n";
+import { errorText } from "./ui";
 import { IconHome, IconRoster, IconTeams } from "./Icons";
 import { Home } from "./pages/Home";
 import { Roster } from "./pages/Roster";
@@ -58,6 +59,8 @@ export function App() {
   const [epoch, setEpoch] = useState(0);
   const [gcsimUp, setGcsimUp] = useState<GcsimRelease | null>(null);
   const [upBusy, setUpBusy] = useState(false);
+  const [appUp, setAppUp] = useState<AppUpdate | null>(null);
+  const [appUpBusy, setAppUpBusy] = useState(false);
   const { busy: analysisBusy, busyPotential, progress: analysisProgress, epoch: analysisEpoch } = useAnalysisStore();
   const adviceBusy = useAnyAdviceRunning();
   useEffect(() => {
@@ -118,6 +121,14 @@ export function App() {
       .catch(() => {});
     return () => { live = false; };
   }, [epoch]);
+  // Silent startup check for a newer signed M.I.G.A. release (ignored if offline or unconfigured).
+  useEffect(() => {
+    let live = true;
+    api.appUpdateCheck?.()
+      .then((u) => { if (live && u) setAppUp(u); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
   useEffect(() => {
     if (json === null) return;
     setBusy(true);
@@ -268,6 +279,20 @@ export function App() {
           <div className="up-banner" role="alert">
             <span className="small warn">{t.error} : {error}</span>
             <button className="btn ghost small" onClick={() => setError(null)} aria-label={t.close}>×</button>
+          </div>
+        )}
+        {appUp && (
+          <div className="up-banner" role="status">
+            <span className="small">{fill(t.up_appBanner, { v: appUp.version })}</span>
+            <div className="row" style={{ marginTop: 0, gap: 8 }}>
+              <button className="btn small" disabled={appUpBusy} onClick={() => {
+                setAppUpBusy(true);
+                api.appUpdateInstall()
+                  .catch((e) => setError(errorText(t, e)))
+                  .finally(() => setAppUpBusy(false));
+              }}>{appUpBusy ? t.up_appInstalling : t.up_appBannerBtn}</button>
+              <button className="btn ghost small" disabled={appUpBusy} onClick={() => setAppUp(null)} aria-label={t.close}>×</button>
+            </div>
           </div>
         )}
         {gcsimUp && (

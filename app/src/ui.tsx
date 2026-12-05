@@ -51,9 +51,38 @@ export function problemText(t: Strings, p: Problem, name: (k: string) => string)
   }
 }
 
+/** Translates raw HTTP/DNS/transport errors into clear human-readable guidance
+ *  while keeping local non-network error messages intact. */
+function humanizeMessage(t: Strings, msg: string): string {
+  const low = msg.toLowerCase();
+  if (low.includes("does not match gcsim") && low.includes("sha-256")) {
+    return t.err_netChecksum;
+  }
+  if (low.includes("rate limit") || low.includes("status: 429") || (low.includes("github") && low.includes("status: 403"))) {
+    return t.err_netRateLimit;
+  }
+  const isNetwork =
+    low.includes("dns") ||
+    low.includes("failed to lookup") ||
+    low.includes("no such host") ||
+    low.includes("network is unreachable") ||
+    low.includes("connection refused") ||
+    low.includes("connection reset") ||
+    low.includes("timed out") ||
+    low.includes("error sending request") ||
+    low.includes("http status: 50") ||
+    low.includes("http status: 52") ||
+    low.includes("transport");
+  if (isNetwork) {
+    const service = low.includes("kqm") ? "db.kqm.gg" : low.includes("github") ? "GitHub" : "GitHub / db.kqm.gg";
+    return fill(t.err_netOffline, { service });
+  }
+  return msg;
+}
+
 /** A command error in the player's language; unknown shapes are shown as they are. */
 export function errorText(t: Strings, e: unknown, name: (k: string) => string = (k) => k): string {
-  if (typeof e === "string") return e;
+  if (typeof e === "string") return humanizeMessage(t, e);
   const x = e as CmdError | null;
   switch (x?.code) {
     case "notInstalled": return t.err_notInstalled;
@@ -65,8 +94,8 @@ export function errorText(t: Strings, e: unknown, name: (k: string) => string = 
     case "gcsim": return fill(t.err_gcsim, { message: x.message });
     case "timeout": return fill(t.err_timeout, { s: x.seconds });
     case "incompatible": return fill(t.err_incompatible, { tag: x.tag, list: x.mismatches.join(" ; ") });
-    case "other": return x.message;
-    default: return String(e);
+    case "other": return humanizeMessage(t, x.message);
+    default: return humanizeMessage(t, String(e));
   }
 }
 

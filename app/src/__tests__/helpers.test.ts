@@ -77,3 +77,15 @@ describe("abyssPairs", () => {
     expect(pairs).toHaveLength(0);
   });
 });
+
+describe("errorText network humanization", () => {
+  it("translates raw DNS, rate-limit, and SHA-256 errors into readable messages", () => {
+    expect(errorText(strings.en, { code: "other", message: "dns error: failed to lookup address for db.kqm.gg" }))
+      .toContain("db.kqm.gg");
+    expect(errorText(strings.fr, { code: "other", message: "http status: 429 rate limit exceeded" }))
+      .toContain("GitHub");
+    expect(errorText(strings.en, "downloaded file does not match gcsim v2.50.0 (size or SHA-256): removed"))
+      .toContain("SHA-256");
+    expect(errorText(strings.en, "custom local message")).toBe("custom local message");
+  });
+});
