@@ -1,6 +1,6 @@
-# M.I.G.A. — Genshin Impact Team Ranker & Build Optimizer
+# M.I.G.A. — Automated Genshin Impact Team Ranker & Build Optimizer
 
-A 100% local desktop app (**Windows, macOS & Linux**) that ranks **all** of your Genshin Impact teams and optimizes weapons, artifact sets, and full builds for your **entire roster**, powered by [gcsim](https://github.com/genshinsim/gcsim) and community rotations from the [KQM Sim Database](https://db.kqm.gg). Import your **GOOD JSON** export (from [teyvat.me](https://teyvat.me) / Leyline, Inventory Kamera, Irminsul, or Genshin Optimizer) and simulate everything locally on your machine — no account data ever leaves your computer.
+Unlike manual simulators or single-character optimizers where you have to pick a team, write rotation scripts, and configure buffs by hand, **M.I.G.A. automates the entire process across your whole account**. Drop your **GOOD JSON** export (from [teyvat.me](https://teyvat.me) / Leyline, Inventory Kamera, Irminsul, or Genshin Optimizer), and M.I.G.A. automatically matches your roster against thousands of [KQM Sim Database](https://db.kqm.gg) rotations, simulates **hundreds of playable teams at once** locally with [gcsim](https://github.com/genshinsim/gcsim), ranks them, and finds your best weapon, artifact, set, and talent upgrades — 100% locally on **Windows, macOS & Linux**, with no account data ever leaving your machine.
 
 <sub>*M.I.G.A. stands for **Make Itto Great Again** — just a fun name; the app works for every character on your account.*</sub>
 
