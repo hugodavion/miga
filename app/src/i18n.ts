@@ -566,6 +566,16 @@ const fr = {
   ro_backToTeam: "← Retour à l'équipe",
   ro_potBuildTitle: "Build simulé dans cette équipe potentielle",
   ro_potBuildNote: "Niv. 90 · talents ≥ 9/9/9 · meilleur set/arme de ton sac (+ sauvetage ER si besoin) utilisés pour le classement Potentiel.",
+  wf_title: "Auto-import depuis un dossier (optionnel)",
+  wf_desc: "Choisis ton dossier d'export local teyvat.me / Leyline (ou Téléchargements) : dès qu'un nouveau JSON GOOD y apparaît, M.I.G.A. le réimporte tout seul. Les autres fichiers sont ignorés.",
+  wf_choose: "Choisir un dossier",
+  wf_change: "Changer de dossier",
+  wf_scanNow: "Importer le dernier maintenant",
+  wf_disable: "Désactiver",
+  wf_watching: "Dossier surveillé :",
+  wf_lastFile: "Dernier fichier détecté : {file}",
+  wf_noneFound: "Aucun fichier JSON GOOD trouvé dans ce dossier.",
+  wf_autoImported: "Réimporté automatiquement : {file} ({n} personnages).",
 };
 
 const en: typeof fr = {
@@ -1132,6 +1142,16 @@ const en: typeof fr = {
   ro_backToTeam: "← Back to team",
   ro_potBuildTitle: "Build simulated in this potential team",
   ro_potBuildNote: "Lvl 90 · talents ≥ 9/9/9 · best owned set/weapon (+ ER rescue if needed) used for the Potential ranking.",
+  wf_title: "Auto-import from a folder (optional)",
+  wf_desc: "Point M.I.G.A. to your teyvat.me / Leyline local export folder (or Downloads): whenever a new GOOD JSON lands there, M.I.G.A. re-imports it automatically. Non-GOOD files are ignored.",
+  wf_choose: "Choose export folder",
+  wf_change: "Change folder",
+  wf_scanNow: "Import latest now",
+  wf_disable: "Disable",
+  wf_watching: "Watching folder:",
+  wf_lastFile: "Latest detected file: {file}",
+  wf_noneFound: "No valid GOOD JSON file found in this folder.",
+  wf_autoImported: "Auto-imported {file} ({n} characters).",
 };
 
 export type Strings = typeof fr;

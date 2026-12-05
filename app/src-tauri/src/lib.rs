@@ -2,6 +2,7 @@ pub(crate) mod gcsim_cmd;
 mod icons;
 mod log;
 mod updates;
+mod watch;
 
 use miga_account::extras::Extras;
 use miga_account::{ImportWarning, import::summary, import_good_str};
@@ -281,7 +282,9 @@ pub fn run() {
     }
     tauri::Builder::default()
         .plugin(updater.build())
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
+        .manage(watch::WatchState::default())
         .setup(|app| {
             if let Ok(dir) = app.path().app_data_dir() {
                 log::init(dir.clone());
@@ -289,10 +292,12 @@ pub fn run() {
                 let _ = std::fs::remove_dir_all(dir.join("gcsim").join("runs"));
             }
             gcsim_cmd::load_active_keys(app.handle());
+            watch::start(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
+                window.state::<watch::WatchState>().stop();
                 let state = window.state::<AppState>();
                 state.cancel.store(true, std::sync::atomic::Ordering::SeqCst);
                 if let Ok(mut slot) = state.viewer.lock()
@@ -343,7 +348,11 @@ pub fn run() {
             gcsim_cmd::simulate::gcsim_character_stats,
             save_account,
             load_account,
-            forget_account
+            forget_account,
+            watch::watch_folder_get,
+            watch::watch_folder_pick,
+            watch::watch_folder_scan_now,
+            watch::watch_folder_clear
         ])
         .run(tauri::generate_context!())
         .expect("error while running M.I.G.A.");

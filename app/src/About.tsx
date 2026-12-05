@@ -3,9 +3,13 @@ import { api, type AboutInfo, type AppUpdate, type CacheInfo, type GcsimRelease,
 import { errorText } from "./ui";
 import { fill, type Lang, type Strings } from "./i18n";
 import { IconClose } from "./Icons";
+import { WatchFolderCard } from "./WatchFolderCard";
 
 /** Versions of everything the app relies on, and the licences. */
-export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang; onClose: () => void; onChanged?: () => void }) {
+export function About({ t, lang, onClose, onChanged, onImportJson }: {
+  t: Strings; lang: Lang; onClose: () => void; onChanged?: () => void;
+  onImportJson?: (json: string, fileName?: string) => void;
+}) {
   const [info, setInfo] = useState<AboutInfo | null>(null);
   const [status, setStatus] = useState<GcsimStatus | null>(null);
   const [cache, setCache] = useState<CacheInfo | null>(null);
@@ -27,7 +31,7 @@ export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang;
   return (
     <div className="modal-back" onClick={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={t.ab_title} onClick={(e) => e.stopPropagation()}>
-        <header className="drawer-head">
+        <header className="drawer-head" style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <h2>{t.ab_title}</h2>
           <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
         </header>
@@ -59,6 +63,7 @@ export function About({ t, lang, onClose, onChanged }: { t: Strings; lang: Lang;
           </dl>
         )}
         {status && info && <Updates t={t} lang={lang} app={info.app} status={status} onChanged={() => { refresh(); onChanged?.(); }} />}
+        {onImportJson && <WatchFolderCard t={t} onImportJson={onImportJson} />}
         <h3>{t.ab_licences}</h3>
         <ul className="small ab-licences">
           <li>{t.ab_licGo}</li>

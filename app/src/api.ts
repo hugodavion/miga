@@ -1,5 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { Lang } from "./i18n";
+
+export interface WatchStatus {
+  folder: string | null;
+  lastFile: string | null;
+  lastImportedAt: number | null;
+}
+export interface WatchImportPayload {
+  fileName: string;
+  json: string;
+}
 
 export type Element = "anemo" | "geo" | "electro" | "dendro" | "hydro" | "pyro" | "cryo";
 export type WeaponType = "sword" | "claymore" | "polearm" | "catalyst" | "bow";
@@ -214,4 +225,10 @@ export const api = {
   gcsimSavedAdvice: (kind: string, entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),
   gcsimSimulate: (entryId: string, potential = false, maxLevels = false) => invoke<SimView>("gcsim_simulate", { entryId, potential, maxLevels }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
+  watchFolderGet: () => invoke<WatchStatus>("watch_folder_get"),
+  watchFolderPick: () => invoke<WatchStatus>("watch_folder_pick"),
+  watchFolderScanNow: () => invoke<WatchImportPayload | null>("watch_folder_scan_now"),
+  watchFolderClear: () => invoke<void>("watch_folder_clear"),
+  onWatchImport: (cb: (payload: WatchImportPayload) => void) =>
+    listen<WatchImportPayload>("watch-import", (e) => cb(e.payload)).catch(() => () => {}),
 };

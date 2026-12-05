@@ -70,10 +70,11 @@ export function App() {
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [staleTabs, setStaleTabs] = useState<{ cur: boolean; pot: boolean }>({ cur: false, pot: false });
   const manualImport = useRef(false);
+  const watchImportFile = useRef<string | null>(null);
   const dragDepth = useRef(0);
   const reimportRef = useRef<HTMLInputElement>(null);
 
-  const handleJsonText = (txt: string) => {
+  const handleJsonText = (txt: string, watchedFileName?: string) => {
     let parsed: unknown;
     try {
       parsed = JSON.parse(txt);
@@ -86,6 +87,7 @@ export function App() {
       return;
     }
     manualImport.current = true;
+    watchImportFile.current = watchedFileName ?? null;
     setJson(txt);
   };
 
@@ -100,6 +102,14 @@ export function App() {
 
   useEffect(() => { localStorage.setItem("lang", lang); }, [lang]);
   useEffect(() => { api.loadAccount().then((j) => j && setJson(j)).catch(() => {}); }, []);
+  // Listen for automatic GOOD JSON imports from the optional watched export folder.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    api.onWatchImport?.(({ fileName, json: txt }) => handleJsonText(txt, fileName))
+      .then((fn) => { unlisten = fn; })
+      .catch(() => {});
+    return () => { unlisten?.(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Silent startup check for a newer official gcsim release (never blocks or errors if offline).
   useEffect(() => {
     let live = true;
@@ -119,14 +129,20 @@ export function App() {
         setView(v);
         if (wasManual) {
           manualImport.current = false;
+          const watchedName = watchImportFile.current;
+          watchImportFile.current = null;
           setSelected(null);
           setCharCtx(null);
           setTeamsWith(null);
           setTeamsEntry(null);
           api.saveAccount(json).catch(() => {});
           try { localStorage.setItem("miga-imported-at", String(Math.floor(Date.now() / 1000))); } catch { /* ignore */ }
-          setImportNotice(fill(strings[lang].import_ok, { n: v.summary.characters }));
-          setTimeout(() => setImportNotice(null), 3500);
+          setImportNotice(
+            watchedName
+              ? fill(strings[lang].wf_autoImported, { file: watchedName, n: v.summary.characters })
+              : fill(strings[lang].import_ok, { n: v.summary.characters }),
+          );
+          setTimeout(() => setImportNotice(null), 4000);
         }
       })
       .catch((e) => {
@@ -297,7 +313,7 @@ export function App() {
         </div>
       </main>
 
-      {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} onChanged={() => { forgetAdvice(); setEpoch((e) => e + 1); }} />}
+      {aboutOpen && <About t={t} lang={lang} onClose={() => setAboutOpen(false)} onChanged={() => { forgetAdvice(); setEpoch((e) => e + 1); }} onImportJson={handleJsonText} />}
     </div>
   );
 }

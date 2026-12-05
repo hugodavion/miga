@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
 import { runAnalysisAction, setPotentialMode, useAnalysisStore } from "../analysis_store";
+import { WatchFolderCard } from "../WatchFolderCard";
 import { api, type GcsimStatus, type ImportView, type ImportWarning, type RankedAction, type SavedAnalysis } from "../api";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { errorText, Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
@@ -13,7 +14,7 @@ interface Props {
   view: ImportView | null;
   busy: boolean;
   error: string | null;
-  onFile: (text: string) => void;
+  onFile: (text: string, fileName?: string) => void;
   onForget: () => void;
   nav: Nav;
 }
@@ -311,6 +312,8 @@ export function Home(p: Props) {
       )}
 
       {view.warnings.length > 0 && <p className="small warn">{fill(t.wn_summary, { n: view.warnings.length })}</p>}
+
+      <WatchFolderCard t={t} onImportJson={p.onFile} />
 
       <details className="fineprint">
         <summary>{t.dataDetails}{view.warnings.length > 0 && ` · ${fill(t.wn_count, { n: view.warnings.length })}`}</summary>
