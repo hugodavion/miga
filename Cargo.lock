@@ -1957,7 +1957,7 @@ dependencies = [
 
 [[package]]
 name = "miga-account"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "serde",
  "serde_json",
@@ -1966,7 +1966,7 @@ dependencies = [
 
 [[package]]
 name = "miga-app"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "miga-account",
  "miga-audit",
@@ -1983,7 +1983,7 @@ dependencies = [
 
 [[package]]
 name = "miga-audit"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "miga-account",
  "miga-gamedata",
@@ -1992,7 +1992,7 @@ dependencies = [
 
 [[package]]
 name = "miga-gamedata"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "serde",
  "serde_json",
@@ -2001,7 +2001,7 @@ dependencies = [
 
 [[package]]
 name = "miga-gcsim"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "miga-account",
  "miga-gamedata",
@@ -2013,7 +2013,7 @@ dependencies = [
 
 [[package]]
 name = "miga-ingest"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "miga-gamedata",
  "serde_json",
