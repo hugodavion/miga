@@ -19,8 +19,8 @@ The interface is available in **English** (default) and **French** (`EN | FR` to
 
 1. Download the installer for your OS from the [GitHub Releases](https://github.com/hugodavion/miga/releases/latest) page:
    - **Windows (x64)**: `MIGA_x.x.x_x64-setup.exe`
-   - **macOS (Apple Silicon / Intel)**: `.dmg` *(from `v0.1.1`+ or build from source below)*
-   - **Linux (x64)**: `.AppImage` or `.deb` *(from `v0.1.1`+ or build from source below)*
+   - **macOS (Apple Silicon / Intel)**: `.dmg`
+   - **Linux (x64)**: `.AppImage` or `.deb`
 2. Export your Genshin account as **GOOD JSON** (recommended: [teyvat.me](https://teyvat.me) / Leyline) and drop the file anywhere into M.I.G.A.
 3. With your consent, the app downloads the official `gcsim` binary for your OS and CPU architecture (verified by SHA-256) and syncs community rotations from `db.kqm.gg`, then offers one-click `gcsim` updates whenever a new release ships.
 
