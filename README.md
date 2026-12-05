@@ -4,7 +4,7 @@ Unlike manual simulators or single-character optimizers where you have to pick a
 
 <sub>*M.I.G.A. stands for **Make Itto Great Again** — just a fun name; the app works for every character on your account.*</sub>
 
-The interface is available in **English** (default) and **French** (`EN | FR` toggle in the top bar).
+The interface is available in **English** (default) and **French** (`EN | FR` toggle in the top bar). Need help or want to share feedback? Join the **[M.I.G.A. Discord](https://discord.gg/rYJdeyntsY)**.
 
 > **Unofficial fan project, not affiliated with HoYoverse.** Game names, icons, and assets belong to their respective owners.
 
