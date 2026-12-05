@@ -99,7 +99,12 @@ export function WatchFolderCard({ t, onImportJson }: {
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
               <li>{t.wf_guideStep2a}</li>
               <li>{t.wf_guideStep2b}</li>
+              <li>{t.wf_guideStep2c}</li>
             </ul>
+          </div>
+          <div>
+            <strong style={{ color: "var(--ink)" }}>{t.wf_guideSafetyTitle}</strong>
+            <p style={{ margin: "4px 0 0" }}>{t.wf_guideSafety}</p>
           </div>
           <p style={{ margin: 0 }}>{t.wf_guideOptional}</p>
         </div>
