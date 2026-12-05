@@ -130,7 +130,7 @@ h3 { font-family: var(--ui); font-size: 0.85rem; font-weight: 800; margin: 20px 
 /* Segmented controls */
 .segmented {
   display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 6px;
-  background: var(--black); border: 1px solid var(--line);
+  background: var(--black); border: 1px solid var(--line); max-width: 100%;
   user-select: none;
 }
 .segmented button {
@@ -140,11 +140,11 @@ h3 { font-family: var(--ui); font-size: 0.85rem; font-weight: 800; margin: 20px 
 }
 .segmented button:hover { color: var(--ink); }
 .segmented button.on { background: var(--panel-hi); color: var(--ink); border-color: rgba(224, 58, 72, 0.65); }
-.small-seg { flex-wrap: nowrap; flex: none; }
+.small-seg { flex-wrap: nowrap; flex: none; max-width: 100%; }
 .small-seg button { padding: 3px 9px; font-size: 0.78rem; white-space: nowrap; }
 
-.select { min-width: 220px; }
-.select.narrow { min-width: 150px; }
+.select { min-width: 220px; max-width: 100%; }
+.select.narrow { min-width: 150px; max-width: 100%; }
 .select option { background: var(--panel); color: var(--ink); }
 .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
 

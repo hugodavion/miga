@@ -310,25 +310,31 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
       <div className="sheet-backdrop" onClick={onClose} aria-hidden />
       <aside className="sheet" ref={sheetRef}>
         <header className="drawer-head">
-          <div className="row" style={{ marginTop: 0, gap: 12 }}>
-            <GameIcon src={iconUrl(icons, k)} className="gm-avatar-lg" />
-            <div>
-              <h2><Dot element={row?.element ?? null} /> {row?.name ?? k}</h2>
-              <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
+          <div className="drawer-head-top">
+            <div className="drawer-ident">
+              <GameIcon src={iconUrl(icons, k)} className="gm-avatar-lg" />
+              <div style={{ minWidth: 0 }}>
+                <h2><Dot element={row?.element ?? null} /> {row?.name ?? k}</h2>
+                <p className="muted small">{[row?.element ? tr(t, `ele_${row.element}`) : "", row?.weaponType ? tr(t, `wt_${row.weaponType}`) : ""].filter(Boolean).join(" · ")}</p>
+              </div>
+            </div>
+            <div className="drawer-nav">
+              {onPrev && <button className="close" onClick={onPrev} aria-label={t.ro_prevChar} title={`${t.ro_prevChar} (Alt+←)`}>‹</button>}
+              {onNext && <button className="close" onClick={onNext} aria-label={t.ro_nextChar} title={`${t.ro_nextChar} (Alt+→)`}>›</button>}
+              <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
             </div>
           </div>
-          <div className="row" style={{ marginTop: 0, gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
-            {charCtx?.entryId && (
-              <button className="btn ghost small" onClick={() => nav.openTeams(null, charCtx.entryId, !!charCtx.potential)}>
-                {t.ro_backToTeam}
-              </button>
-            )}
-            {b && <button className="btn ghost small" onClick={copyBuild}>{copiedBuild ? t.ro_copiedBuild : t.ro_copyBuild}</button>}
-            {b?.weapon && <button className="btn ghost small" onClick={copyGcsim}>{copiedGcsim ? t.ro_copiedGcsim : t.ro_copyGcsim}</button>}
-            {onPrev && <button className="close" onClick={onPrev} aria-label={t.ro_prevChar} title={`${t.ro_prevChar} (Alt+←)`}>‹</button>}
-            {onNext && <button className="close" onClick={onNext} aria-label={t.ro_nextChar} title={`${t.ro_nextChar} (Alt+→)`}>›</button>}
-            <button className="close" onClick={onClose} aria-label={t.close}><IconClose /></button>
-          </div>
+          {(charCtx?.entryId || b) && (
+            <div className="drawer-actions">
+              {charCtx?.entryId && (
+                <button className="btn ghost small" onClick={() => nav.openTeams(null, charCtx.entryId, !!charCtx.potential)}>
+                  {t.ro_backToTeam}
+                </button>
+              )}
+              {b && <button className="btn ghost small" onClick={copyBuild}>{copiedBuild ? t.ro_copiedBuild : t.ro_copyBuild}</button>}
+              {b?.weapon && <button className="btn ghost small" onClick={copyGcsim}>{copiedGcsim ? t.ro_copiedGcsim : t.ro_copyGcsim}</button>}
+            </div>
+          )}
         </header>
       {b && (
         <div className="drawer-body">
@@ -454,7 +460,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
     <section className="ro-opt-hub">
       <div className="ro-opt-head">
         <h3>{fill(t.ro_optTitle, { name: charName })}</h3>
-        <div className="row" style={{ marginTop: 0, gap: 6 }}>
+        <div className="row" style={{ marginTop: 0, gap: 6, flexWrap: "wrap" }}>
           <button className="btn ghost small" onClick={() => nav.openTeams(k, (!isPot ? active?.entryId : curTeams?.[0]?.entryId) ?? null, false)}>
             {t.ro_teamsCurrent}{curCount > 0 ? ` (${curCount})` : ""}
           </button>
@@ -475,9 +481,9 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
         <>
           <div className="ro-opt-ctx">
             {activeList.length > 1 ? (
-              <label className="tm-with" style={{ flex: 1, minWidth: 0 }}>
+              <label className="ro-opt-picker">
                 <span className="small muted">{t.ro_optPickTeam}</span>
-                <select className="select narrow" style={{ maxWidth: 320 }} value={active.entryId} onChange={(e) => setPickedEntry(e.target.value)}>
+                <select className="select" value={active.entryId} onChange={(e) => setPickedEntry(e.target.value)}>
                   {activeList.map((r) => {
                     const topChar = Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
                     const carryTag = topChar === k ? ` · ${t.ro_carryTag}` : "";

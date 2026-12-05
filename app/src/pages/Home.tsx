@@ -188,7 +188,7 @@ export function Home(p: Props) {
               <div>
                 <p style={{ margin: 0, fontWeight: 700 }}>{fill(t.hm_modeMissing, { mode: showingPotential ? t.gc_modePotential : t.gc_modeCurrent })}</p>
               </div>
-              <div className="row" style={{ marginTop: 0, gap: 10 }}>
+              <div className="row" style={{ marginTop: 0, gap: 10, flexWrap: "wrap" }}>
                 <div className="segmented small-seg" role="group">
                   <button className={!showingPotential ? "on" : ""} onClick={() => setPotentialMode(false)}>{t.gc_modeCurrent}</button>
                   <button className={showingPotential ? "on" : ""} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>

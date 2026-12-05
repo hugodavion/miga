@@ -68,10 +68,20 @@
 }
 .ro-opt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .ro-opt-head h3 { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; }
-.ro-opt-ctx { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+/* Stack reference team picker and mode switcher so long French labels never overlap. */
+.ro-opt-ctx { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.ro-opt-picker { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+.ro-opt-picker > span { white-space: nowrap; flex-shrink: 0; }
+.ro-opt-picker > .select { flex: 1; min-width: 0; width: 100%; }
+.ro-opt-ctx .segmented { align-self: flex-start; max-width: 100%; }
 .ro-opt-hub .tm-box { margin: 0; }
-.drawer-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
-.drawer-head h2 { font-size: 1.7rem; font-weight: 900; margin: 0; }
+.drawer-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.drawer-head-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.drawer-ident { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.drawer-ident h2 { font-size: 1.65rem; font-weight: 900; margin: 0; line-height: 1.15; }
+.drawer-ident p { margin: 3px 0 0; }
+.drawer-nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.drawer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .close { border: 1px solid var(--line); background: var(--panel); width: 34px; height: 34px; border-radius: 6px; display: grid; place-items: center; color: var(--ink); transition: background 0.14s, border-color 0.14s; }
 .close:hover { background: var(--red); border-color: var(--red-hot); }
 .drawer-body { margin-top: 16px; display: flex; flex-direction: column; gap: 16px; }
