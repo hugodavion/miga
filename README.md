@@ -53,3 +53,9 @@ The interface is available in **English** (default) and **French** (`EN | FR` to
 - Frontend tests: `cd app && npm test`
 - Dev mode: `cd app && npx tauri dev`
 - Release build (native installer for your OS): `cd app && npx tauri build`
+
+## License
+
+Copyright (C) 2026 **Hugo Davion**.
+
+M.I.G.A. is free software licensed under the **GNU General Public License v3.0 (GPL-3.0)**. You are free to use, modify, and redistribute it under the terms of [LICENSE](LICENSE), provided you keep this copyright notice and share any distributed modifications under the same license.
