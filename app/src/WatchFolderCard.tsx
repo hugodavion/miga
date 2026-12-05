@@ -81,6 +81,29 @@ export function WatchFolderCard({ t, onImportJson }: {
           </>
         )}
       </div>
+      <details className="method" style={{ marginTop: 10 }}>
+        <summary>{t.wf_guideSummary}</summary>
+        <div className="small muted" style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div>
+            <strong style={{ color: "var(--ink)" }}>{t.wf_guideStep1Title}</strong>
+            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              <li>{t.wf_guideStep1a}</li>
+              <li>{t.wf_guideStep1b}</li>
+            </ul>
+            <button className="btn ghost small" style={{ marginTop: 6 }} onClick={() => api.openTeyvatMe().catch(() => {})}>
+              {t.hm_openTeyvat}
+            </button>
+          </div>
+          <div>
+            <strong style={{ color: "var(--ink)" }}>{t.wf_guideStep2Title}</strong>
+            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              <li>{t.wf_guideStep2a}</li>
+              <li>{t.wf_guideStep2b}</li>
+            </ul>
+          </div>
+          <p style={{ margin: 0 }}>{t.wf_guideOptional}</p>
+        </div>
+      </details>
     </div>
   );
 }

@@ -576,6 +576,14 @@ const fr = {
   wf_lastFile: "Dernier fichier détecté : {file}",
   wf_noneFound: "Aucun fichier JSON GOOD trouvé dans ce dossier.",
   wf_autoImported: "Réimporté automatiquement : {file} ({n} personnages).",
+  wf_guideSummary: "Comment configurer l'auto-import (teyvat.me + M.I.G.A.) ?",
+  wf_guideStep1Title: "1. Côté teyvat.me (ou ton exporteur)",
+  wf_guideStep1a: "Mode automatique (recommandé) : active le mode local de teyvat.me / Leyline pour exporter tes snapshots JSON dans un dossier dédié sur ton PC (tu gardes en plus ton historique local).",
+  wf_guideStep1b: "Alternative simple : laisse tes exports GOOD (teyvat.me, Irminsul, Inventory Kamera) arriver dans ton dossier Téléchargements.",
+  wf_guideStep2Title: "2. Côté M.I.G.A.",
+  wf_guideStep2a: "Clique sur « Choisir un dossier » ci-dessus et sélectionne ce même dossier.",
+  wf_guideStep2b: "Dès qu'un nouveau fichier .json au format GOOD y apparaît, M.I.G.A. le détecte en arrière-plan et met à jour ton compte automatiquement (tous les autres fichiers du dossier sont ignorés).",
+  wf_guideOptional: "100 % optionnel : le glisser-déposer manuel fonctionne toujours et tu peux désactiver la surveillance en 1 clic.",
 };
 
 const en: typeof fr = {
@@ -1152,6 +1160,14 @@ const en: typeof fr = {
   wf_lastFile: "Latest detected file: {file}",
   wf_noneFound: "No valid GOOD JSON file found in this folder.",
   wf_autoImported: "Auto-imported {file} ({n} characters).",
+  wf_guideSummary: "How to set up auto-import (teyvat.me + M.I.G.A.)",
+  wf_guideStep1Title: "1. On teyvat.me (or your exporter)",
+  wf_guideStep1a: "Automatic mode (recommended): enable teyvat.me / Leyline local mode to save your GOOD JSON snapshots into a dedicated folder on your PC (you also get local snapshot history for free).",
+  wf_guideStep1b: "Simple alternative: let your GOOD JSON exports (teyvat.me, Irminsul, or Inventory Kamera) save into your Downloads folder.",
+  wf_guideStep2Title: "2. Inside M.I.G.A.",
+  wf_guideStep2a: "Click \"Choose export folder\" above and pick that same folder.",
+  wf_guideStep2b: "Whenever a newer valid GOOD .json file lands there, M.I.G.A. detects it in the background and re-imports your account automatically (all other files in the folder are safely ignored).",
+  wf_guideOptional: "100% optional: manual drag-and-drop always works, and you can disable watching in 1 click.",
 };
 
 export type Strings = typeof fr;
