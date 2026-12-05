@@ -1,4 +1,4 @@
-name: Release Windows Installer
+name: Release Installers
 
 on:
   push:
@@ -10,11 +10,34 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  build-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}'
+            target: ""
+          - platform: macos-latest
+            args: --target aarch64-apple-darwin --bundles dmg,app --config '{"bundle":{"createUpdaterArtifacts":true}}'
+            target: aarch64-apple-darwin
+          - platform: macos-latest
+            args: --target x86_64-apple-darwin --bundles dmg,app --config '{"bundle":{"createUpdaterArtifacts":true}}'
+            target: x86_64-apple-darwin
+          - platform: ubuntu-22.04
+            args: --bundles deb,appimage --config '{"bundle":{"createUpdaterArtifacts":true}}'
+            target: ""
+
+    runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install Linux Tauri dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -25,6 +48,8 @@ jobs:
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - name: Install frontend dependencies
         working-directory: app
@@ -35,7 +60,7 @@ jobs:
           cargo test --workspace
           npm --prefix app test
 
-      - name: Build Tauri NSIS installer and create GitHub Release
+      - name: Build Tauri bundles and attach to GitHub Release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -47,7 +72,7 @@ jobs:
           projectPath: app
           tagName: v__VERSION__
           releaseName: M.I.G.A. v__VERSION__
-          releaseBody: "Windows x64 installer for M.I.G.A. See the README to export your Genshin Impact account (GOOD JSON) and get started."
+          releaseBody: "Installers for Windows (x64), macOS (Apple Silicon & Intel), and Linux (x64). See the README to export your Genshin Impact account (GOOD JSON) and get started."
           releaseDraft: true
           prerelease: false
-          args: --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          args: ${{ matrix.args }}

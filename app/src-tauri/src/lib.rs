@@ -229,17 +229,28 @@ fn forget_account(app: tauri::AppHandle, state: tauri::State<AppState>) -> Resul
     Ok(())
 }
 
+/// Opens a URL or local folder in the OS default browser or file manager.
+pub(crate) fn open_external(target: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    let mut cmd = std::process::Command::new("explorer");
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("open");
+    #[cfg(target_os = "linux")]
+    let mut cmd = std::process::Command::new("xdg-open");
+
+    cmd.arg(target)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// Opens the folder holding the error log (and the account and gcsim data).
 #[tauri::command]
 fn open_log_folder() -> Result<(), String> {
     let dir = log::path()
         .and_then(|p| p.parent())
         .ok_or("no data folder")?;
-    std::process::Command::new("explorer")
-        .arg(dir)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    open_external(dir)
 }
 
 /// Versions of everything the app relies on, for the About box.

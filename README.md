@@ -1,6 +1,6 @@
 # M.I.G.A. — Genshin Impact Team Ranker & Build Optimizer
 
-A 100% local Windows desktop app that ranks **all** of your Genshin Impact teams and optimizes weapons, artifact sets, and full builds for your **entire roster**, powered by [gcsim](https://github.com/genshinsim/gcsim) and community rotations from the [KQM Sim Database](https://db.kqm.gg). Import your **GOOD JSON** export (from [teyvat.me](https://teyvat.me) / Leyline, Inventory Kamera, Irminsul, or Genshin Optimizer) and simulate everything locally on your PC — no account data ever leaves your machine.
+A 100% local desktop app (**Windows, macOS & Linux**) that ranks **all** of your Genshin Impact teams and optimizes weapons, artifact sets, and full builds for your **entire roster**, powered by [gcsim](https://github.com/genshinsim/gcsim) and community rotations from the [KQM Sim Database](https://db.kqm.gg). Import your **GOOD JSON** export (from [teyvat.me](https://teyvat.me) / Leyline, Inventory Kamera, Irminsul, or Genshin Optimizer) and simulate everything locally on your machine — no account data ever leaves your computer.
 
 <sub>*M.I.G.A. stands for **Make Itto Great Again** — just a fun name; the app works for every character on your account.*</sub>
 
@@ -15,14 +15,20 @@ The interface is available in **English** (default) and **French** (`EN | FR` to
 | ![M.I.G.A. Team Ranking and Breakdown](assets/screenshot-teams.png) | ![M.I.G.A. Measured Upgrade Progression](assets/screenshot-progression.png) |
 | *Every KQM rotation you can run, ranked by your real DPS with resonances, reactions, and aura uptime.* | *Exact DPS gain and statistical margin (`±`) for each talent/level upgrade — no guesswork.* |
 
-## Installation (Windows)
+## Installation (Windows, macOS & Linux)
 
-1. Download `MIGA_x.x.x_x64-setup.exe` from the [GitHub Releases](https://github.com/hugodavion/miga/releases/latest) page and run it.
+1. Download the installer for your OS from the [GitHub Releases](https://github.com/hugodavion/miga/releases/latest) page:
+   - **Windows (x64)**: `MIGA_x.x.x_x64-setup.exe`
+   - **macOS (Apple Silicon / Intel)**: `.dmg` *(from `v0.1.1`+ or build from source below)*
+   - **Linux (x64)**: `.AppImage` or `.deb` *(from `v0.1.1`+ or build from source below)*
 2. Export your Genshin account as **GOOD JSON** (recommended: [teyvat.me](https://teyvat.me) / Leyline) and drop the file anywhere into M.I.G.A.
-3. With your consent, the app downloads the official `gcsim` binary (verified by SHA-256) and syncs community rotations from `db.kqm.gg`, then offers one-click `gcsim` updates whenever a new release ships.
+3. With your consent, the app downloads the official `gcsim` binary for your OS and CPU architecture (verified by SHA-256) and syncs community rotations from `db.kqm.gg`, then offers one-click `gcsim` updates whenever a new release ships.
 
 > [!NOTE]
-> **Windows SmartScreen warning:** M.I.G.A. is a free, independent open-source project and does not currently have a paid Windows code-signing certificate. Because of this, Windows SmartScreen will display *"Windows protected your PC"* on first launch — click **More info → Run anyway**, or inspect the source code and build the installer yourself using the instructions below.
+> **Unsigned open-source builds (Windows SmartScreen / macOS Gatekeeper):** M.I.G.A. is a free, independent open-source project and does not currently have a paid code-signing certificate.
+> - On **Windows**, SmartScreen will show *"Windows protected your PC"* — click **More info → Run anyway**.
+> - On **macOS**, Gatekeeper may block the unsigned `.app` — right-click → **Open** (or run `xattr -cr /Applications/MIGA.app`).
+> - You can also inspect the full source code and build the app yourself using the instructions below.
 
 > **Known limitation**: M.I.G.A. relies on `gcsim` and `db.kqm.gg`. Brand-new characters and weapons may not be simulable until they are implemented upstream in `gcsim`.
 
@@ -46,4 +52,4 @@ The interface is available in **English** (default) and **French** (`EN | FR` to
 - Rust lint: `cargo clippy --workspace --all-targets -- -D warnings`
 - Frontend tests: `cd app && npm test`
 - Dev mode: `cd app && npx tauri dev`
-- Windows release build (`.exe` + NSIS installer): `cd app && npx tauri build`
+- Release build (native installer for your OS): `cd app && npx tauri build`

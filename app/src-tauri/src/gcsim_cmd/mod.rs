@@ -96,7 +96,7 @@ fn gcsim_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 }
 
 fn gcsim_path(app: &tauri::AppHandle, release: &Release) -> Result<PathBuf, String> {
-    Ok(gcsim_dir(app)?.join(format!("gcsim_{}.exe", release.tag)))
+    Ok(gcsim_dir(app)?.join(miga_gcsim::run::binary_filename(&release.tag)))
 }
 
 /// The newer release the player adopted after it passed the compatibility check.
@@ -303,7 +303,7 @@ pub async fn gcsim_update(
         if latest.tag == current.tag {
             return Ok(latest);
         }
-        let exe = dir.join(format!("gcsim_{}.exe", latest.tag));
+        let exe = dir.join(miga_gcsim::run::binary_filename(&latest.tag));
         net::install(&exe, &latest)?;
         let found = match miga_gcsim::compat::check(&exe, &dir.join("work").join("compat")) {
             Ok(found) => found,

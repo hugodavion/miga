@@ -223,21 +223,14 @@ pub fn kqm_open(entry_id: String) -> CmdResult<()> {
     {
         return Err("bad rotation id".into());
     }
-    std::process::Command::new("explorer")
-        .arg(format!("{}/db/{entry_id}", miga_gcsim::kqm::DB_URL))
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string().into())
+    crate::open_external(format!("{}/db/{entry_id}", miga_gcsim::kqm::DB_URL))
+        .map_err(CmdError::from)
 }
 
 /// Opens teyvat.me in the system's default browser so the player can export their GOOD JSON.
 #[tauri::command]
 pub fn open_teyvat_me() -> CmdResult<()> {
-    std::process::Command::new("explorer")
-        .arg("https://teyvat.me")
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string().into())
+    crate::open_external("https://teyvat.me").map_err(CmdError::from)
 }
 
 /// Generates the gcsim character block (level, talents, weapon, sets, stats) for one owned character.

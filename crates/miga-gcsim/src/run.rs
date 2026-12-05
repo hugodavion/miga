@@ -9,8 +9,8 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// A gcsim release for Windows x64: where it comes from and the size and SHA-256
-/// it must have before it is ever run.
+/// A gcsim release for the current platform: where it comes from and the size
+/// and SHA-256 it must have before it is ever run.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Release {
     pub tag: Cow<'static, str>,
@@ -19,8 +19,21 @@ pub struct Release {
     pub sha256: Cow<'static, str>,
 }
 
+/// Local filename for a downloaded gcsim binary of `tag` (adds `.exe` on Windows).
+pub fn binary_filename(tag: &str) -> String {
+    #[cfg(windows)]
+    {
+        format!("gcsim_{tag}.exe")
+    }
+    #[cfg(not(windows))]
+    {
+        format!("gcsim_{tag}")
+    }
+}
+
 /// The release M.I.G.A. ships with: every table that reads gcsim's result was
-/// checked against it.
+/// checked against it. Digests come directly from GitHub's v2.50.0 release API.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 pub const PINNED: Release = Release {
     tag: Cow::Borrowed(PINNED_TAG),
     url: Cow::Borrowed(
@@ -28,6 +41,56 @@ pub const PINNED: Release = Release {
     ),
     size: 37_637_120,
     sha256: Cow::Borrowed("7e56578ab46799107563399f919dd9758f25f7fbb31b3de7fed758b5a81c203a"),
+};
+
+#[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+pub const PINNED: Release = Release {
+    tag: Cow::Borrowed(PINNED_TAG),
+    url: Cow::Borrowed(
+        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_windows_arm64.exe",
+    ),
+    size: 34_810_880,
+    sha256: Cow::Borrowed("916282d43f8284bae6805b48725338575c5368130528858e6cd2d4fd3e6eaa97"),
+};
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub const PINNED: Release = Release {
+    tag: Cow::Borrowed(PINNED_TAG),
+    url: Cow::Borrowed(
+        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_darwin_arm64",
+    ),
+    size: 35_978_578,
+    sha256: Cow::Borrowed("48c1aad28ac56667bbba31176e16dc4eab8fccac22826fa7c12d94649df94840"),
+};
+
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+pub const PINNED: Release = Release {
+    tag: Cow::Borrowed(PINNED_TAG),
+    url: Cow::Borrowed(
+        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_darwin_amd64",
+    ),
+    size: 38_172_672,
+    sha256: Cow::Borrowed("2dbf2e1f268995e3a19a611e3992074e7637cc56dbc5e23ddf7765f9e33c49fd"),
+};
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub const PINNED: Release = Release {
+    tag: Cow::Borrowed(PINNED_TAG),
+    url: Cow::Borrowed(
+        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_linux_amd64",
+    ),
+    size: 37_375_784,
+    sha256: Cow::Borrowed("81ca5405aa88f861474c9e124aed5f416d5e2394f2c1ee3364e4b4a06a0d6214"),
+};
+
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+pub const PINNED: Release = Release {
+    tag: Cow::Borrowed(PINNED_TAG),
+    url: Cow::Borrowed(
+        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_linux_arm64",
+    ),
+    size: 34_953_065,
+    sha256: Cow::Borrowed("6e160d088836b414b232187dde4fdd06f3615593a8bfdb8d433729547895c445"),
 };
 
 /// Tag of [`PINNED`].

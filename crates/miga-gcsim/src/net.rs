@@ -49,17 +49,37 @@ pub fn install(dest: &Path, release: &Release) -> Result<(), String> {
             release.tag
         ));
     }
+    // Downloaded binaries on macOS and Linux need the executable bit before spawning.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o755))
+            .map_err(|e| e.to_string())?;
+    }
     std::fs::rename(&tmp, dest).map_err(|e| e.to_string())
 }
 
 /// Where gcsim's official releases are downloaded from.
 const RELEASES: &str = "https://github.com/genshinsim/gcsim/releases/download/";
-/// Largest program accepted (v2.50.0 is 36 MB).
+/// Largest program accepted (v2.50.0 is ~36 MB).
 const MAX_SIZE: u64 = 200 * 1024 * 1024;
-const ASSET: &str = "gcsim_windows_amd64.exe";
+
+/// Official gcsim GitHub release asset name for the current OS and CPU architecture.
+#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
+pub const ASSET: &str = "gcsim_windows_amd64.exe";
+#[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+pub const ASSET: &str = "gcsim_windows_arm64.exe";
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+pub const ASSET: &str = "gcsim_darwin_arm64";
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
+pub const ASSET: &str = "gcsim_darwin_amd64";
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub const ASSET: &str = "gcsim_linux_amd64";
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+pub const ASSET: &str = "gcsim_linux_arm64";
 
 /// Reads GitHub's description of a gcsim release (`/repos/genshinsim/gcsim/releases/latest`):
-/// its tag and the Windows x64 program's address, size and SHA-256 as GitHub
+/// its tag and this platform's program address, size and SHA-256 as GitHub
 /// publishes them. A release without a published SHA-256 is refused.
 pub fn parse_release(json: &str) -> Result<Release, String> {
     let v: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
