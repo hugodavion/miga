@@ -20,6 +20,6 @@ miga-account = { path = "../../crates/miga-account" }
 miga-audit = { path = "../../crates/miga-audit" }
 miga-gamedata = { path = "../../crates/miga-gamedata" }
 
-miga-gcsim = { version = "0.1.1", path = "../../crates/miga-gcsim" }
+miga-gcsim = { version = "0.1.2", path = "../../crates/miga-gcsim" }
 tauri-plugin-updater = "2"
 ureq = "3"
