@@ -17,8 +17,5 @@ Rotations are fetched on the player's request from [db.kqm.gg](https://db.kqm.gg
 ## Fonts
 Dela Gothic One and Zen Kaku Gothic New (via `@fontsource`), SIL Open Font License 1.1.
 
-## Itto images
-The app icon, logo and cursor use images supplied by the user (Itto, HoYoverse character). They are not to be published in a public repository or release.
-
 The underlying game values, names and texts are the property of HoYoverse. M.I.G.A. is an
 unofficial fan project, not affiliated with HoYoverse.

@@ -7,7 +7,4 @@ leyline-*.json
 .env
 app/src-tauri/gen/
 target/
-CLAUDE.md
-AGENTS.md
-GEMINI.md
 docs/
