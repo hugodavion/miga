@@ -240,6 +240,42 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .ch-gains .ch-label { white-space: normal; line-height: 1.25; }
 .ch-gains li { grid-template-columns: minmax(120px, 34%) minmax(140px, 1fr) minmax(150px, auto); }
 
+/* Visual Full Build in-game action plan (per-character cards, icons, color-coded stats). */
+.sv-plan { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.sv-plan-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  border-radius: 7px; border: 1px solid var(--line); background: var(--black);
+}
+.sv-plan-head { display: flex; align-items: center; gap: 8px; font-size: 0.96rem; }
+.sv-plan-weapon {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel);
+  font-size: 0.86rem;
+}
+.sv-plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.sv-plan-piece {
+  display: flex; flex-direction: column; gap: 5px; padding: 8px 10px;
+  border-radius: 6px; border: 1px solid var(--line); background: var(--panel);
+  font-size: 0.82rem;
+}
+.sv-plan-piece-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.sv-slot { font-weight: 800; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.sv-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px;
+  font-size: 0.73rem; font-weight: 700; background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line); color: var(--muted);
+}
+.sv-badge.up { background: rgba(232, 190, 86, 0.14); border-color: rgba(232, 190, 86, 0.5); color: var(--gold); }
+.sv-badge.held { background: rgba(224, 58, 72, 0.12); border-color: rgba(224, 58, 72, 0.45); color: #ff9ba3; }
+.sv-plan-main { font-size: 0.85rem; line-height: 1.3; }
+.sv-plan-subs { display: flex; flex-wrap: wrap; gap: 4px; }
+.sv-sub {
+  padding: 1px 6px; border-radius: 4px; font-size: 0.74rem;
+  background: rgba(255, 255, 255, 0.04); color: var(--muted);
+}
+.sv-sub.crit { background: rgba(232, 190, 86, 0.12); color: var(--gold); font-weight: 700; }
+.sv-sub.er { background: rgba(114, 194, 240, 0.12); color: #8fd4ff; font-weight: 600; }
+
 /* Responsive half-screen / narrow window layout: stack sidebar above detail. */
 @media (max-width: 860px) {
   .viewport:has(.tm-page.split) { overflow-y: auto; padding: 12px 14px 28px; }

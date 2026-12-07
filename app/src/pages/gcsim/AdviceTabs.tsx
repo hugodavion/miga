@@ -369,28 +369,67 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
                 }).catch(() => {});
               }}>{copiedPlan ? t.sv_actionCopied : t.sv_actionCopy}</button>
             </div>
-            <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
+            <div className="sv-plan">
               {planMembers.map((m) => {
                 const b = m.builds[0];
+                const swapWeapon = !b.weaponCurrent || b.weaponSimulatedAt90;
                 const swapPieces = b.pieces.filter((p) => !p.current);
                 return (
-                  <li key={m.character} style={{ marginBottom: 4 }}>
-                    <strong>{name(m.character)}</strong> :{" "}
-                    {(!b.weaponCurrent || b.weaponSimulatedAt90) && (
-                      <>
-                        {name(b.weaponKey)} R{b.refinement}
-                        {b.weaponSimulatedAt90 ? ` (${fill(t.sv_levelTo90, { n: b.weaponLevel })})` : ` (${fill(t.ro_level, { n: b.weaponLevel })})`}
-                        {b.weaponHeldBy ? ` [${fill(t.wp_heldShort, { name: name(b.weaponHeldBy) })}]` : ""}
-                        {swapPieces.length > 0 ? " · " : ""}
-                      </>
+                  <div key={m.character} className="sv-plan-card">
+                    <div className="sv-plan-head">
+                      <GameIcon src={iconUrl(icons, m.character)} className="gm-avatar" />
+                      <strong>{name(m.character)}</strong>
+                    </div>
+                    {swapWeapon && (
+                      <div className="sv-plan-weapon">
+                        <GameIcon src={iconUrl(icons, b.weaponKey)} />
+                        <strong>{name(b.weaponKey)}</strong>
+                        <span className="sv-badge">R{b.refinement}</span>
+                        <span className={`sv-badge ${b.weaponSimulatedAt90 ? "up" : ""}`}>
+                          {b.weaponSimulatedAt90 ? fill(t.sv_levelTo90, { n: b.weaponLevel }) : fill(t.ro_level, { n: b.weaponLevel })}
+                        </span>
+                        {b.weaponHeldBy && (
+                          <span className="sv-badge held">→ {fill(t.wp_heldShort, { name: name(b.weaponHeldBy) })}</span>
+                        )}
+                      </div>
                     )}
-                    {swapPieces.map((p) =>
-                      `${tr(t, `slot_${p.slot}`)} ${p.set ? name(p.set) : ""} ${tr(t, `stat_${p.mainStat}`)} +${p.level}${p.heldBy ? ` (${fill(t.wp_heldShort, { name: name(p.heldBy) })})` : ""}${fmtSubstats(p, t, lang)}`
-                    ).join(" · ")}
-                  </li>
+                    {swapPieces.length > 0 && (
+                      <div className="sv-plan-grid">
+                        {swapPieces.map((p, idx) => (
+                          <div key={`${p.slot}-${idx}`} className="sv-plan-piece">
+                            <div className="sv-plan-piece-top">
+                              {p.set && <GameIcon src={iconUrl(icons, p.set)} />}
+                              <span className="sv-slot">{tr(t, `slot_${p.slot}`)}</span>
+                              <span className="sv-badge">+{p.level}</span>
+                              {p.heldBy && (
+                                <span className="sv-badge held">{fill(t.wp_heldShort, { name: name(p.heldBy) })}</span>
+                              )}
+                            </div>
+                            <div className="sv-plan-main">
+                              <strong>{tr(t, `stat_${p.mainStat}`)}</strong>
+                              {p.set && <span className="muted"> · {name(p.set)}</span>}
+                            </div>
+                            {p.substats && p.substats.length > 0 && (
+                              <div className="sv-plan-subs">
+                                {p.substats.map(([sk, sv]) => {
+                                  const cls = sk === "critRate_" || sk === "critDMG_" ? "crit" : sk === "enerRech_" ? "er" : "";
+                                  const val = sk.endsWith("_") ? `${sv.toLocaleString(lang, { maximumFractionDigits: 1 })}%` : num(sv, lang);
+                                  return (
+                                    <span key={sk} className={`sv-sub ${cls}`}>
+                                      {tr(t, `stat_${sk}`)} {val}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           </div>
         );
       })()}
