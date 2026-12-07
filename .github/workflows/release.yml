@@ -60,6 +60,10 @@ jobs:
           cargo test --workspace
           npm --prefix app test
 
+      - name: Stagger macOS Intel upload to avoid latest.json race with ARM64
+        if: matrix.target == 'x86_64-apple-darwin'
+        run: sleep 45
+
       - name: Build Tauri bundles and attach to GitHub Release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -75,4 +79,5 @@ jobs:
           releaseBody: "Installers for Windows (x64), macOS (Apple Silicon & Intel), and Linux (x64). See the README to export your Genshin Impact account (GOOD JSON) and get started."
           releaseDraft: true
           prerelease: false
+          retryAttempts: 3
           args: ${{ matrix.args }}
