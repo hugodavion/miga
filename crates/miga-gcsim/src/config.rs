@@ -357,25 +357,59 @@ fn round(v: f64) -> f64 {
     (v * 1e6).round() / 1e6
 }
 
+/// Rewrites an `options` line by dropping every `key=...` token from its code
+/// portion (before `#` / `//` comments), optionally appending `set_value` right
+/// before `;`, and preserving any trailing comment afterwards.
+fn rewrite_options_line(line: &str, key_prefix: &str, set_value: Option<&str>) -> String {
+    let (code, comment) = kqm::split_comment(line);
+    let trimmed = code.trim_end();
+    let had_semi = trimmed.ends_with(';');
+    let mut parts: Vec<&str> = trimmed
+        .trim_end_matches(';')
+        .split_whitespace()
+        .filter(|w| !w.starts_with(key_prefix))
+        .collect();
+    if let Some(val) = set_value {
+        parts.push(val);
+    }
+    // If stripping the key left a bare `options;` with no remaining options, drop
+    // the statement (keeping only any trailing comment) so gcsim never sees an empty `options;`.
+    if parts.len() <= 1 {
+        return comment.to_string();
+    }
+    let mut out = parts.join(" ");
+    if had_semi || set_value.is_some() {
+        out.push(';');
+    }
+    if !comment.is_empty() {
+        out.push(' ');
+        out.push_str(comment);
+    }
+    out
+}
+
+/// Returns true when `line`'s non-comment code starts with the keyword `kw` as a
+/// standalone token (e.g. `"options"` or `"target"`).
+fn starts_with_keyword(line: &str, kw: &str) -> bool {
+    kqm::strip_comment(line).split_whitespace().next() == Some(kw)
+}
+
 /// The same configuration with `n` simulated fights (the `iteration=` option).
 pub fn with_iterations(config: &str, n: u32) -> String {
     let mut out = String::new();
     let mut done = false;
+    let set = format!("iteration={n}");
     for line in config.lines() {
-        let t = line.trim_start();
-        if !done && t.starts_with("options") {
-            done = true;
-            let parts: Vec<&str> = line
-                .split_whitespace()
-                .filter(|w| !w.starts_with("iteration="))
-                .collect();
-            let mut l = parts.join(" ");
-            let semi = l.ends_with(';');
-            if semi {
-                l.pop();
-            }
-            l.push_str(&format!(" iteration={n};"));
-            out.push_str(&l);
+        if starts_with_keyword(line, "options") {
+            let val = if !done {
+                done = true;
+                Some(set.as_str())
+            } else {
+                None
+            };
+            // Strip any `iteration=` on subsequent `options` lines too so later
+            // lines in multi-options KQM configs cannot override our value.
+            out.push_str(&rewrite_options_line(line, "iteration=", val));
         } else {
             out.push_str(line);
         }
@@ -393,21 +427,17 @@ pub fn with_iterations(config: &str, n: u32) -> String {
 pub fn with_duration(config: &str, seconds: f64) -> String {
     let mut out = String::new();
     let mut done = false;
+    let set = format!("duration={seconds:.0}");
     for line in config.lines() {
-        let t = line.trim_start();
-        if t.starts_with("target") {
-            // Code part (before any "#" comment): drop `hp=…`, keep the ";".
-            let (code, comment) = match line.find('#') {
-                Some(i) => (&line[..i], &line[i..]),
-                None => (line, ""),
-            };
+        if starts_with_keyword(line, "target") {
+            // Code part (before any "#" or "//" comment): drop `hp=…`, keep the ";".
+            let (code, comment) = kqm::split_comment(line);
             let had_semi = code.trim_end().ends_with(';');
-            let kept: Vec<String> = code
+            let kept: Vec<&str> = code
                 .trim_end()
                 .trim_end_matches(';')
                 .split_whitespace()
                 .filter(|w| !w.starts_with("hp="))
-                .map(str::to_string)
                 .collect();
             out.push_str(&kept.join(" "));
             if had_semi {
@@ -417,18 +447,14 @@ pub fn with_duration(config: &str, seconds: f64) -> String {
                 out.push(' ');
                 out.push_str(comment);
             }
-        } else if !done && t.starts_with("options") {
-            done = true;
-            let parts: Vec<&str> = line
-                .split_whitespace()
-                .filter(|w| !w.starts_with("duration="))
-                .collect();
-            let mut l = parts.join(" ");
-            if l.ends_with(';') {
-                l.pop();
-            }
-            l.push_str(&format!(" duration={seconds:.0};"));
-            out.push_str(&l);
+        } else if starts_with_keyword(line, "options") {
+            let val = if !done {
+                done = true;
+                Some(set.as_str())
+            } else {
+                None
+            };
+            out.push_str(&rewrite_options_line(line, "duration=", val));
         } else {
             out.push_str(line);
         }

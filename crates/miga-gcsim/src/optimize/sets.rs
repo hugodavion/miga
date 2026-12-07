@@ -331,7 +331,7 @@ pub fn sets(
         .collect();
     total.fetch_add(bonus_jobs.len(), Ordering::SeqCst);
     let bonus = parallel(&bonus_jobs, opts.workers, &stopped, &|w, (c, s)| {
-        let name = char_key(c);
+        let name = super::alias_in_config(&base_cfg, &entry.team, &char_key(c));
         let lower = s.as_ref().map(|s| s.to_lowercase());
         let sets: Vec<(&str, u32)> = lower.iter().map(|s| (s.as_str(), 2)).collect();
         let m = run_cfg(&with_set_bonuses(&base_cfg, &name, &sets), &format!("w{w}"));
@@ -476,7 +476,7 @@ pub fn sets(
             .ok()
             .and_then(|cfg| run_cfg(&cfg, "confirm"))
     };
-    let to_confirm: usize = team
+    let to_confirm: usize = targets
         .iter()
         .map(|c| {
             [1, 2]

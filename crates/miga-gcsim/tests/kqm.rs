@@ -82,3 +82,137 @@ fn parses_custom_gcsim_config_into_entry() {
     assert!(e.valid);
     assert!(miga_gcsim::kqm::parse_custom_entry("bad".into(), String::new(), "target lvl=100;").is_err());
 }
+
+#[test]
+fn swap_builds_preserves_char_and_matching_gear_params() {
+    let cfg = r#"options swap_delay=12 iteration=1000;
+skirk char lvl=90/90 cons=0 talent=9,9,9 +params=[start_serpents_subtlety=100];
+skirk add weapon="serpent" refine=5 lvl=90/90 +params=[stacks=5];
+skirk add set="husk" count=4 +params=[stacks=4];
+hutao char lvl=90/90 cons=1 talent=10,10,10 +params=[start_hp=1];
+hutao add weapon="serpentspine" refine=1 lvl=90/90 +params=[stacks=5];
+hutao add set="cw" count=4;
+target lvl=100 resist=0.1;
+"#;
+    let team = vec!["skirk".to_string(), "hutao".to_string()];
+    let mut replace = BTreeMap::new();
+    // Skirk keeps the same weapon (canonical name) and same set (canonical name): both +params stay.
+    replace.insert(
+        "skirk".to_string(),
+        format!(
+            "{NAME} char lvl=90/90 cons=0 talent=10,10,10;\n\
+             {NAME} add weapon=\"serpentspine\" refine=2 lvl=90/90;\n\
+             {NAME} add set=\"huskofopulentdreams\" count=4;\n"
+        ),
+    );
+    // Hu Tao wears a DIFFERENT weapon: char +params stays, weapon +params is NOT copied.
+    replace.insert(
+        "hutao".to_string(),
+        format!(
+            "{NAME} char lvl=90/90 cons=0 talent=9,9,9;\n\
+             {NAME} add weapon=\"staffofhoma\" refine=1 lvl=90/90;\n\
+             {NAME} add set=\"marechausseehunter\" count=4;\n"
+        ),
+    );
+    let out = swap_builds(cfg, &team, &replace).unwrap();
+    assert!(
+        out.contains("skirk char lvl=90/90 cons=0 talent=10,10,10 +params=[start_serpents_subtlety=100];"),
+        "missing skirk char +params:\n{out}"
+    );
+    assert!(
+        out.contains("skirk add weapon=\"serpentspine\" refine=2 lvl=90/90 +params=[stacks=5];"),
+        "missing matching weapon +params:\n{out}"
+    );
+    assert!(
+        out.contains("skirk add set=\"huskofopulentdreams\" count=4 +params=[stacks=4];"),
+        "missing matching set +params:\n{out}"
+    );
+    assert!(
+        out.contains("hutao char lvl=90/90 cons=0 talent=9,9,9 +params=[start_hp=1];"),
+        "missing hutao char +params:\n{out}"
+    );
+    assert!(
+        out.contains("hutao add weapon=\"staffofhoma\" refine=1 lvl=90/90;\n"),
+        "must not copy serpent spine +params onto staff of homa:\n{out}"
+    );
+}
+
+#[test]
+fn swap_builds_and_alias_ignore_commented_char_lines() {
+    let cfg = r#"options swap_delay=12;
+skirk char lvl=90/90 cons=0 talent=9,9,9;
+//skirk char lvl=90/90 cons=2 talent=10,10,10;
+#furina char lvl=90/90 cons=2 talent=10,10,10;
+furina char lvl=90/90 cons=0 talent=9,9,9;
+target lvl=100 resist=0.1;
+"#;
+    let team = vec!["skirk".to_string(), "furina".to_string()];
+    let mut replace = BTreeMap::new();
+    replace.insert(
+        "furina".to_string(),
+        format!("{NAME} char lvl=80/90 cons=1 talent=6,8,8;\n"),
+    );
+    let out = swap_builds(cfg, &team, &replace).unwrap();
+    assert!(out.contains("furina char lvl=80/90 cons=1 talent=6,8,8;"));
+    assert_eq!(
+        miga_gcsim::optimize::alias_in_config(cfg, &team, "furina"),
+        "furina"
+    );
+}
+
+#[test]
+fn with_iterations_and_duration_handle_comments_and_multiple_options() {
+    let cfg = r#"options swap_delay=12; # Standard
+options iteration=1000 duration=60;
+target lvl=100 resist=0.1 hp=1000000; // Boss target
+"#;
+    let out = miga_gcsim::with_iterations(&miga_gcsim::with_duration(cfg, 90.0), 30);
+    let first = out.lines().next().unwrap();
+    // Both duration=90 and iteration=30 must appear BEFORE the `# Standard` comment.
+    let before_comment = first.split('#').next().unwrap();
+    assert!(
+        before_comment.contains("duration=90") && before_comment.contains("iteration=30"),
+        "options placed inside comment: {first}"
+    );
+    // Second options line must not override our values or leave an empty `options;`.
+    assert!(!out.contains("iteration=1000"), "{out}");
+    assert!(!out.contains("duration=60"), "{out}");
+    assert!(!out.contains("options;"), "{out}");
+    // Target hp= must be stripped even with a `//` trailing comment.
+    assert!(!out.contains("hp=1000000"), "{out}");
+    assert!(out.contains("target lvl=100 resist=0.1; // Boss target"), "{out}");
+}
+
+#[test]
+fn entry_build_hints_canonicalizes_short_aliases_and_ignores_comments() {
+    let entry = miga_gcsim::kqm::Entry {
+        id: "t1".into(),
+        config: r#"
+skirk char lvl=90/90 cons=0 talent=9,9,9;
+//skirk add set="gt" count=4;
+skirk add set="mh" count=4;
+skirk add weapon="serpent" refine=5 lvl=90/90;
+furina char lvl=90/90 cons=0 talent=9,9,9;
+furina add set="gt" count=4;
+furina add weapon="favsword" refine=5 lvl=90/90;
+"#
+        .into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["skirk".into(), "furina".into()],
+        published_dps: 100_000.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let hints = miga_gcsim::analysis::entry_build_hints(&entry);
+    assert_eq!(
+        hints["skirk"].set4.as_deref(),
+        Some("marechausseehunter")
+    );
+    assert_eq!(hints["skirk"].weapon.as_deref(), Some("serpentspine"));
+    assert_eq!(hints["furina"].set4.as_deref(), Some("goldentroupe"));
+    assert_eq!(hints["furina"].weapon.as_deref(), Some("favoniussword"));
+}

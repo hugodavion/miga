@@ -143,7 +143,8 @@ pub struct AbyssPairAdvice {
 pub fn alias_in_config(config: &str, team: &[String], gcsim_key: &str) -> String {
     let mut i = 0usize;
     for line in config.lines() {
-        let mut w = line.split_whitespace();
+        let code = crate::kqm::strip_comment(line);
+        let mut w = code.split_whitespace();
         if let (Some(alias), Some("char")) = (w.next(), w.next()) {
             if team.get(i).is_some_and(|k| k == gcsim_key) {
                 return alias.to_string();
@@ -1400,9 +1401,22 @@ fn solve_member(
             if wait >= ER_WAIT_THRESHOLD {
                 let bumped = ((er_target + 25.0 - wp.non_art_er).max(0.0)) / 100.0;
                 for target in targets.iter().take(3) {
-                    if let Some((pieces, _, _)) =
-                        solve_artifacts(gd, acc, character, team, &weights, target, bumped)
-                    {
+                    let set_bonus_cr = match target {
+                        SetTarget::FourPiece(s) => match s.as_str() {
+                            "BlizzardStrayer" if has_hydro => 40.0,
+                            other => CR_BONUS_4PC
+                                .iter()
+                                .find(|&&(k, _)| k == other)
+                                .map(|&(_, b)| b)
+                                .unwrap_or(0.0),
+                        },
+                        _ => 0.0,
+                    };
+                    let max_cr = (100.0 - wp.non_art_cr - cryo_res_cr - set_bonus_cr).max(0.0)
+                        / 100.0;
+                    if let Some((pieces, _, _)) = solve_artifacts_capped(
+                        gd, acc, character, team, &weights, target, bumped, max_cr,
+                    ) {
                         let mut sorted_p = pieces;
                         sorted_p.sort();
                         if seen.insert((wp.idx, sorted_p)) {

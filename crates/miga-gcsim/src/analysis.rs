@@ -159,7 +159,7 @@ pub fn entry_constellations(entry: &Entry) -> BTreeMap<String, u32> {
         })
         .collect();
     for line in entry.config.lines() {
-        let trimmed = line.trim();
+        let trimmed = crate::kqm::strip_comment(line).trim();
         let mut parts = trimmed.split_whitespace();
         let Some(first) = parts.next() else { continue };
         let Some(second) = parts.next() else { continue };
@@ -373,7 +373,7 @@ pub fn entry_build_hints(entry: &Entry) -> BTreeMap<String, KqmBuildHint> {
         })
         .collect();
     for line in entry.config.lines() {
-        let trimmed = line.trim();
+        let trimmed = crate::kqm::strip_comment(line).trim();
         let mut parts = trimmed.split_whitespace();
         let Some(first) = parts.next() else { continue };
         let Some(second) = parts.next() else { continue };
@@ -387,10 +387,10 @@ pub fn entry_build_hints(entry: &Entry) -> BTreeMap<String, KqmBuildHint> {
         let Some(ck) = ck else { continue };
         let hint = out.entry(ck).or_default();
         if let Some(wp) = quoted_attr(trimmed, "weapon=\"") {
-            hint.weapon = Some(wp);
+            hint.weapon = Some(crate::kqm::canonical_weapon_key(&wp));
         } else if let Some(set) = quoted_attr(trimmed, "set=\"") {
             if trimmed.contains("count=4") || trimmed.contains("count=5") {
-                hint.set4 = Some(set);
+                hint.set4 = Some(crate::kqm::canonical_set_key(&set));
             }
         } else if trimmed.contains(" stats ") {
             let mut em = 0.0;
