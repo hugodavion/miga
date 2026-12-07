@@ -26,8 +26,17 @@ pub const CONFIRM_BUILDS: usize = 3;
 /// Top candidate weapons carried into the coupled weapon × set × artifact stage.
 const TOP_WEAPONS: usize = 3;
 /// Top 4-piece sets and 2+2 pairs carried into the coupled stage.
-const TOP_4PC: usize = 4;
+const TOP_4PC: usize = 6;
 const TOP_2P2: usize = 4;
+/// Maximum Pareto-optimal pieces retained per slot in 3D `(non_cr, cr, er)` search.
+const MAX_BUCKET_3D: usize = 24;
+/// 4-piece sets whose conditional in-combat CRIT Rate bonus can cause existing
+/// artifacts to overcap during initial screening unless re-optimized with a CR cap.
+const CR_BONUS_4PC: &[(&str, f64)] = &[
+    ("MarechausseeHunter", 36.0),
+    ("ObsidianCodex", 40.0),
+    ("BlizzardStrayer", 20.0),
+];
 /// Energy wait (seconds per fight) above which a character is considered ER-starved.
 const ER_WAIT_THRESHOLD: f64 = 0.5;
 
@@ -188,9 +197,10 @@ pub fn with_full_build(
     a
 }
 
-/// Returns `(score, er_fraction)` of artifact `a` under linear `weights`.
-pub fn score_artifact(gd: &GameData, a: &Artifact, weights: &StatWeights) -> (f64, f64) {
-    let mut score = 0.0;
+/// Returns `(non_cr_score, cr_fraction, er_fraction)` of artifact `a` under `weights`.
+fn score_artifact_parts(gd: &GameData, a: &Artifact, weights: &StatWeights) -> (f64, f64, f64) {
+    let mut non_cr = 0.0;
+    let mut cr = 0.0;
     let mut er = 0.0;
     let main = a.main_stat.good_key();
     if let Some(v) = gd
@@ -203,8 +213,10 @@ pub fn score_artifact(gd: &GameData, a: &Artifact, weights: &StatWeights) -> (f6
         if main == "enerRech_" {
             er += *v;
         }
-        if let Some(&w) = weights.get(main) {
-            score += *v * w;
+        if main == "critRate_" {
+            cr += *v;
+        } else if let Some(&w) = weights.get(main) {
+            non_cr += *v * w;
         }
     }
     for sub in &a.substats {
@@ -217,11 +229,20 @@ pub fn score_artifact(gd: &GameData, a: &Artifact, weights: &StatWeights) -> (f6
         if k == "enerRech_" {
             er += v;
         }
-        if let Some(&w) = weights.get(k) {
-            score += v * w;
+        if k == "critRate_" {
+            cr += v;
+        } else if let Some(&w) = weights.get(k) {
+            non_cr += v * w;
         }
     }
-    (score, er)
+    (non_cr, cr, er)
+}
+
+/// Returns `(score, er_fraction)` of artifact `a` under linear `weights`.
+pub fn score_artifact(gd: &GameData, a: &Artifact, weights: &StatWeights) -> (f64, f64) {
+    let (non_cr, cr, er) = score_artifact_parts(gd, a, weights);
+    let w_cr = weights.get("critRate_").copied().unwrap_or(0.0);
+    (non_cr + cr * w_cr, er)
 }
 
 /// Total artifact ER (percentage points) currently worn by `character`.
@@ -229,71 +250,125 @@ pub fn current_artifact_er_pct(gd: &GameData, acc: &Account, character: &str) ->
     let empty = StatWeights::new();
     let frac: f64 = acc
         .artifacts_of(character)
-        .map(|(_, a)| score_artifact(gd, a, &empty).1)
+        .map(|(_, a)| score_artifact_parts(gd, a, &empty).2)
         .sum();
     frac * 100.0
 }
 
-/// One scored piece in the fast solver: `(artifact_index, score, er_fraction)`.
+/// Total artifact CRIT Rate (percentage points) currently worn by `character`.
+pub fn current_artifact_cr_pct(gd: &GameData, acc: &Account, character: &str) -> f64 {
+    let empty = StatWeights::new();
+    let frac: f64 = acc
+        .artifacts_of(character)
+        .map(|(_, a)| score_artifact_parts(gd, a, &empty).1)
+        .sum();
+    frac * 100.0
+}
+
+/// One scored piece in the fast solver: `(artifact_index, non_cr_score, cr_fraction, er_fraction)`.
 #[derive(Clone, Copy, Debug)]
 struct Item {
     idx: usize,
-    score: f64,
+    non_cr: f64,
+    cr: f64,
     er: f64,
 }
 
-/// Keeps only the Pareto frontier in `(score, er)`: any piece with lower-or-equal
-/// `score` AND lower-or-equal `er` than another piece in the same bucket can never
-/// beat it under any `min_er` constraint.
-fn pareto_prune(mut items: Vec<Item>) -> Vec<Item> {
-    items.sort_by(|a, b| b.er.total_cmp(&a.er).then(b.score.total_cmp(&a.score)));
-    let mut out = Vec::new();
-    let mut best_score = f64::NEG_INFINITY;
-    for it in items {
-        if it.score > best_score + 1e-9 {
-            best_score = it.score;
-            out.push(it);
+/// Keeps only the 3D Pareto frontier in `(non_cr, cr, er)`: any piece dominated
+/// on all three dimensions can never beat the dominating piece under any
+/// `(min_er, max_cr)` constraints. Caps huge whale buckets while preserving top
+/// scored and top ER pieces.
+fn pareto_prune(items: Vec<Item>, w_cr: f64, max_cr: f64) -> Vec<Item> {
+    let mut frontier: Vec<Item> = Vec::new();
+    for (i, &it) in items.iter().enumerate() {
+        let dominated = items.iter().enumerate().any(|(j, other)| {
+            if i == j {
+                return false;
+            }
+            let ge_all = other.non_cr + 1e-9 >= it.non_cr
+                && other.cr + 1e-9 >= it.cr
+                && other.er + 1e-9 >= it.er;
+            if !ge_all {
+                return false;
+            }
+            let gt_any = other.non_cr > it.non_cr + 1e-9
+                || other.cr > it.cr + 1e-9
+                || other.er > it.er + 1e-9;
+            gt_any || j < i
+        });
+        if !dominated {
+            frontier.push(it);
         }
     }
-    // Sort by score descending so branch-and-bound finds a strong incumbent immediately.
-    out.sort_by(|a, b| b.score.total_cmp(&a.score));
-    out
+    let val = |it: &Item| it.non_cr + w_cr * it.cr.min(max_cr);
+    frontier.sort_by(|a, b| val(b).total_cmp(&val(a)).then(b.er.total_cmp(&a.er)));
+    if frontier.len() > MAX_BUCKET_3D {
+        let mut by_er = frontier.clone();
+        by_er.sort_by(|a, b| b.er.total_cmp(&a.er).then(val(b).total_cmp(&val(a))));
+        let mut kept: Vec<Item> = frontier.into_iter().take(MAX_BUCKET_3D - 6).collect();
+        for it in by_er {
+            if kept.len() >= MAX_BUCKET_3D {
+                break;
+            }
+            if !kept.iter().any(|k| k.idx == it.idx) {
+                kept.push(it);
+            }
+        }
+        kept.sort_by(|a, b| val(b).total_cmp(&val(a)));
+        return kept;
+    }
+    frontier
 }
 
 /// Exact branch-and-bound over 5 Pareto-pruned slot buckets.
-/// Maximizes `sum(score)` subject to `sum(er) >= min_er`. If no combination can
-/// reach `min_er`, maximizes `sum(er)` (tie-broken by `sum(score)`).
-fn search_five(buckets: &[Vec<Item>; 5], min_er: f64) -> Option<([usize; 5], f64, f64)> {
+/// Maximizes `sum(non_cr) + w_cr * min(sum(cr), max_cr)` subject to `sum(er) >= min_er`.
+/// If no combination can reach `min_er`, maximizes `sum(er)`.
+fn search_five(
+    buckets: &[Vec<Item>; 5],
+    w_cr: f64,
+    min_er: f64,
+    max_cr: f64,
+) -> Option<([usize; 5], f64, f64)> {
     if buckets.iter().any(Vec::is_empty) {
         return None;
     }
-    let mut max_score = [0.0f64; 6];
+    let mut max_non_cr = [0.0f64; 6];
+    let mut max_rem_cr = [0.0f64; 6];
     let mut max_er = [0.0f64; 6];
     for s in (0..5).rev() {
-        let ms = buckets[s]
+        let mn = buckets[s]
             .iter()
-            .map(|i| i.score)
+            .map(|i| i.non_cr)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let mc = buckets[s]
+            .iter()
+            .map(|i| i.cr)
             .fold(f64::NEG_INFINITY, f64::max);
         let me = buckets[s]
             .iter()
             .map(|i| i.er)
             .fold(f64::NEG_INFINITY, f64::max);
-        max_score[s] = max_score[s + 1] + ms;
+        max_non_cr[s] = max_non_cr[s + 1] + mn;
+        max_rem_cr[s] = max_rem_cr[s + 1] + mc;
         max_er[s] = max_er[s + 1] + me;
     }
     // If even the maximum possible ER across all 5 slots falls short, pick max-ER per slot.
     if max_er[0] + 1e-9 < min_er {
         let mut pick = [0usize; 5];
-        let (mut sc, mut er) = (0.0, 0.0);
+        let (mut non_cr, mut cr, mut er) = (0.0, 0.0, 0.0);
         for s in 0..5 {
-            let best = buckets[s]
-                .iter()
-                .max_by(|a, b| a.er.total_cmp(&b.er).then(a.score.total_cmp(&b.score)))?;
+            let best = buckets[s].iter().max_by(|a, b| {
+                a.er.total_cmp(&b.er).then(
+                    (a.non_cr + w_cr * a.cr.min(max_cr))
+                        .total_cmp(&(b.non_cr + w_cr * b.cr.min(max_cr))),
+                )
+            })?;
             pick[s] = best.idx;
-            sc += best.score;
+            non_cr += best.non_cr;
+            cr += best.cr;
             er += best.er;
         }
-        return Some((pick, sc, er));
+        return Some((pick, non_cr + w_cr * cr.min(max_cr), er));
     }
 
     struct Best {
@@ -306,25 +381,33 @@ fn search_five(buckets: &[Vec<Item>; 5], min_er: f64) -> Option<([usize; 5], f64
     fn dfs(
         slot: usize,
         buckets: &[Vec<Item>; 5],
-        max_score: &[f64; 6],
+        max_non_cr: &[f64; 6],
+        max_rem_cr: &[f64; 6],
         max_er: &[f64; 6],
+        w_cr: f64,
         min_er: f64,
+        max_cr: f64,
         cur_pick: &mut [usize; 5],
-        cur_score: f64,
+        cur_non_cr: f64,
+        cur_cr: f64,
         cur_er: f64,
         best: &mut Best,
     ) {
         if cur_er + max_er[slot] + 1e-9 < min_er {
             return;
         }
-        if best.found && cur_score + max_score[slot] <= best.score + 1e-9 {
+        let ub = cur_non_cr + max_non_cr[slot] + w_cr * (cur_cr + max_rem_cr[slot]).min(max_cr);
+        if best.found && ub <= best.score + 1e-9 {
             return;
         }
         if slot == 5 {
-            best.pick = *cur_pick;
-            best.score = cur_score;
-            best.er = cur_er;
-            best.found = true;
+            let score = cur_non_cr + w_cr * cur_cr.min(max_cr);
+            if !best.found || score > best.score + 1e-9 {
+                best.pick = *cur_pick;
+                best.score = score;
+                best.er = cur_er;
+                best.found = true;
+            }
             return;
         }
         for it in &buckets[slot] {
@@ -332,11 +415,15 @@ fn search_five(buckets: &[Vec<Item>; 5], min_er: f64) -> Option<([usize; 5], f64
             dfs(
                 slot + 1,
                 buckets,
-                max_score,
+                max_non_cr,
+                max_rem_cr,
                 max_er,
+                w_cr,
                 min_er,
+                max_cr,
                 cur_pick,
-                cur_score + it.score,
+                cur_non_cr + it.non_cr,
+                cur_cr + it.cr,
                 cur_er + it.er,
                 best,
             );
@@ -351,15 +438,25 @@ fn search_five(buckets: &[Vec<Item>; 5], min_er: f64) -> Option<([usize; 5], f64
     };
     let mut cur = [0usize; 5];
     dfs(
-        0, buckets, &max_score, &max_er, min_er, &mut cur, 0.0, 0.0, &mut best,
+        0,
+        buckets,
+        &max_non_cr,
+        &max_rem_cr,
+        &max_er,
+        w_cr,
+        min_er,
+        max_cr,
+        &mut cur,
+        0.0,
+        0.0,
+        0.0,
+        &mut best,
     );
     best.found.then_some((best.pick, best.score, best.er))
 }
 
 /// Finds the globally optimal 5-piece artifact build for `character` matching
 /// `target` (4pc, 2+2, or rainbow) and `sum(artifact_er) >= min_artifact_er`.
-/// Considers all owned 5★ artifacts not held by a teammate (plus pieces already
-/// worn by `character`).
 pub fn solve_artifacts(
     gd: &GameData,
     acc: &Account,
@@ -369,6 +466,34 @@ pub fn solve_artifacts(
     target: &SetTarget,
     min_artifact_er: f64,
 ) -> Option<([usize; 5], f64, f64)> {
+    solve_artifacts_capped(
+        gd,
+        acc,
+        character,
+        team,
+        weights,
+        target,
+        min_artifact_er,
+        f64::INFINITY,
+    )
+}
+
+/// Same as [`solve_artifacts`], capping the score contribution of artifact CRIT Rate
+/// at `max_artifact_cr` (fraction, e.g. `0.25` for 25% CR) so builds with high
+/// in-combat CR bonuses (Marechaussee Hunter, Blizzard Strayer, Obsidian Codex,
+/// Cryo resonance, CR weapons) do not waste substats overcapping 100% CRIT Rate.
+#[allow(clippy::too_many_arguments)]
+pub fn solve_artifacts_capped(
+    gd: &GameData,
+    acc: &Account,
+    character: &str,
+    team: &[String],
+    weights: &StatWeights,
+    target: &SetTarget,
+    min_artifact_er: f64,
+    max_artifact_cr: f64,
+) -> Option<([usize; 5], f64, f64)> {
+    let w_cr = weights.get("critRate_").copied().unwrap_or(0.0);
     let mut all_by_slot: [Vec<Item>; 5] = Default::default();
     let mut by_set: BTreeMap<&str, [Vec<Item>; 5]> = BTreeMap::new();
 
@@ -382,21 +507,29 @@ pub fn solve_artifacts(
         }
         for i in indices {
             let a = &acc.artifacts[i];
-            let (score, er) = score_artifact(gd, a, weights);
-            let item = Item { idx: i, score, er };
+            let (non_cr, cr, er) = score_artifact_parts(gd, a, weights);
+            let item = Item {
+                idx: i,
+                non_cr,
+                cr,
+                er,
+            };
             all_by_slot[s_idx].push(item);
             by_set.entry(a.set_key.as_str()).or_default()[s_idx].push(item);
         }
     }
 
-    let pruned_all: [Vec<Item>; 5] = std::array::from_fn(|s| pareto_prune(all_by_slot[s].clone()));
+    let pruned_all: [Vec<Item>; 5] =
+        std::array::from_fn(|s| pareto_prune(all_by_slot[s].clone(), w_cr, max_artifact_cr));
     let pruned_set = |set: &str| -> Option<[Vec<Item>; 5]> {
         let arr = by_set.get(set)?;
-        Some(std::array::from_fn(|s| pareto_prune(arr[s].clone())))
+        Some(std::array::from_fn(|s| {
+            pareto_prune(arr[s].clone(), w_cr, max_artifact_cr)
+        }))
     };
 
     match target {
-        SetTarget::Rainbow => search_five(&pruned_all, min_artifact_er),
+        SetTarget::Rainbow => search_five(&pruned_all, w_cr, min_artifact_er, max_artifact_cr),
         SetTarget::FourPiece(set) => {
             let set_b = pruned_set(set)?;
             let mut best: Option<([usize; 5], f64, f64)> = None;
@@ -408,7 +541,7 @@ pub fn solve_artifacts(
                         set_b[s].clone()
                     }
                 });
-                if let Some(cand) = search_five(&buckets, min_artifact_er) {
+                if let Some(cand) = search_five(&buckets, w_cr, min_artifact_er, max_artifact_cr) {
                     best = pick_better(best, cand, min_artifact_er);
                 }
             }
@@ -433,7 +566,9 @@ pub fn solve_artifacts(
                                 b_b[s].clone()
                             }
                         });
-                        if let Some(cand) = search_five(&buckets, min_artifact_er) {
+                        if let Some(cand) =
+                            search_five(&buckets, w_cr, min_artifact_er, max_artifact_cr)
+                        {
                             best = pick_better(best, cand, min_artifact_er);
                         }
                     }
@@ -960,6 +1095,21 @@ fn solve_member(
             }
         }
     }
+    // If the current build is already near/over 100% CR in combat (e.g. Marechaussee
+    // Hunter + Cryo resonance), the +CR probe returns ~0 slope. Measure -0.25 CR
+    // directly in gcsim to recover the true uncapped marginal weight of CRIT Rate.
+    let w_cr_cur = weights.get("critRate_").copied().unwrap_or(0.0);
+    let w_cd_cur = weights.get("critDMG_").copied().unwrap_or(0.0);
+    if w_cd_cur > 0.0 && w_cr_cur < 0.5 * w_cd_cur && !stopped() {
+        let cfg_minus_cr = with_extra_stats(&weight_cfg, &alias, "cr", -0.25);
+        if let Some(m) = measure(gcsim, &cfg_minus_cr, &workdir.join("wt-cr-down"), opts, new) {
+            tick();
+            let slope = ((weight_base.dps.mean - m.dps.mean) / 0.25).max(0.0);
+            if slope > w_cr_cur {
+                weights.insert("critRate_".to_string(), slope);
+            }
+        }
+    }
     // Derive flat HP/ATK/DEF weights from gcsim's exact base stats (zero extra runs).
     if let Some(fs) = weight_base.final_stats.get(&ck) {
         for (pct_k, flat_k, base_k) in [
@@ -1016,6 +1166,29 @@ fn solve_member(
     for (s, _) in four_scores.into_iter().take(TOP_4PC) {
         targets.push(SetTarget::FourPiece(s));
     }
+    // Always include the character's currently worn 4pc set and any wearable
+    // CR-granting 4pc set (Marechaussee, Blizzard, Obsidian) so CR overcap on
+    // existing pieces during Step 3 screening can never eliminate them.
+    let mut cur_counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for (_, a) in acc.artifacts_of(character) {
+        *cur_counts.entry(a.set_key.as_str()).or_default() += 1;
+    }
+    for (s, n) in cur_counts {
+        if n >= 4 && wearable_4.iter().any(|w| w == s) {
+            let t = SetTarget::FourPiece(s.to_string());
+            if !targets.contains(&t) {
+                targets.push(t);
+            }
+        }
+    }
+    for &(cr_set, _) in CR_BONUS_4PC {
+        if wearable_4.iter().any(|w| w == cr_set) {
+            let t = SetTarget::FourPiece(cr_set.to_string());
+            if !targets.contains(&t) {
+                targets.push(t);
+            }
+        }
+    }
     let top_two: Vec<String> = two_scores
         .into_iter()
         .take(5)
@@ -1038,6 +1211,7 @@ fn solve_member(
     // 4. Screen candidate weapons (keeps current weapon + best DPS + best energy weapons).
     let cur_weapon = acc.weapon_of(character).map(|(i, _)| i)?;
     let cur_art_er = current_artifact_er_pct(gd, acc, character);
+    let cur_art_cr = current_artifact_cr_pct(gd, acc, character);
     let k = keys();
     let weapon_cands: Vec<usize> = super::candidates(gd, acc, character, team)
         .into_iter()
@@ -1062,6 +1236,7 @@ fn solve_member(
         idx: usize,
         dps: f64,
         non_art_er: f64,
+        non_art_cr: f64,
         wait: f64,
     }
     let mut wp_infos: Vec<WpInfo> = Vec::new();
@@ -1073,6 +1248,12 @@ fn solve_member(
                 .and_then(|s| s.get("enerRech_"))
                 .copied()
                 .unwrap_or(100.0);
+            let cr = m
+                .final_stats
+                .get(&ck)
+                .and_then(|s| s.get("critRate_"))
+                .copied()
+                .unwrap_or(5.0);
             let wait = m
                 .waits
                 .get(&ck)
@@ -1083,6 +1264,7 @@ fn solve_member(
                 idx: wi,
                 dps: m.dps.mean,
                 non_art_er: (er - cur_art_er).max(0.0),
+                non_art_cr: (cr - cur_art_cr).max(0.0),
                 wait,
             });
         }
@@ -1104,6 +1286,35 @@ fn solve_member(
         chosen_weapons.push(low_wait);
     }
 
+    // Team-level conditional in-combat CR bonuses (Cryo resonance +15%, Freeze Blizzard +40%).
+    let team_elements: Vec<miga_gamedata::Element> = entry
+        .team
+        .iter()
+        .filter_map(|tk| {
+            acc.characters
+                .iter()
+                .find(|c| char_key(&c.key) == *tk)
+                .and_then(|c| {
+                    gd.character(&c.key).and_then(|g| g.element).or_else(|| {
+                        c.key
+                            .strip_prefix("Traveler")
+                            .and_then(miga_gamedata::Element::parse)
+                    })
+                })
+        })
+        .collect();
+    let cryo_res_cr = if team_elements
+        .iter()
+        .filter(|&&e| e == miga_gamedata::Element::Cryo)
+        .count()
+        >= 2
+    {
+        15.0
+    } else {
+        0.0
+    };
+    let has_hydro = team_elements.contains(&miga_gamedata::Element::Hydro);
+
     // 5. Generate globally optimal concrete builds for each (weapon, set) in pure Rust.
     let mut seen: BTreeSet<(usize, [usize; 5])> = BTreeSet::new();
     let mut candidates: Vec<(usize, [usize; 5])> = Vec::new();
@@ -1114,15 +1325,35 @@ fn solve_member(
         } else {
             vec![min_er]
         };
+        let base_max_cr = (100.0 - wp.non_art_cr - cryo_res_cr).max(0.0) / 100.0;
         for target in &targets {
+            let set_bonus_cr = match target {
+                SetTarget::FourPiece(s) => match s.as_str() {
+                    "BlizzardStrayer" if has_hydro => 40.0,
+                    other => CR_BONUS_4PC
+                        .iter()
+                        .find(|&&(k, _)| k == other)
+                        .map(|&(_, b)| b)
+                        .unwrap_or(0.0),
+                },
+                _ => 0.0,
+            };
+            let cr_caps: Vec<f64> = if set_bonus_cr > 0.0 {
+                let capped = (100.0 - wp.non_art_cr - cryo_res_cr - set_bonus_cr).max(0.0) / 100.0;
+                vec![capped, base_max_cr]
+            } else {
+                vec![base_max_cr]
+            };
             for &er_req in &er_levels {
-                if let Some((pieces, _, _)) =
-                    solve_artifacts(gd, acc, character, team, &weights, target, er_req)
-                {
-                    let mut sorted_p = pieces;
-                    sorted_p.sort();
-                    if seen.insert((wp.idx, sorted_p)) {
-                        candidates.push((wp.idx, pieces));
+                for &max_cr in &cr_caps {
+                    if let Some((pieces, _, _)) = solve_artifacts_capped(
+                        gd, acc, character, team, &weights, target, er_req, max_cr,
+                    ) {
+                        let mut sorted_p = pieces;
+                        sorted_p.sort();
+                        if seen.insert((wp.idx, sorted_p)) {
+                            candidates.push((wp.idx, pieces));
+                        }
                     }
                 }
             }

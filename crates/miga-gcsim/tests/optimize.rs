@@ -298,3 +298,42 @@ fn solver_finds_globally_optimal_er_constrained_four_piece_build() {
     let bennett_cands = artifact_candidates(&updated, "Bennett", Slot::Goblet, &locked_team);
     assert!(!bennett_cands.contains(&5));
 }
+
+#[test]
+fn solver_respects_crit_rate_cap_for_marechaussee_hunter() {
+    use miga_gcsim::optimize::{SetTarget, StatWeights, solve_artifacts_capped};
+    // Circlet #4 is CRIT Rate (31.1% CR), circlet #5 is CRIT DMG (62.2% CD).
+    // With high CR weight (w_cr = 120k, w_cd = 50k), uncapped linear search picks CR circlet #4.
+    // With a 25% artifact CR cap (e.g. 4pc Marechaussee +36% + Cryo resonance +15% + CR weapon),
+    // the 4 other pieces already give 24% CR, so solver MUST pick CRIT DMG circlet #5 instead of overcapping!
+    let json = r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[{"key":"Skirk","level":90,"constellation":0,"ascension":6,"talent":{"auto":9,"skill":9,"burst":9}}],
+        "weapons":[{"key":"MistsplitterReforged","level":90,"ascension":6,"refinement":1,"location":"Skirk"}],
+        "artifacts":[
+            {"setKey":"MarechausseeHunter","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"Skirk","substats":[{"key":"critRate_","value":6.0},{"key":"critDMG_","value":14.0}]},
+            {"setKey":"MarechausseeHunter","slotKey":"plume","level":20,"rarity":5,"mainStatKey":"atk","location":"Skirk","substats":[{"key":"critRate_","value":6.0},{"key":"critDMG_","value":14.0}]},
+            {"setKey":"MarechausseeHunter","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"atk_","location":"Skirk","substats":[{"key":"critRate_","value":6.0},{"key":"critDMG_","value":14.0}]},
+            {"setKey":"MarechausseeHunter","slotKey":"goblet","level":20,"rarity":5,"mainStatKey":"cryo_dmg_","location":"Skirk","substats":[{"key":"critRate_","value":6.0},{"key":"critDMG_","value":14.0}]},
+            {"setKey":"MarechausseeHunter","slotKey":"circlet","level":20,"rarity":5,"mainStatKey":"critRate_","location":"","substats":[{"key":"atk_","value":5.0}]},
+            {"setKey":"MarechausseeHunter","slotKey":"circlet","level":20,"rarity":5,"mainStatKey":"critDMG_","location":"","substats":[{"key":"atk_","value":5.0}]}
+        ]}"#;
+    let acc = import_good_str(json).unwrap().account;
+    let gd = miga_gamedata::embedded();
+    let team = vec!["Skirk".to_string()];
+    let mut w = StatWeights::new();
+    w.insert("critRate_".into(), 120_000.0);
+    w.insert("critDMG_".into(), 50_000.0);
+    w.insert("atk_".into(), 20_000.0);
+    w.insert("cryo_dmg_".into(), 30_000.0);
+
+    let target = SetTarget::FourPiece("MarechausseeHunter".into());
+    // Uncapped: CR circlet wins linearly (0.311 * 120k > 0.622 * 50k).
+    let (p_uncapped, _, _) =
+        solve_artifacts_capped(gd, &acc, "Skirk", &team, &w, &target, 0.0, f64::INFINITY).unwrap();
+    assert_eq!(p_uncapped[4], 4);
+
+    // Capped at 25% artifact CR (Marechaussee + Cryo res + weapon): CRIT DMG circlet #5 wins!
+    let (p_capped, _, _) =
+        solve_artifacts_capped(gd, &acc, "Skirk", &team, &w, &target, 0.0, 0.25).unwrap();
+    assert_eq!(p_capped[4], 5);
+}
