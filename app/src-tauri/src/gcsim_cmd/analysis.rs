@@ -374,6 +374,7 @@ pub async fn gcsim_refine_top(
                 known: &known,
                 weapon_lvl90: max_levels,
                 only_character: None,
+                min_er_floors: BTreeMap::new(),
             };
             let Some((advice, measured)) = miga_gcsim::optimize::solve_team(
                 embedded(),

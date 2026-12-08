@@ -9,7 +9,7 @@
 
 use crate::analysis::{Measured, config_key};
 use crate::kqm::Entry;
-use crate::{Problem, char_key, with_account_builds, with_duration, with_iterations};
+use crate::{Problem, char_keys, owned_key_map, with_account_builds, with_duration, with_iterations};
 use miga_account::Account;
 use miga_gamedata::GameData;
 use serde::{Deserialize, Serialize};
@@ -42,6 +42,9 @@ pub struct Options<'a> {
     pub weapon_lvl90: bool,
     /// When set, `solve_team` optimizes only this GOOD character key (4× faster from character sheets).
     pub only_character: Option<String>,
+    /// Optional per-character minimum total Energy Recharge % floor (GOOD key → %,
+    /// e.g. `"Furina" -> 180.0`) enforced by the Build Solver on top of rotation ER.
+    pub min_er_floors: BTreeMap<String, f64>,
 }
 
 fn fight_config(
@@ -50,11 +53,7 @@ fn fight_config(
     entry: &Entry,
     iterations: u32,
 ) -> Result<String, Vec<Problem>> {
-    let owned: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let owned = owned_key_map(acc);
     let mine: Vec<String> = entry
         .team
         .iter()
@@ -116,19 +115,14 @@ pub struct Why {
 impl Why {
     /// `member`: GOOD key of the member changed; `acc`: the account (for keys).
     pub fn of(m: &Measured, acc: &Account, member: &str) -> Why {
-        let good: BTreeMap<String, String> = acc
-            .characters
-            .iter()
-            .map(|c| (char_key(&c.key), c.key.clone()))
-            .collect();
+        let good = owned_key_map(acc);
         let key = |k: &String| good.get(k).cloned().unwrap_or_else(|| k.clone());
         Why {
             character_dps: m.character_dps.iter().map(|(k, v)| (key(k), *v)).collect(),
             waits: m.waits.iter().map(|(k, v)| (key(k), v.clone())).collect(),
-            stats: m
-                .final_stats
-                .get(&char_key(member))
-                .cloned()
+            stats: char_keys(member)
+                .into_iter()
+                .find_map(|k| m.final_stats.get(&k).cloned())
                 .unwrap_or_default(),
         }
     }

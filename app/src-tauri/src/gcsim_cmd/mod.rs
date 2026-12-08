@@ -441,10 +441,7 @@ pub fn custom_rotation_remove(
 
 /// gcsim key → the account's GOOD key, for the characters it owns.
 fn owned_map(a: &miga_account::Account) -> BTreeMap<String, String> {
-    a.characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect()
+    miga_gcsim::owned_key_map(a)
 }
 
 // --- run settings ------------------------------------------------------------------

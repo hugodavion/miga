@@ -36,12 +36,31 @@ fn read_saved(p: &std::path::Path) -> BTreeMap<String, SavedAdvice> {
         .unwrap_or_default()
 }
 
+/// Normalizes optional per-character manual ER floors (`GOOD key -> %`): keeps
+/// only finite entries strictly above 100%, rounded to integer percent points for
+/// deterministic cache keys and solver behavior.
+fn normalize_er_floors(raw: Option<BTreeMap<String, f64>>) -> BTreeMap<String, f64> {
+    let Some(map) = raw else {
+        return BTreeMap::new();
+    };
+    map.into_iter()
+        .filter_map(|(k, v)| {
+            if !k.is_empty() && v.is_finite() && v > 100.0 {
+                Some((k, v.clamp(100.0, 400.0).round()))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
 fn advice_cache_key(
     entry_id: &str,
     potential: bool,
     max_levels: bool,
     weapon_lvl90: bool,
     only_character: Option<&str>,
+    er_floors: &BTreeMap<String, f64>,
 ) -> String {
     let base = match (potential, potential && max_levels, weapon_lvl90) {
         (false, _, false) => entry_id.to_string(),
@@ -50,9 +69,19 @@ fn advice_cache_key(
         (true, false, true) => format!("{entry_id}@pot-w90"),
         (true, true, _) => format!("{entry_id}@pot90"),
     };
-    match only_character {
+    let with_only = match only_character {
         Some(c) if !c.is_empty() => format!("{base}#only={c}"),
         _ => base,
+    };
+    if er_floors.is_empty() {
+        with_only
+    } else {
+        let er_str: String = er_floors
+            .iter()
+            .map(|(k, v)| format!("{k}:{}", *v as u32))
+            .collect::<Vec<_>>()
+            .join(",");
+        format!("{with_only}#er={er_str}")
     }
 }
 
@@ -69,6 +98,7 @@ pub fn gcsim_saved_advice(
     max_levels: Option<bool>,
     weapon_lvl90: Option<bool>,
     only_character: Option<String>,
+    er_floors: Option<BTreeMap<String, f64>>,
 ) -> CmdResult<Option<SavedAdvice>> {
     if !matches!(
         kind.as_str(),
@@ -88,7 +118,15 @@ pub fn gcsim_saved_advice(
     let pot = potential.unwrap_or(false);
     let max_lv = pot && max_levels.unwrap_or(false);
     let w90 = weapon_lvl90.unwrap_or(max_lv);
-    let cache_key = advice_cache_key(&entry_id, pot, max_lv, w90, only_character.as_deref());
+    let floors = normalize_er_floors(er_floors);
+    let cache_key = advice_cache_key(
+        &entry_id,
+        pot,
+        max_lv,
+        w90,
+        only_character.as_deref(),
+        &floors,
+    );
     Ok(read_saved(&advice_saved_path(&app, &kind)?)
         .remove(&cache_key)
         .filter(|s| s.fingerprint == now))
@@ -127,6 +165,7 @@ async fn advice<T: Send + Serialize + 'static>(
     max_levels: bool,
     weapon_lvl90: bool,
     only_character: Option<String>,
+    min_er_floors: BTreeMap<String, f64>,
     run: AdviceRun<T>,
 ) -> CmdResult<T> {
     use tauri::Emitter;
@@ -164,6 +203,7 @@ async fn advice<T: Send + Serialize + 'static>(
         max_lv,
         weapon_lvl90,
         only_character.as_deref(),
+        &min_er_floors,
     );
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
@@ -180,6 +220,7 @@ async fn advice<T: Send + Serialize + 'static>(
             known: &known,
             weapon_lvl90,
             only_character,
+            min_er_floors,
         };
         let (out, measured) = run(
             embedded(),
@@ -246,6 +287,7 @@ pub async fn gcsim_weapons(
         max_lv,
         false,
         only_character,
+        BTreeMap::new(),
         miga_gcsim::optimize::weapons,
     )
     .await
@@ -272,6 +314,7 @@ pub async fn gcsim_progression(
         max_lv,
         false,
         only_character,
+        BTreeMap::new(),
         miga_gcsim::optimize::progression,
     )
     .await
@@ -298,6 +341,7 @@ pub async fn gcsim_artifacts(
         max_lv,
         false,
         only_character,
+        BTreeMap::new(),
         miga_gcsim::optimize::artifacts,
     )
     .await
@@ -324,6 +368,7 @@ pub async fn gcsim_sets(
         max_lv,
         false,
         only_character,
+        BTreeMap::new(),
         miga_gcsim::optimize::sets,
     )
     .await
@@ -350,6 +395,7 @@ pub async fn gcsim_farm_sets(
         max_lv,
         false,
         only_character,
+        BTreeMap::new(),
         miga_gcsim::optimize::farm_sets,
     )
     .await
@@ -357,6 +403,7 @@ pub async fn gcsim_farm_sets(
 
 /// Coupled global build solver (weapon × set × 5★ artifacts under the rotation's ER threshold).
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn gcsim_solve(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
@@ -365,10 +412,12 @@ pub async fn gcsim_solve(
     max_levels: Option<bool>,
     weapon_lvl90: Option<bool>,
     only_character: Option<String>,
+    er_floors: Option<BTreeMap<String, f64>>,
 ) -> CmdResult<miga_gcsim::optimize::SolverAdvice> {
     let pot = potential.unwrap_or(false);
     let max_lv = pot && max_levels.unwrap_or(false);
     let w90 = weapon_lvl90.unwrap_or(max_lv);
+    let floors = normalize_er_floors(er_floors);
     advice(
         app,
         state,
@@ -378,6 +427,7 @@ pub async fn gcsim_solve(
         max_lv,
         w90,
         only_character,
+        floors,
         miga_gcsim::optimize::solve_team,
     )
     .await
@@ -443,6 +493,7 @@ pub async fn gcsim_solve_pair(
             known: &known,
             weapon_lvl90: max_lv,
             only_character: None,
+            min_er_floors: BTreeMap::new(),
         };
         let (out, measured) = miga_gcsim::optimize::solve_abyss_pair(
             embedded(),
@@ -475,4 +526,31 @@ pub async fn gcsim_solve_pair(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn er_floor_normalization_and_cache_keys_are_deterministic() {
+        let raw = BTreeMap::from([
+            ("Furina".to_string(), 180.4),
+            ("Xiangling".to_string(), 210.0),
+            ("TooLow".to_string(), 100.0),
+            ("Invalid".to_string(), f64::NAN),
+            ("Huge".to_string(), 999.0),
+        ]);
+        let norm = normalize_er_floors(Some(raw));
+        assert_eq!(norm.get("Furina"), Some(&180.0));
+        assert_eq!(norm.get("Xiangling"), Some(&210.0));
+        assert_eq!(norm.get("Huge"), Some(&400.0));
+        assert!(!norm.contains_key("TooLow"));
+        assert!(!norm.contains_key("Invalid"));
+
+        let k_none = advice_cache_key("abc", false, false, false, None, &BTreeMap::new());
+        let k_er = advice_cache_key("abc", false, false, false, None, &norm);
+        assert_eq!(k_none, "abc");
+        assert_eq!(k_er, "abc#er=Furina:180,Huge:400,Xiangling:210");
+    }
 }

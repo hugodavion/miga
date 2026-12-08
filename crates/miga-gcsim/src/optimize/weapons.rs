@@ -6,7 +6,7 @@
 use super::{Options, fight_config, measure};
 use crate::analysis::Measured;
 use crate::kqm::Entry;
-use crate::{Problem, char_key};
+use crate::{Problem, owned_key_map};
 use miga_account::Account;
 use miga_gamedata::GameData;
 use serde::{Deserialize, Serialize};
@@ -143,11 +143,7 @@ pub fn weapons(
     opts: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(Vec<MemberWeapons>, BTreeMap<String, Measured>)> {
-    let owned: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let owned = owned_key_map(acc);
     let team: Vec<String> = entry
         .team
         .iter()

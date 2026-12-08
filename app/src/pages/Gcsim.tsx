@@ -899,7 +899,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
         </>)}
 
         {tg > 1 && tab !== "config" && <p className="small muted">{fill(t.gc_totalsNote, { n: tg })}</p>}
-        {tab === "solver" && <SolverTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
+        {tab === "solver" && <SolverTest t={t} lang={lang} entryId={r.entryId} team={r.team} name={name} mode={adviceMode} />}
         {tab === "weapons" && <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}

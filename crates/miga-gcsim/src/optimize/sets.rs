@@ -25,7 +25,7 @@
 use super::{Options, artifact_candidates, fight_config, measure, with_artifact};
 use crate::analysis::Measured;
 use crate::kqm::Entry;
-use crate::{char_key, keys};
+use crate::{char_key_in_team, keys, owned_key_map};
 use miga_account::model::Slot;
 use miga_account::{Account, model::Artifact};
 use miga_gamedata::GameData;
@@ -277,11 +277,7 @@ pub fn sets(
     opts: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(SetAdvice, BTreeMap<String, Measured>)> {
-    let owned: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let owned = owned_key_map(acc);
     let team: Vec<String> = entry
         .team
         .iter()
@@ -331,7 +327,7 @@ pub fn sets(
         .collect();
     total.fetch_add(bonus_jobs.len(), Ordering::SeqCst);
     let bonus = parallel(&bonus_jobs, opts.workers, &stopped, &|w, (c, s)| {
-        let name = super::alias_in_config(&base_cfg, &entry.team, &char_key(c));
+        let name = super::alias_in_config(&base_cfg, &entry.team, &char_key_in_team(c, &entry.team));
         let lower = s.as_ref().map(|s| s.to_lowercase());
         let sets: Vec<(&str, u32)> = lower.iter().map(|s| (s.as_str(), 2)).collect();
         let m = run_cfg(&with_set_bonuses(&base_cfg, &name, &sets), &format!("w{w}"));
@@ -593,11 +589,7 @@ pub fn farm_sets(
     opts: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(FarmAdvice, BTreeMap<String, Measured>)> {
-    let owned: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let owned = owned_key_map(acc);
     let team: Vec<String> = entry
         .team
         .iter()
@@ -651,7 +643,7 @@ pub fn farm_sets(
     // Build screening jobs: (member index, GOOD set key, alias).
     let mut jobs: Vec<(usize, String, String)> = Vec::new();
     for (ci, c) in targets.iter().enumerate() {
-        let ck = char_key(c);
+        let ck = char_key_in_team(c, &entry.team);
         let alias = super::alias_in_config(&base_cfg_short, &entry.team, &ck);
         // Skip the set the member already wears 4+ pieces of.
         let mut cur_counts: BTreeMap<&str, usize> = BTreeMap::new();

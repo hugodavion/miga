@@ -2,7 +2,7 @@
 //! gcsim with the player's builds, ranked by the player's own DPS.
 
 use crate::kqm::Entry;
-use crate::{SimResult, Stat, char_key, with_account_builds, with_duration, with_iterations};
+use crate::{SimResult, Stat, with_account_builds, with_duration, with_iterations};
 use miga_account::Account;
 use miga_gamedata::GameData;
 use serde::{Deserialize, Serialize};
@@ -109,18 +109,16 @@ pub fn candidates<'a>(
     entries: &'a [Entry],
     acc: &Account,
 ) -> (Vec<Vec<&'a Entry>>, BTreeMap<String, usize>) {
-    let by_key: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let by_key = crate::owned_key_map(acc);
     let mut groups: BTreeMap<Vec<String>, Vec<&Entry>> = BTreeMap::new();
     let mut blocked: BTreeMap<Vec<String>, Vec<String>> = BTreeMap::new();
     for e in entries
         .iter()
         .filter(|e| e.valid && e.team.iter().all(|k| by_key.contains_key(k)))
     {
-        let mut k = e.team.clone();
+        // Group by canonical GOOD keys so `aether*` and `lumine*` variants of
+        // the same Traveler team merge into one composition entry.
+        let mut k: Vec<String> = e.team.iter().map(|ck| by_key[ck].clone()).collect();
         k.sort();
         // A composition on 2 targets is ranked apart from the same one on 1.
         k.push(format!("targets={}", e.target_count.max(1)));
@@ -205,17 +203,13 @@ fn missing_constellations(entry: &Entry, acc: &Account, by_key: &BTreeMap<String
 /// whose members lack a weapon (used in potential mode, where missing gear is
 /// filled from inventory).
 pub fn candidates_all<'a>(entries: &'a [Entry], acc: &Account) -> Vec<Vec<&'a Entry>> {
-    let by_key: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let by_key = crate::owned_key_map(acc);
     let mut groups: BTreeMap<Vec<String>, Vec<&Entry>> = BTreeMap::new();
     for e in entries
         .iter()
         .filter(|e| e.valid && e.team.iter().all(|k| by_key.contains_key(k)))
     {
-        let mut k = e.team.clone();
+        let mut k: Vec<String> = e.team.iter().map(|ck| by_key[ck].clone()).collect();
         k.sort();
         k.push(format!("targets={}", e.target_count.max(1)));
         groups.entry(k).or_default().push(e);
@@ -494,7 +488,10 @@ pub fn auto_equip_for_entry_opts(
 
     for c in team {
         let mut changed = false;
-        let hint = hints.get(&char_key(c)).cloned().unwrap_or_default();
+        let hint = crate::char_keys(c)
+            .into_iter()
+            .find_map(|gk| hints.get(&gk).cloned())
+            .unwrap_or_default();
         // Treat missing weapon OR unleveled placeholder weapon (< 70, except TTDS or exact KQM match)
         // as eligible for replacement from inventory.
         let need_weapon = match a.weapon_of(c) {
@@ -712,11 +709,7 @@ pub fn prepare_entry_account(
     if !potential {
         return acc.clone();
     }
-    let by_key: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let by_key = crate::owned_key_map(acc);
     let mine: Vec<String> = entry
         .team
         .iter()
@@ -1034,11 +1027,7 @@ pub fn analyze(
     let done = AtomicUsize::new(0);
     let emit_progress = |d: usize| progress(d.min(total), total);
     let results: Mutex<Vec<Outcome>> = Mutex::new(Vec::new());
-    let by_key: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let by_key = crate::owned_key_map(acc);
     let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
 
     // In potential mode, precompute one concrete auto-equipped account per composition,

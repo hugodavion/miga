@@ -13,6 +13,7 @@ export interface AdviceMode {
   maxLevels?: boolean;
   weaponLvl90?: boolean;
   onlyCharacter?: string;
+  erFloors?: Record<string, number>;
 }
 
 export interface AdviceState<T> {
@@ -39,12 +40,25 @@ export function setCachedCharacterStats(key: string, stats: CharacterStats) {
   charStatsCache.set(key, stats);
 }
 
+const normalizeErFloors = (floors?: Record<string, number>): Record<string, number> | undefined => {
+  if (!floors) return undefined;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(floors)) {
+    if (k && Number.isFinite(v) && v > 100) out[k] = Math.round(Math.min(400, Math.max(100, v)));
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+};
+
 const modeSuffix = (m?: AdviceMode) => {
   const pot = !!m?.potential;
   const maxLv = pot && !!m?.maxLevels;
   const w90 = m?.weaponLvl90 ?? maxLv;
   const only = m?.onlyCharacter ? `#${m.onlyCharacter}` : "";
-  return `${pot ? "p" : "c"}${maxLv ? "90" : ""}${w90 ? "w" : ""}${only}`;
+  const floors = normalizeErFloors(m?.erFloors);
+  const er = floors
+    ? `#er=${Object.keys(floors).sort().map((k) => `${k}:${floors[k]}`).join(",")}`
+    : "";
+  return `${pot ? "p" : "c"}${maxLv ? "90" : ""}${w90 ? "w" : ""}${only}${er}`;
 };
 const keyOf = (kind: AdviceKind, entryId: string, mode?: AdviceMode) => `${kind}:${entryId}:${modeSuffix(mode)}`;
 const notify = () => listeners.forEach((f) => f());
@@ -71,7 +85,7 @@ const runners: Record<AdviceKind, (entryId: string, m?: AdviceMode) => Promise<u
   artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
   sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
   farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
-  solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90, m?.onlyCharacter),
+  solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90, m?.onlyCharacter, normalizeErFloors(m?.erFloors)),
   progression: (id, m) => api.gcsimProgression(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
 };
 
@@ -90,7 +104,7 @@ function load(kind: AdviceKind, entryId: string, mode?: AdviceMode) {
   const key = keyOf(kind, entryId, mode);
   if (asked.has(key)) return;
   asked.add(key);
-  api.gcsimSavedAdvice(kind, entryId, !!mode?.potential, !!mode?.maxLevels, mode?.weaponLvl90, mode?.onlyCharacter)
+  api.gcsimSavedAdvice(kind, entryId, !!mode?.potential, !!mode?.maxLevels, mode?.weaponLvl90, mode?.onlyCharacter, normalizeErFloors(mode?.erFloors))
     .then((s) => { if (s && !states.get(key)?.result) set(key, { result: s.result, created: s.created }); })
     .catch(() => {});
 }

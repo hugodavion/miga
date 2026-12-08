@@ -321,3 +321,71 @@ fn parses_kqm_assumptions_and_replaces_placeholder_gear() {
         "EmblemOfSeveredFate"
     );
 }
+
+#[test]
+fn traveler_matches_both_aether_and_lumine_kqm_entries() {
+    use miga_gcsim::analysis::{candidates, candidates_all};
+    use miga_gcsim::kqm::Entry;
+    use miga_gcsim::with_account_builds;
+
+    let acc = miga_account::import_good_str(
+        r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[
+            {"key":"TravelerDendro","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}},
+            {"key":"KukiShinobu","level":90,"constellation":2,"ascension":6,"talent":{"auto":1,"skill":9,"burst":6}}
+        ],
+        "weapons":[
+            {"key":"FavoniusSword","level":90,"ascension":6,"refinement":5,"location":"TravelerDendro","lock":true},
+            {"key":"IronSting","level":90,"ascension":6,"refinement":5,"location":"KukiShinobu","lock":true}
+        ],
+        "artifacts":[]}"#,
+    )
+    .unwrap()
+    .account;
+
+    let make = |id: &str, trav: &str| Entry {
+        id: id.into(),
+        config: format!(
+            "{trav} char lvl=90/90 cons=6 talent=9,9,9;\n\
+             {trav} add weapon=\"favoniussword\" refine=1 lvl=90/90;\n\
+             kuki char lvl=90/90 cons=2 talent=9,9,9;\n\
+             kuki add weapon=\"ironsting\" refine=1 lvl=90/90;\n\
+             target lvl=100 resist=0.1;\n"
+        ),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec![trav.into(), "kukishinobu".into()],
+        published_dps: 50_000.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 90.0,
+    };
+
+    let entries = vec![
+        make("a1", "aetherdendro"),
+        make("l1", "luminedendro"),
+    ];
+    let (groups, unequipped) = candidates(&entries, &acc);
+    assert!(unequipped.is_empty());
+    // Both Aether and Lumine variants match AND merge into one composition group.
+    assert_eq!(groups.len(), 1);
+    assert_eq!(groups[0].len(), 2);
+
+    let pot_groups = candidates_all(&entries, &acc);
+    assert_eq!(pot_groups.len(), 1);
+    assert_eq!(pot_groups[0].len(), 2);
+
+    // Swapping builds into a Lumine config replaces the Lumine block cleanly.
+    let gd = miga_gamedata::embedded();
+    let cfg = with_account_builds(
+        gd,
+        &acc,
+        &entries[1],
+        &["TravelerDendro".into(), "KukiShinobu".into()],
+    )
+    .unwrap();
+    assert!(cfg.contains("luminedendro char lvl=90/90 cons=6 talent=1,9,9;"), "{cfg}");
+    assert!(cfg.contains("luminedendro add weapon=\"favoniussword\" refine=5 lvl=90/90;"), "{cfg}");
+}

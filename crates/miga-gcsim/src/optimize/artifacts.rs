@@ -3,7 +3,7 @@
 
 use super::{Options, fight_config, interval, measure};
 use crate::analysis::Measured;
-use crate::char_key;
+use crate::owned_key_map;
 use crate::kqm::Entry;
 use miga_account::Account;
 use miga_gamedata::GameData;
@@ -122,11 +122,7 @@ pub fn artifacts(
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(ArtifactAdvice, BTreeMap<String, Measured>)> {
     use miga_account::model::Slot;
-    let owned: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let owned = owned_key_map(acc);
     let team: Vec<String> = entry
         .team
         .iter()

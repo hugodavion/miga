@@ -292,18 +292,35 @@ function fmtSubstats(p: SetPiece, t: Strings, lang: string): string {
 }
 
 /** Coupled global build solver: weapon × sets × 5★ artifacts under the rotation's ER threshold. */
-export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
-  t: Strings; lang: string; entryId: string; name: (k: string) => string; mode?: AdviceMode; only?: string; caption?: string;
+export function SolverTest({ t, lang, entryId, team, name, mode, only, caption }: {
+  t: Strings; lang: string; entryId: string; team?: string[]; name: (k: string) => string; mode?: AdviceMode; only?: string; caption?: string;
 }) {
   const icons = useIcons();
   const [weaponLvl90, setWeaponLvl90] = useState(!!mode?.maxLevels);
+  const [erInputs, setErInputs] = useState<Record<string, string>>({});
   const [copiedPlan, setCopiedPlan] = useState(false);
   useEffect(() => { if (mode?.maxLevels) setWeaponLvl90(true); }, [mode?.maxLevels]);
-  useEffect(() => { setCopiedPlan(false); }, [entryId]);
-  const solverMode: AdviceMode = { ...mode, weaponLvl90, onlyCharacter: only };
+  useEffect(() => { setCopiedPlan(false); setErInputs({}); }, [entryId]);
+  const parsedErFloors: Record<string, number> = {};
+  for (const [k, raw] of Object.entries(erInputs)) {
+    const v = Number(raw);
+    if (raw.trim() !== "" && Number.isFinite(v) && v > 100) {
+      parsedErFloors[k] = Math.round(Math.min(400, Math.max(100, v)));
+    }
+  }
+  const activeFloorCount = Object.keys(parsedErFloors).length;
+  const solverMode: AdviceMode = {
+    ...mode,
+    weaponLvl90,
+    onlyCharacter: only,
+    ...(activeFloorCount > 0 ? { erFloors: parsedErFloors } : {}),
+  };
   const a = useAdvice<SolverAdvice>("solver", entryId, solverMode);
   const advice = a.result;
   const members = advice?.members.filter((m) => !only || m.character === only);
+  const erCharacters = only
+    ? [only]
+    : (team && team.length > 0 ? team : advice?.members.map((m) => m.character) ?? []);
   const setLabel = (sets: string[]) =>
     sets.length === 0 ? t.sv_rainbow
       : sets.length === 1 ? name(sets[0])
@@ -323,6 +340,53 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
         <input type="checkbox" checked={weaponLvl90} disabled={a.busy} onChange={(e) => setWeaponLvl90(e.target.checked)} />
         {t.sv_weaponLvl90}
       </label>
+      {erCharacters.length > 0 && (
+        <details className="sv-er-panel">
+          <summary className="small muted">
+            {t.sv_erFloorsTitle}
+            {activeFloorCount > 0 && (
+              <span className="sv-badge up" style={{ marginLeft: 6 }}>
+                {fill(t.sv_erFloorsActive, { n: activeFloorCount })}
+              </span>
+            )}
+          </summary>
+          <p className="small muted" style={{ margin: "6px 0 8px" }}>{t.sv_erFloorsHint}</p>
+          <div className="sv-er-grid">
+            {erCharacters.map((c) => (
+              <label key={c} className="sv-er-item">
+                <span className="sv-er-who">
+                  <GameIcon src={iconUrl(icons, c)} />
+                  <span>{name(c)}</span>
+                </span>
+                <span className="sv-er-input-wrap">
+                  <input
+                    type="number"
+                    min={100}
+                    max={350}
+                    step={5}
+                    placeholder="Auto"
+                    disabled={a.busy}
+                    value={erInputs[c] ?? ""}
+                    onChange={(e) => setErInputs((prev) => ({ ...prev, [c]: e.target.value }))}
+                  />
+                  <span className="muted">%</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {activeFloorCount > 0 && (
+            <button
+              type="button"
+              className="btn ghost small"
+              style={{ marginTop: 8 }}
+              disabled={a.busy}
+              onClick={() => setErInputs({})}
+            >
+              {t.sv_erFloorsReset}
+            </button>
+          )}
+        </details>
+      )}
       <AdviceControls t={t} lang={lang} kind="solver" entryId={entryId} state={a} label={t.sv_run} name={name} mode={solverMode} />
       {(() => {
         const planMembers = only
@@ -440,9 +504,11 @@ export function SolverTest({ t, lang, entryId, name, mode, only, caption }: {
               <p>
                 <strong>{name(m.character)}</strong>{" "}
                 <span className="small muted">
-                  {m.baseEnergyWait >= 0.5
-                    ? fill(t.sv_erNeed, { cur: num(m.baseEr, lang), wait: m.baseEnergyWait.toLocaleString(lang, { maximumFractionDigits: 1 }), target: num(m.erTarget, lang) })
-                    : fill(t.sv_erOk, { cur: num(m.baseEr, lang) })}
+                  {m.erFloorApplied != null
+                    ? fill(t.sv_erFloorNote, { cur: num(m.baseEr, lang), floor: num(m.erFloorApplied, lang) })
+                    : m.baseEnergyWait >= 0.5
+                      ? fill(t.sv_erNeed, { cur: num(m.baseEr, lang), wait: m.baseEnergyWait.toLocaleString(lang, { maximumFractionDigits: 1 }), target: num(m.erTarget, lang) })
+                      : fill(t.sv_erOk, { cur: num(m.baseEr, lang) })}
                 </span>
               </p>
               {m.builds.length === 0 ? <p className="small muted">{t.sv_none}</p> : (

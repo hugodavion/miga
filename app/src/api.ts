@@ -158,7 +158,7 @@ export interface SolvedBuild {
   dps: number; sd: number; baseDps: number; baseSd: number; iterations: number;
   before?: Why | null; after?: Why | null;
 }
-export interface MemberSolved { character: string; erTarget: number; baseEr: number; baseEnergyWait: number; builds: SolvedBuild[] }
+export interface MemberSolved { character: string; erTarget: number; baseEr: number; baseEnergyWait: number; erFloorApplied?: number | null; builds: SolvedBuild[] }
 export interface CombinedTeam { baseDps: number; baseSd: number; dps: number; sd: number; iterations: number; changed: string[] }
 export interface SolverAdvice { measured: number; members: MemberSolved[]; combined?: CombinedTeam | null }
 export interface AbyssPairAdvice {
@@ -219,10 +219,10 @@ export const api = {
   gcsimArtifacts: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimSets: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<SetAdvice>("gcsim_sets", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimFarmSets: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<FarmAdvice>("gcsim_farm_sets", { entryId, potential, maxLevels, onlyCharacter }),
-  gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),
+  gcsimSolve: (entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string, erFloors?: Record<string, number>) => invoke<SolverAdvice>("gcsim_solve", { entryId, potential, maxLevels, weaponLvl90, onlyCharacter, erFloors }),
   gcsimSolvePair: (entryA: string, entryB: string, potential = false, maxLevels = false) => invoke<AbyssPairAdvice>("gcsim_solve_pair", { entryA, entryB, potential, maxLevels }),
   gcsimProgression: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<StepGain[]>("gcsim_progression", { entryId, potential, maxLevels, onlyCharacter }),
-  gcsimSavedAdvice: (kind: string, entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId, potential, maxLevels, weaponLvl90, onlyCharacter }),
+  gcsimSavedAdvice: (kind: string, entryId: string, potential = false, maxLevels = false, weaponLvl90?: boolean, onlyCharacter?: string, erFloors?: Record<string, number>) => invoke<{ created: number; fingerprint: string; result: unknown } | null>("gcsim_saved_advice", { kind, entryId, potential, maxLevels, weaponLvl90, onlyCharacter, erFloors }),
   gcsimSimulate: (entryId: string, potential = false, maxLevels = false) => invoke<SimView>("gcsim_simulate", { entryId, potential, maxLevels }),
   gcsimCharacterStats: (key: string) => invoke<CharacterStats>("gcsim_character_stats", { key }),
   watchFolderGet: () => invoke<WatchStatus>("watch_folder_get"),

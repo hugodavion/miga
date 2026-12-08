@@ -62,6 +62,43 @@ pub fn char_key(good: &str) -> String {
     }
 }
 
+/// Every gcsim character key that maps to GOOD key `good` (normally just
+/// `[char_key(good)]`, plus `"lumine<element>"` alongside `"aether<element>"`
+/// for the Traveler since GOOD exports do not record which twin was chosen).
+pub fn char_keys(good: &str) -> Vec<String> {
+    match good.strip_prefix("Traveler") {
+        Some(ele) => {
+            let e = ele.to_lowercase();
+            vec![format!("aether{e}"), format!("lumine{e}")]
+        }
+        None => vec![good.to_lowercase()],
+    }
+}
+
+/// Maps every gcsim character key the account can field (including both
+/// `aether<element>` and `lumine<element>` for owned Traveler elements) to its
+/// GOOD character key.
+pub fn owned_key_map(acc: &Account) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for c in &acc.characters {
+        for gk in char_keys(&c.key) {
+            out.insert(gk, c.key.clone());
+        }
+    }
+    out
+}
+
+/// Returns the exact gcsim character key used for GOOD key `good` inside `team`
+/// (e.g. `"luminedendro"` when a KQM entry specifies Lumine, otherwise `char_key`).
+pub fn char_key_in_team(good: &str, team: &[String]) -> String {
+    for k in char_keys(good) {
+        if team.iter().any(|t| t == &k) {
+            return k;
+        }
+    }
+    char_key(good)
+}
+
 /// Engine stat key → gcsim stat name (values are fractions for percentages).
 fn stat_name(k: &str) -> Option<&'static str> {
     Some(match k {
@@ -340,7 +377,7 @@ pub fn with_account_builds(
     for key in mine {
         let (block, p) = char_block(gd, acc, key, kqm::NAME);
         problems.extend(p);
-        replace.insert(char_key(key), block);
+        replace.insert(char_key_in_team(key, &entry.team), block);
     }
     if blocking(&problems) {
         return Err(problems);

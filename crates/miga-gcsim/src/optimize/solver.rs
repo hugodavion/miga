@@ -11,7 +11,7 @@ use super::{
 };
 use crate::analysis::Measured;
 use crate::kqm::Entry;
-use crate::{char_key, keys};
+use crate::{char_key_in_team, char_keys, keys, owned_key_map};
 use miga_account::Account;
 use miga_account::model::{Artifact, Slot};
 use miga_gamedata::GameData;
@@ -92,6 +92,9 @@ pub struct MemberSolved {
     pub base_er: f64,
     /// Seconds waited for energy per fight in the current build.
     pub base_energy_wait: f64,
+    /// Optional manual ER % floor requested by the player for this character.
+    #[serde(default)]
+    pub er_floor_applied: Option<f64>,
     /// Best concrete builds measured, highest DPS first.
     pub builds: Vec<SolvedBuild>,
 }
@@ -803,11 +806,7 @@ fn solve_team_inner(
     opts: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(SolverAdvice, Account, BTreeMap<String, Measured>)> {
-    let owned: BTreeMap<String, String> = acc
-        .characters
-        .iter()
-        .map(|c| (char_key(&c.key), c.key.clone()))
-        .collect();
+    let owned = owned_key_map(acc);
     let mut team: Vec<String> = entry
         .team
         .iter()
@@ -835,12 +834,12 @@ fn solve_team_inner(
     team.sort_by(|a, b| {
         let da = initial_short
             .character_dps
-            .get(&char_key(a))
+            .get(&char_key_in_team(a, &entry.team))
             .copied()
             .unwrap_or(0.0);
         let db = initial_short
             .character_dps
-            .get(&char_key(b))
+            .get(&char_key_in_team(b, &entry.team))
             .copied()
             .unwrap_or(0.0);
         db.total_cmp(&da)
@@ -900,7 +899,10 @@ fn solve_team_inner(
                 working_confirm.dps.sd,
                 working_confirm.iterations,
             );
-            if best.dps - working_confirm.dps.mean > pm {
+            let must_meet_floor = m
+                .er_floor_applied
+                .is_some_and(|floor| m.base_er + 0.5 < floor);
+            if must_meet_floor || best.dps - working_confirm.dps.mean > pm {
                 let mut pieces = [0usize; 5];
                 for (i, p) in best.pieces.iter().enumerate() {
                     pieces[i] = p.artifact;
@@ -977,7 +979,7 @@ fn solve_member(
     stopped: &(dyn Fn() -> bool + Sync),
     tick: &(dyn Fn() + Sync),
 ) -> Option<MemberSolved> {
-    let ck = char_key(character);
+    let ck = char_key_in_team(character, &entry.team);
     let alias = alias_in_config(base_cfg, &entry.team, &ck);
     let base_er = base_short
         .final_stats
@@ -1049,7 +1051,16 @@ fn solve_member(
             weight_base = hi_m;
         }
     }
-    let er_target = base_er + extra_er * 100.0;
+    let manual_er_floor = opts
+        .min_er_floors
+        .get(character)
+        .copied()
+        .filter(|v| v.is_finite() && *v > 100.0);
+    let auto_er_target = base_er + extra_er * 100.0;
+    let er_target = match manual_er_floor {
+        Some(floor) => auto_er_target.max(floor),
+        None => auto_er_target,
+    };
 
     // 2. Measure marginal DPS weights per stat on the unstalled config (parallel).
     // Use large (~5-roll) deltas so the DPS signal rises cleanly above 30-fight noise.
@@ -1277,7 +1288,8 @@ fn solve_member(
     {
         chosen_weapons.push(cur);
     }
-    // Also keep the lowest-energy-wait weapon (e.g. Favonius) if current build stalled.
+    // Also keep the lowest-energy-wait weapon (e.g. Favonius) if current build stalled,
+    // and the highest-ER weapon when the player requested a manual ER floor above current ER.
     if base_energy_wait >= ER_WAIT_THRESHOLD
         && let Some(low_wait) = wp_infos
             .iter()
@@ -1285,6 +1297,19 @@ fn solve_member(
         && !chosen_weapons.iter().any(|w| w.idx == low_wait.idx)
     {
         chosen_weapons.push(low_wait);
+    }
+    if let Some(floor) = manual_er_floor
+        && floor > base_er
+        && let Some(high_er) = wp_infos
+            .iter()
+            .max_by(|a, b| {
+                a.non_art_er
+                    .total_cmp(&b.non_art_er)
+                    .then(b.dps.total_cmp(&a.dps))
+            })
+        && !chosen_weapons.iter().any(|w| w.idx == high_er.idx)
+    {
+        chosen_weapons.push(high_er);
     }
 
     // Team-level conditional in-combat CR bonuses (Cryo resonance +15%, Freeze Blizzard +40%).
@@ -1294,7 +1319,7 @@ fn solve_member(
         .filter_map(|tk| {
             acc.characters
                 .iter()
-                .find(|c| char_key(&c.key) == *tk)
+                .find(|c| char_keys(&c.key).iter().any(|k| k == tk))
                 .and_then(|c| {
                     gd.character(&c.key).and_then(|g| g.element).or_else(|| {
                         c.key
@@ -1321,11 +1346,14 @@ fn solve_member(
     let mut candidates: Vec<(usize, [usize; 5])> = Vec::new();
     for wp in &chosen_weapons {
         let min_er = ((er_target - wp.non_art_er).max(0.0)) / 100.0;
-        let er_levels: Vec<f64> = if base_energy_wait < ER_WAIT_THRESHOLD && min_er >= 0.15 {
-            vec![min_er, (min_er - 0.15).max(0.0)]
-        } else {
-            vec![min_er]
-        };
+        // When the player explicitly set a manual ER floor, strictly enforce it
+        // instead of also probing a relaxed -15% ER level.
+        let er_levels: Vec<f64> =
+            if base_energy_wait < ER_WAIT_THRESHOLD && manual_er_floor.is_none() && min_er >= 0.15 {
+                vec![min_er, (min_er - 0.15).max(0.0)]
+            } else {
+                vec![min_er]
+            };
         let base_max_cr = (100.0 - wp.non_art_cr - cryo_res_cr).max(0.0) / 100.0;
         for target in &targets {
             let set_bonus_cr = match target {
@@ -1500,6 +1528,7 @@ fn solve_member(
         er_target,
         base_er,
         base_energy_wait,
+        er_floor_applied: manual_er_floor,
         builds,
     })
 }

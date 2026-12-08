@@ -567,7 +567,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
             <button role="tab" className={optTab === "progression" ? "on" : ""} aria-selected={optTab === "progression"} onClick={() => setOptTab("progression")}>{t.tab_progression}</button>
           </div>
 
-          {optTab === "solver" && <SolverTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
+          {optTab === "solver" && <SolverTest t={t} lang={lang} entryId={active.entryId} team={[k]} name={name} mode={mode} only={k} />}
           {optTab === "weapons" && <WeaponTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
           {optTab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}
           {optTab === "sets" && <SetTest t={t} lang={lang} entryId={active.entryId} name={name} mode={mode} only={k} />}

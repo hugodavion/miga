@@ -23,6 +23,7 @@ fn main() {
         known: &known,
         weapon_lvl90: false,
         only_character: None,
+        min_er_floors: Default::default(),
     };
     let t = std::time::Instant::now();
     let (members, measured) = weapons(
