@@ -108,6 +108,10 @@ export interface KqmAssumptions {
   targetResist?: number | null;
   energyInterval?: string | null;
 }
+/** A composition measured but left out of the ranking, with the limits that were applied. */
+export interface Excluded { team: string[]; entryId: string; targets: number; reason: "scriptStalled" | "missingConstellation";
+  /** Total over all targets; publishedDps is per target. */
+  dps: number; publishedDps: number; iterations: number; missingConstellations: number; cooldownWait: number; limitPct: number; waitLimit: number }
 export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number; profile: Profile;
   /** Targets of the fight: dps is the total over all of them, publishedDps is per target. */
   targets?: number;
@@ -121,7 +125,7 @@ export interface Ranked { team: string[]; entryId: string; description: string; 
   erRescueFav?: boolean;
   /** Published config assumptions (constellations, target lvl/resist, free energy). */
   assumptions?: KqmAssumptions; }
-export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean } }
+export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
   weapon: string; refinement: number; level: number; current: boolean; heldBy: string | null;

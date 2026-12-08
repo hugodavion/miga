@@ -94,6 +94,9 @@ pub struct Analysis {
     /// (GOOD key → number of compositions it would unlock).
     #[serde(default)]
     pub unequipped: BTreeMap<String, usize>,
+    /// Compositions measured but left out of the ranking, with the reason.
+    #[serde(default)]
+    pub excluded: Vec<Excluded>,
     /// Wall-clock seconds of the analysis.
     #[serde(default)]
     pub seconds: f64,
@@ -254,11 +257,109 @@ pub fn script_required_weapons(
     out
 }
 
+/// Share of the published DPS under which a script is considered stalled (percent).
+const DEADLOCK_PCT: f64 = 5.0;
+/// Share of the published DPS and cooldown wait (s per fight) from which a team
+/// missing constellations is left out.
+const STALL_PCT: f64 = 50.0;
+const STALL_WAIT_S: f64 = 3.0;
+
+/// Why a measured composition is kept out of the ranking.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ExclusionReason {
+    ScriptStalled,
+    MissingConstellation,
+}
+
+/// A composition left out of the ranking, with what was measured and the limits
+/// applied, so the app can say it instead of dropping it silently.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Excluded {
+    pub team: Vec<String>,
+    pub entry_id: String,
+    pub targets: u32,
+    pub reason: ExclusionReason,
+    /// Total over all targets, like [`Ranked::dps`].
+    pub dps: f64,
+    /// Per target, like [`Ranked::published_dps`].
+    pub published_dps: f64,
+    pub iterations: u64,
+    pub missing_constellations: u32,
+    /// Longest skill or burst cooldown wait of one member, seconds per fight.
+    pub cooldown_wait: f64,
+    pub limit_pct: f64,
+    pub wait_limit: f64,
+}
+
+fn max_cooldown_wait(m: &Measured) -> f64 {
+    m.waits
+        .values()
+        .map(|w| {
+            w.get("skill_cd")
+                .copied()
+                .unwrap_or(0.0)
+                .max(w.get("burst_cd").copied().unwrap_or(0.0))
+        })
+        .fold(0.0_f64, f64::max)
+}
+
+/// Applies the two exclusion rules to one measured variant.
+pub fn exclusion(
+    entry: &Entry,
+    acc: &Account,
+    by_key: &BTreeMap<String, String>,
+    m: &Measured,
+) -> Option<Excluded> {
+    let (reason, limit_pct) = if is_script_deadlock(entry, m) {
+        (ExclusionReason::ScriptStalled, DEADLOCK_PCT)
+    } else if is_constellation_stall(entry, acc, by_key, m) {
+        (ExclusionReason::MissingConstellation, STALL_PCT)
+    } else {
+        return None;
+    };
+    Some(Excluded {
+        team: entry
+            .team
+            .iter()
+            .map(|k| by_key.get(k).cloned().unwrap_or_else(|| k.clone()))
+            .collect(),
+        entry_id: entry.id.clone(),
+        targets: entry.target_count.max(1),
+        reason,
+        dps: m.dps.mean,
+        published_dps: entry.published_dps,
+        iterations: m.iterations,
+        missing_constellations: missing_constellations(entry, acc, by_key),
+        cooldown_wait: max_cooldown_wait(m),
+        limit_pct,
+        wait_limit: STALL_WAIT_S,
+    })
+}
+
+/// One line per composition that has no ranked variant: its best rejected one.
+pub fn excluded_compositions(
+    rejected: Vec<(usize, Excluded)>,
+    is_ranked: impl Fn(usize) -> bool,
+) -> Vec<Excluded> {
+    let mut best: BTreeMap<usize, Excluded> = BTreeMap::new();
+    for (g, x) in rejected {
+        if is_ranked(g) || best.get(&g).is_some_and(|b| b.dps >= x.dps) {
+            continue;
+        }
+        best.insert(g, x);
+    }
+    let mut out: Vec<Excluded> = best.into_values().collect();
+    out.sort_by(|x, y| x.targets.cmp(&y.targets).then(y.dps.total_cmp(&x.dps)));
+    out
+}
+
 /// Returns true if a simulation clearly deadlocked inside a KQM script condition
 /// (e.g. infinite `while` loop on an unequipped weapon proc): DPS collapsed below
 /// 5% of the published DPS.
 pub fn is_script_deadlock(entry: &Entry, m: &Measured) -> bool {
-    entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * 0.05
+    entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * DEADLOCK_PCT / 100.0
 }
 
 /// Returns true if a KQM script assumed higher constellations than the player owns
@@ -272,17 +373,9 @@ pub fn is_constellation_stall(
     if missing_constellations(entry, acc, by_key) == 0 {
         return false;
     }
-    let max_cd = m
-        .waits
-        .values()
-        .map(|w| {
-            w.get("skill_cd")
-                .copied()
-                .unwrap_or(0.0)
-                .max(w.get("burst_cd").copied().unwrap_or(0.0))
-        })
-        .fold(0.0_f64, f64::max);
-    max_cd >= 3.0 && entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * 0.50
+    max_cooldown_wait(m) >= STALL_WAIT_S
+        && entry.published_dps > 1_000.0
+        && m.dps.mean < entry.published_dps * STALL_PCT / 100.0
 }
 
 /// Extracts published KQM assumptions (constellations, target lvl/resist, free energy)
@@ -1197,6 +1290,7 @@ pub fn analyze(
     type ErRescueInfo = Option<(Vec<String>, bool)>;
     type BestEntry<'a> = (&'a Entry, Measured, usize, Option<Account>, ErRescueInfo);
     let mut best: BTreeMap<usize, BestEntry> = BTreeMap::new();
+    let mut rejected: Vec<(usize, Excluded)> = Vec::new();
     for (g, e, key, owned_override, r) in results {
         let (Some(key), r) = (key, r) else {
             continue;
@@ -1211,9 +1305,10 @@ pub fn analyze(
             Err(false) => continue,
         };
         measured.insert(key, m.clone());
-        // Reject variants that deadlocked in a KQM script condition (< 5% published DPS)
-        // or stalled on cooldown because the script assumed an unowned constellation.
-        if is_script_deadlock(e, &m) || is_constellation_stall(e, acc, &by_key, &m) {
+        // Variants that deadlocked in a KQM script, or stalled on cooldown without the
+        // constellations it relies on, are not ranked but kept to be reported.
+        if let Some(x) = exclusion(e, acc, &by_key, &m) {
+            rejected.push((g, x));
             continue;
         }
         let n = groups[g].len();
@@ -1379,6 +1474,7 @@ pub fn analyze(
         return None;
     }
     emit_progress(total);
+    let excluded = excluded_compositions(rejected, |g| best.contains_key(&g));
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
         .into_iter()
@@ -1421,6 +1517,7 @@ pub fn analyze(
             simulated: total,
             reused,
             unequipped,
+            excluded,
             seconds: started.elapsed().as_secs_f64(),
             max_levels: opts.potential && opts.max_levels,
         },

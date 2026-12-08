@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ImportView, Ranked, SavedAnalysis } from "../api";
-import { strings } from "../i18n";
+import { fill, strings } from "../i18n";
 
 const makeRanked = (id: string, team: string[], dps: number, erWait = 0): Ranked => ({
   team, entryId: id, description: "Test", submitter: "author", created: 1700000000, publishedDps: dps * 1.1,
@@ -20,6 +20,10 @@ const saved: SavedAnalysis = {
       makeRanked("custom-abc", ["Bennett", "Xiangling"], 85000, 6.5),
     ],
     failed: 0, timedOut: 0, simulated: 2, unequipped: {}, seconds: 3,
+    excluded: [{
+      team: ["Skirk", "Bennett"], entryId: "t-out", targets: 1, reason: "missingConstellation", dps: 20000, publishedDps: 70000,
+      iterations: 30, missingConstellations: 1, cooldownWait: 5.2, limitPct: 50, waitLimit: 3,
+    }],
   },
 };
 
@@ -113,6 +117,16 @@ describe("recent power-user features", () => {
     rerender(<Roster t={t} lang="fr" view={view} selected="Furina" setSelected={() => {}} nav={nav} />);
     expect((await screen.findAllByText(/42 CV/)).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(t.ro_conventions)).toBeTruthy();
+  });
+
+  it("Teams lists what was left out of the ranking, with the measured reason", async () => {
+    const t = strings.fr;
+    render(<Gcsim t={t} lang="fr" view={view} nav={nav} />);
+    expect(await screen.findByText(fill(t.gc_excludedTitle, { n: 1 }))).toBeTruthy();
+    // Both the rule's thresholds and the measured values are written out.
+    const line = screen.getByText(/1 constellation/).textContent ?? "";
+    expect(line).toContain("50 %");
+    expect(line).toContain("5,2 s");
   });
 
   it("Teams filters out ER-stalled teams, toggles favorites, and marks custom- rotations", async () => {

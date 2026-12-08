@@ -389,3 +389,64 @@ fn traveler_matches_both_aether_and_lumine_kqm_entries() {
     assert!(cfg.contains("luminedendro char lvl=90/90 cons=6 talent=1,9,9;"), "{cfg}");
     assert!(cfg.contains("luminedendro add weapon=\"favoniussword\" refine=5 lvl=90/90;"), "{cfg}");
 }
+
+#[test]
+fn reports_why_a_variant_is_left_out_of_the_ranking() {
+    use miga_gcsim::analysis::{ExclusionReason, Measured, excluded_compositions, exclusion};
+    use miga_gcsim::kqm::Entry;
+    let acc = miga_account::import_good_str(
+        r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[{"key":"Yelan","level":90,"constellation":0,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}}],
+        "weapons":[],"artifacts":[]}"#,
+    )
+    .unwrap()
+    .account;
+    let entry = Entry {
+        id: "y1".into(),
+        config: "yelan char lvl=90/90 cons=1 talent=9,9,9;
+".into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["yelan".into()],
+        published_dps: 70_000.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let by_key = std::collections::BTreeMap::from([("yelan".into(), "Yelan".into())]);
+    let mut m = Measured::timeout();
+    m.timed_out = false;
+    m.iterations = 30;
+
+    // A healthy measurement stays in the ranking.
+    m.dps.mean = 60_000.0;
+    assert!(exclusion(&entry, &acc, &by_key, &m).is_none());
+
+    // One constellation short and waiting on cooldown: reported with what was measured.
+    m.dps.mean = 20_000.0;
+    m.waits.insert(
+        "yelan".into(),
+        std::collections::BTreeMap::from([("skill_cd".into(), 5.2)]),
+    );
+    let x = exclusion(&entry, &acc, &by_key, &m).expect("excluded");
+    assert_eq!(x.reason, ExclusionReason::MissingConstellation);
+    assert_eq!(x.team, vec!["Yelan".to_string()]);
+    assert_eq!((x.missing_constellations, x.limit_pct), (1, 50.0));
+    assert_eq!((x.dps, x.published_dps, x.cooldown_wait), (20_000.0, 70_000.0, 5.2));
+
+    // Collapsed far below the published value: the script stalled.
+    m.dps.mean = 640.0;
+    let stalled = exclusion(&entry, &acc, &by_key, &m).expect("excluded");
+    assert_eq!(stalled.reason, ExclusionReason::ScriptStalled);
+    assert_eq!(stalled.limit_pct, 5.0);
+
+    // One line per composition (its best rejected variant), none for ranked ones.
+    let listed = excluded_compositions(
+        vec![(0, stalled.clone()), (0, x.clone()), (1, stalled.clone())],
+        |g| g == 1,
+    );
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].dps, 20_000.0);
+}

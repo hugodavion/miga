@@ -510,6 +510,27 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   </ul>
                 </div>
               )}
+              {saved && (saved.analysis.excluded?.length ?? 0) > 0 && (
+                <details className="small muted">
+                  <summary>{fill(t.gc_excludedTitle, { n: saved.analysis.excluded!.length })}</summary>
+                  <ul>
+                    {saved.analysis.excluded!.map((x) => (
+                      <li key={x.entryId}>
+                        <strong>{x.team.map(name).join(" · ")}</strong>
+                        <div>{fill(x.reason === "scriptStalled" ? t.gc_excludedStalled : t.gc_excludedCons, {
+                          cons: x.missingConstellations,
+                          wait: x.cooldownWait.toLocaleString(lang, { maximumFractionDigits: 1 }),
+                          waitLimit: x.waitLimit,
+                          // Per target on both sides, so the two figures compare.
+                          dps: fmt(x.dps / x.targets, lang),
+                          limit: x.limitPct,
+                          published: fmt(x.publishedDps, lang),
+                        })}</div>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {saved && saved.analysis.failed + saved.analysis.timedOut > 0 && <p className="muted small">{fill(t.gc_failed, { n: saved.analysis.failed + saved.analysis.timedOut })}</p>}
               {saved && (
                 <p className="muted small">
