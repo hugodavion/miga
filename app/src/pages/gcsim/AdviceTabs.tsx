@@ -7,6 +7,10 @@ import { num, problemText, Verdict } from "../../ui";
 import { GameIcon, iconUrl, useIcons } from "../../icons_media";
 import { AdviceControls, se, WhyView } from "./shared";
 
+/** Energy wait per fight (s) above which the optimizer adds Energy Recharge. Our
+ *  own limit, not gcsim's: mirrors `ER_WAIT_THRESHOLD` in solver.rs (a test checks). */
+export const SOLVER_ER_WAIT_S = 0.5;
+
 const relPct = (gain: number, base: number, lang: string) => {
   if (base <= 0) return "";
   const p = (gain / base) * 100;
@@ -334,7 +338,7 @@ export function SolverTest({ t, lang, entryId, team, name, mode, only, caption }
   return (
     <section className="tm-box">
       <h4>{t.sv_title}</h4>
-      <details className="method"><summary>{t.method}</summary><p className="small muted">{t.sv_text}</p></details>
+      <details className="method"><summary>{t.method}</summary><p className="small muted">{fill(t.sv_text, { s: SOLVER_ER_WAIT_S.toLocaleString(lang) })}</p></details>
       {caption && <p className="small">{caption}</p>}
       <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 8, cursor: a.busy ? "default" : "pointer" }}>
         <input type="checkbox" checked={weaponLvl90} disabled={a.busy} onChange={(e) => setWeaponLvl90(e.target.checked)} />
@@ -350,7 +354,7 @@ export function SolverTest({ t, lang, entryId, team, name, mode, only, caption }
               </span>
             )}
           </summary>
-          <p className="small muted" style={{ margin: "6px 0 8px" }}>{t.sv_erFloorsHint}</p>
+          <p className="small muted" style={{ margin: "6px 0 8px" }}>{fill(t.sv_erFloorsHint, { s: SOLVER_ER_WAIT_S.toLocaleString(lang) })}</p>
           <div className="sv-er-grid">
             {erCharacters.map((c) => (
               <label key={c} className="sv-er-item">
@@ -506,9 +510,9 @@ export function SolverTest({ t, lang, entryId, team, name, mode, only, caption }
                 <span className="small muted">
                   {m.erFloorApplied != null
                     ? fill(t.sv_erFloorNote, { cur: num(m.baseEr, lang), floor: num(m.erFloorApplied, lang) })
-                    : m.baseEnergyWait >= 0.5
+                    : m.baseEnergyWait >= SOLVER_ER_WAIT_S
                       ? fill(t.sv_erNeed, { cur: num(m.baseEr, lang), wait: m.baseEnergyWait.toLocaleString(lang, { maximumFractionDigits: 1 }), target: num(m.erTarget, lang) })
-                      : fill(t.sv_erOk, { cur: num(m.baseEr, lang) })}
+                      : fill(t.sv_erOk, { cur: num(m.baseEr, lang), s: SOLVER_ER_WAIT_S.toLocaleString(lang) })}
                 </span>
               </p>
               {m.builds.length === 0 ? <p className="small muted">{t.sv_none}</p> : (
