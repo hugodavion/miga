@@ -98,7 +98,7 @@ describe("screens", () => {
     expect(await screen.findByText(t.ro_gcsimStats)).toBeTruthy();
     expect(await screen.findByText("20 000")).toBeTruthy();
     expect(screen.getByText("1 / 8 / 9")).toBeTruthy();
-    expect(screen.getAllByText(t.ro_gap).length).toBe(1);
+    expect(screen.getAllByText(t.ro_gapChar).length).toBe(1);
     expect(await screen.findByText(/Équipe de référence.*Bennett · Xiangling/)).toBeTruthy();
     expect(screen.getByText(t.sv_run)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: t.tab_weapons }));

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCachedCharacterStats, setCachedCharacterStats } from "../advice";
-import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Ranked } from "../api";
+import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Problem, type Ranked } from "../api";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Dot, Loading, Stars, errorText, num, onArrows } from "../ui";
+import { Dot, Loading, Stars, errorText, num, onArrows, problemText } from "../ui";
 import { IconClose } from "../Icons";
 import { GameIcon, iconUrl, portraitUrl, useIcons } from "../icons_media";
 import { consSigLabel } from "../signatures";
@@ -62,7 +62,16 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
     });
     return () => { live = false; };
   }, [view]);
-  const gaps = useMemo(() => new Set(view?.gcsimGaps.map((g) => g.character) ?? []), [view]);
+  const gapsByChar = useMemo(() => {
+    const map = new Map<string, Problem[]>();
+    for (const g of view?.gcsimGaps ?? []) {
+      const arr = map.get(g.character);
+      if (arr) arr.push(g);
+      else map.set(g.character, [g]);
+    }
+    return map;
+  }, [view]);
+  const gaps = gapsByChar;
   const unknownChars = useMemo(() => (view?.audit.characters ?? []).filter((c) => !c.known), [view]);
   const rarityCounts = useMemo(() => {
     let r5 = 0;
@@ -213,7 +222,20 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
                       <span>{c.weapon.name} R{c.weapon.refinement}</span>
                     </span>
                   ) : <span className="warn">{t.flag_noWeapon}</span>}
-                  {gaps.has(c.key) && <span className="warn">{t.ro_gap}</span>}
+                  {(() => {
+                    const charGaps = gapsByChar.get(c.key);
+                    if (!charGaps || charGaps.length === 0) return null;
+                    // Show the most specific reason right on the card (character > weapon > set).
+                    const label = charGaps.some((g) => g.kind === "characterUnknown")
+                      ? t.ro_gapChar
+                      : charGaps.some((g) => g.kind === "weaponUnknown")
+                        ? t.ro_gapWeapon
+                        : charGaps.some((g) => g.kind === "setUnknown")
+                          ? t.ro_gapSet
+                          : t.ro_gap;
+                    const tip = charGaps.map((g) => problemText(t, g, (id) => view.names[id] ?? id)).join(" · ");
+                    return <span className="warn" title={tip}>{label}</span>;
+                  })()}
                 </div>
               </button>
             );
@@ -338,6 +360,19 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
         </header>
       {b && (
         <div className="drawer-body">
+          {(() => {
+            const charGaps = view.gcsimGaps.filter((g) => g.character === k);
+            if (charGaps.length === 0) return null;
+            return (
+              <div className="tm-box ro-gap-box">
+                <strong className="warn">{fill(t.ro_gapTitle, { v: view.gcsimVersion })}</strong>
+                <ul className="small" style={{ margin: "2px 0" }}>
+                  {charGaps.map((g, i) => <li key={i}>{problemText(t, g, name)}</li>)}
+                </ul>
+                <p className="small muted">{t.ro_gapNote}</p>
+              </div>
+            );
+          })()}
           <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} icons={icons} charCtx={charCtx} nav={nav} />
           <GcsimStats t={t} lang={lang} k={k} build={b} name={name} />
           <h3>{t.ro_fromExport}</h3>

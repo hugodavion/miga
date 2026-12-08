@@ -88,6 +88,8 @@
 .drawer-body > .row { margin: 0; gap: 10px; }
 .drawer-body > .row > .btn { flex: 1; text-align: center; }
 .drawer-body > .tm-box { margin: 0; }
+.ro-gap-box { border-color: rgba(232, 190, 86, 0.5); background: rgba(232, 190, 86, 0.06); }
+.ro-gap-box ul { padding-left: 18px; }
 .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .fact { padding: 10px 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
 .fact .muted { text-transform: uppercase; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; }
