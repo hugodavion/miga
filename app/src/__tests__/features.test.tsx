@@ -94,7 +94,7 @@ afterEach(() => {
 });
 
 describe("recent power-user features", () => {
-  it("Roster searches by equipped weapon/set name and displays artifact Crit Value (42 CV)", async () => {
+  it("Roster searches by equipped weapon/set name and shows raw substats without a home-made Crit Value", async () => {
     const t = strings.fr;
     const { rerender } = render(<Roster t={t} lang="fr" view={view} selected={null} setSelected={() => {}} nav={nav} />);
     const input = screen.getByPlaceholderText(t.ro_searchPlaceholder);
@@ -109,9 +109,10 @@ describe("recent power-user features", () => {
     expect(screen.getByText("Furina")).toBeTruthy();
     expect(screen.queryByText("Skirk")).toBeNull();
 
-    // Opening Furina's drawer displays 2 * 10.5 + 21.0 = 42 CV.
+    // The drawer lists the exported substats only: no score derived from them.
     rerender(<Roster t={t} lang="fr" view={view} selected="Furina" setSelected={() => {}} nav={nav} />);
-    expect((await screen.findAllByText(/42 CV/)).length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByText(t.ro_fromExport)).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/CV|Crit Value/)).toBeNull();
   });
 
   it("Teams filters out ER-stalled teams, toggles favorites, and marks custom- rotations", async () => {

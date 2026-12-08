@@ -309,13 +309,11 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
     if (!b) return;
     const cs = consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement);
     const sets = activeSetsLabel(b, name, t.ro_noSetBonus);
-    const totalCv = b.artifacts.reduce((s, a) => s + artifactCv(a), 0);
     const cached = getCachedCharacterStats(k);
     const parts = [
       `**${row?.name ?? k}** ${fill(t.ro_level, { n: b.level })} ${cs.text} (${b.talents.auto}/${b.talents.skill}/${b.talents.burst})`,
       b.weapon ? `${name(b.weapon.key)} R${b.weapon.refinement} ${fill(t.ro_level, { n: b.weapon.level })}` : t.flag_noWeapon,
       sets,
-      totalCv > 0 ? `${totalCv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV` : null,
       cached?.stats.critRate_ != null && cached?.stats.critDMG_ != null
         ? `${fmtValue("critRate_", cached.stats.critRate_, lang)} / ${fmtValue("critDMG_", cached.stats.critDMG_, lang)}`
         : null,
@@ -382,19 +380,14 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
             <Fact label={t.ro_talents} value={`${b.talents.auto} / ${b.talents.skill} / ${b.talents.burst}`} />
             <Fact label={t.colWeapon} value={b.weapon ? `${name(b.weapon.key)} · ${fill(t.ro_level, { n: b.weapon.level })} · R${b.weapon.refinement}` : t.none} />
             <Fact label={t.ro_activeSets} value={activeSetsLabel(b, name, t.ro_noSetBonus)} />
-            {b.artifacts.length > 0 && (
-              <Fact label={t.ro_totalCv} value={`${b.artifacts.reduce((s, a) => s + artifactCv(a), 0).toLocaleString(lang, { maximumFractionDigits: 1 })} CV`} />
-            )}
           </div>
           <div className="ro-artifacts">
             {SLOTS.map((slot) => {
               const a = b.artifacts.find((x) => x.slot === slot);
-              const cv = a ? artifactCv(a) : 0;
               return (
                 <div key={slot} className={`ro-artifact ${a ? "" : "empty"}`}>
                   <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
                     <span className="small muted">{tr(t, `slot_${slot}`)}</span>
-                    {a && cv > 0 && <span className="small st-gain">{cv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV</span>}
                   </div>
                   {a ? (
                     <>
@@ -559,19 +552,14 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
                 <Fact label={t.ro_talents} value={`${potBuild.talents.auto} / ${potBuild.talents.skill} / ${potBuild.talents.burst}`} />
                 <Fact label={t.colWeapon} value={potBuild.weapon ? `${name(potBuild.weapon.key)} · ${fill(t.ro_level, { n: potBuild.weapon.level })} · R${potBuild.weapon.refinement}` : t.none} />
                 <Fact label={t.ro_activeSets} value={activeSetsLabel(potBuild, name, t.ro_noSetBonus)} />
-                {potBuild.artifacts.length > 0 && (
-                  <Fact label={t.ro_totalCv} value={`${potBuild.artifacts.reduce((s, a) => s + artifactCv(a), 0).toLocaleString(lang, { maximumFractionDigits: 1 })} CV`} />
-                )}
               </div>
               <div className="ro-artifacts">
                 {SLOTS.map((slot) => {
                   const a = potBuild.artifacts.find((x) => x.slot === slot);
-                  const cv = a ? artifactCv(a) : 0;
                   return (
                     <div key={slot} className={`ro-artifact ${a ? "" : "empty"}`}>
                       <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
                         <span className="small muted">{tr(t, `slot_${slot}`)}</span>
-                        {a && cv > 0 && <span className="small st-gain">{cv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV</span>}
                       </div>
                       {a ? (
                         <>
@@ -661,17 +649,6 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
         )}
     </section>
   );
-}
-
-/** Substat Crit Value (2 × CRIT Rate + CRIT DMG) for quick artifact quality comparison. */
-function artifactCv(a: BuildView["artifacts"][number]): number {
-  let cr = 0;
-  let cd = 0;
-  for (const [stat, val] of a.substats) {
-    if (stat === "critRate_") cr += val;
-    if (stat === "critDMG_") cd += val;
-  }
-  return 2 * cr + cd;
 }
 
 /** Summarizes active 4-piece or 2-piece artifact set bonuses from the character's equipped pieces. */

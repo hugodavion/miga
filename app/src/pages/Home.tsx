@@ -442,20 +442,10 @@ function Status({ t, lang, view, exportedAt }: { t: Strings; lang: Lang; view: I
   const lv90 = builds.filter((b) => b.level >= 90).length;
   const w90 = builds.filter((b) => (b.weapon?.level ?? 0) >= 90).length;
   const a20 = builds.reduce((sum, b) => sum + b.artifacts.filter((a) => a.level >= 20).length, 0);
-  const resinTile = (() => {
-    if (!e.resin) return null;
-    if (e.exportedAt && now > e.exportedAt + 480) {
-      const gained = Math.floor((now - e.exportedAt) / 480);
-      const est = Math.min(200, e.resin.value + gained);
-      const sub = est >= 200 ? t.hm_resinFull : fill(t.hm_resinEst, { n: e.resin.value });
-      return <Tile label={t.resin} value={`${est}/200`} meter={est / 200} sub={sub} />;
-    }
-    return <Tile label={t.resin} value={String(e.resin.value)} sub={e.resin.nextAt ? fill(t.hm_nextPoint, { time: fmtTime(e.resin.nextAt) }) : t.hm_atExport} />;
-  })();
   return (
     <section className="hud">
       <Tile label={t.hm_inventory} value={String(view.summary.characters)} sub={fill(t.hm_inventoryRich, { lv90, w90, a20 })} />
-      {resinTile}
+      {e.resin && <Tile label={t.resin} value={String(e.resin.value)} sub={e.resin.nextAt && e.resin.nextAt > now ? fill(t.hm_nextPoint, { time: fmtTime(e.resin.nextAt) }) : t.hm_atExport} />}
       {e.abyss && <Tile label={t.abyss} value={`${e.abyss.stars}/${e.abyss.maxStars}`} meter={e.abyss.stars / e.abyss.maxStars} sub={e.abyss.end ? `${t.endsOn} ${fmtDate(e.abyss.end)}` : t.stars} />}
       {e.theater && <Tile label={t.theater} value={`${e.theater.stars}/${e.theater.maxStars}`} meter={e.theater.stars / e.theater.maxStars} sub={t.stars} />}
       {e.welkinDays !== null && <Tile label={t.welkin} value={String(e.welkinDays)} sub={t.days} />}
