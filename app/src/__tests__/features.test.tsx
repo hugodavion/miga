@@ -94,7 +94,7 @@ afterEach(() => {
 });
 
 describe("recent power-user features", () => {
-  it("Roster searches by equipped weapon/set name and shows raw substats without a home-made Crit Value", async () => {
+  it("Roster searches by equipped weapon/set name and shows Crit Value with its convention written next to it", async () => {
     const t = strings.fr;
     const { rerender } = render(<Roster t={t} lang="fr" view={view} selected={null} setSelected={() => {}} nav={nav} />);
     const input = screen.getByPlaceholderText(t.ro_searchPlaceholder);
@@ -109,10 +109,10 @@ describe("recent power-user features", () => {
     expect(screen.getByText("Furina")).toBeTruthy();
     expect(screen.queryByText("Skirk")).toBeNull();
 
-    // The drawer lists the exported substats only: no score derived from them.
+    // 2 * 10.5 + 21.0 = 42 CV, with the formula visible in the drawer.
     rerender(<Roster t={t} lang="fr" view={view} selected="Furina" setSelected={() => {}} nav={nav} />);
-    expect((await screen.findAllByText(t.ro_fromExport)).length).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByText(/CV|Crit Value/)).toBeNull();
+    expect((await screen.findAllByText(/42 CV/)).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(t.ro_conventions)).toBeTruthy();
   });
 
   it("Teams filters out ER-stalled teams, toggles favorites, and marks custom- rotations", async () => {
@@ -123,7 +123,8 @@ describe("recent power-user features", () => {
     expect(await screen.findByText(t.gc_customTag)).toBeTruthy();
 
     // Enabling "Sans blocage ER" hides the ER-stalled team (6.5s wait).
-    const noEr = screen.getByLabelText(t.gc_noErStall);
+    // The threshold behind the filter is written in its label.
+    const noEr = screen.getByLabelText(/moins de 3 s/);
     fireEvent.click(noEr);
     expect(screen.queryByText(t.gc_customTag)).toBeNull();
 

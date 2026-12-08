@@ -83,11 +83,13 @@ describe("screens", () => {
     expect(screen.getByText(/Amber apparaît deux fois/)).toBeTruthy();
   });
 
-  it("home: resin is shown as exported, never advanced to the present", () => {
-    // The fixture was exported long ago: any regeneration estimate would have filled it to 200.
-    render(<Home t={t} lang="fr" view={view} busy={false} error={null} onFile={() => {}} onForget={() => {}} nav={nav} />);
-    expect(screen.getByText("120")).toBeTruthy();
-    expect(screen.queryByText("200/200")).toBeNull();
+  it("home: no resin, expedition or transformer tile, whose state changes after the export", () => {
+    const extras = { ...view.extras, expeditions: [{ character: "Bennett", doneAt: 2 }], transformerReadyAt: 2 };
+    render(<Home t={t} lang="fr" view={{ ...view, extras }} busy={false} error={null} onFile={() => {}} onForget={() => {}} nav={nav} />);
+    expect(screen.queryByText(t.resin)).toBeNull();
+    expect(screen.queryByText(t.expeditions)).toBeNull();
+    expect(screen.queryByText("120")).toBeNull();
+    expect(screen.queryByText("1/1")).toBeNull();
   });
 
   it("my teams: ranking, measurements and what slows the team down", async () => {

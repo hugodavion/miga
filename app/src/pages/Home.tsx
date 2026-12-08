@@ -436,8 +436,6 @@ function Status({ t, lang, view, exportedAt }: { t: Strings; lang: Lang; view: I
   const locale = lang === "fr" ? "fr-FR" : "en-GB";
   const fmtDate = (s: number) => new Date(s * 1000).toLocaleDateString(locale, { day: "numeric", month: "long" });
   const fmtTime = (s: number) => new Date(s * 1000).toLocaleString(locale, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-  const now = Date.now() / 1000;
-  const expDone = e.expeditions.filter((x) => x.doneAt && x.doneAt <= now).length;
   const builds = Object.values(view.builds);
   const lv90 = builds.filter((b) => b.level >= 90).length;
   const w90 = builds.filter((b) => (b.weapon?.level ?? 0) >= 90).length;
@@ -445,13 +443,10 @@ function Status({ t, lang, view, exportedAt }: { t: Strings; lang: Lang; view: I
   return (
     <section className="hud">
       <Tile label={t.hm_inventory} value={String(view.summary.characters)} sub={fill(t.hm_inventoryRich, { lv90, w90, a20 })} />
-      {e.resin && <Tile label={t.resin} value={String(e.resin.value)} sub={e.resin.nextAt && e.resin.nextAt > now ? fill(t.hm_nextPoint, { time: fmtTime(e.resin.nextAt) }) : t.hm_atExport} />}
       {e.abyss && <Tile label={t.abyss} value={`${e.abyss.stars}/${e.abyss.maxStars}`} meter={e.abyss.stars / e.abyss.maxStars} sub={e.abyss.end ? `${t.endsOn} ${fmtDate(e.abyss.end)}` : t.stars} />}
       {e.theater && <Tile label={t.theater} value={`${e.theater.stars}/${e.theater.maxStars}`} meter={e.theater.stars / e.theater.maxStars} sub={t.stars} />}
       {e.welkinDays !== null && <Tile label={t.welkin} value={String(e.welkinDays)} sub={t.days} />}
-      {e.expeditions.length > 0 && <Tile label={t.expeditions} value={`${expDone}/${e.expeditions.length}`} sub={t.hm_doneNow} />}
       {e.realmCurrency && <Tile label={t.realm} value={`${e.realmCurrency.value}/${e.realmCurrency.limit}`} meter={e.realmCurrency.value / e.realmCurrency.limit} sub={t.hm_atExport} />}
-      {e.transformerReadyAt !== null && <Tile label={t.hm_transformer} value={e.transformerReadyAt <= now ? t.hm_ready : fmtDate(e.transformerReadyAt)} sub={e.transformerReadyAt <= now ? t.hm_transformerReady : t.hm_readyOn} />}
       {exportedAt && <p className="status-note muted small">{t.lastImport} {fmtTime(exportedAt)}</p>}
     </section>
   );

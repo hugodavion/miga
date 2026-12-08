@@ -9,6 +9,9 @@ import { auraName, elementName, reactionName } from "../names";
 import { errorText, Loading, margin, Margin, onArrows, Step } from "../ui";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { consSigLabel } from "../signatures";
+
+/** Seconds of waiting per fight from which a team is flagged; always written on screen. */
+const WAIT_NOTICE_S = 3;
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { Compare, ConfigView, SourceBar } from "./gcsim/CompareTab";
 import { count, fmt, pct, reactionsOf, sorted } from "./gcsim/shared";
@@ -124,7 +127,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     if (customOnly && !hit.entryId.startsWith("custom-")) setCustomOnly(false);
     if (noErStall) {
       const maxEr = Math.max(0, ...Object.values(hit.waits ?? {}).map((w) => w.insufficient_energy ?? 0));
-      if (maxEr >= 3) setNoErStall(false);
+      if (maxEr >= WAIT_NOTICE_S) setNoErStall(false);
     }
   }, [entryId, saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const [precise, setPrecise] = useState<Record<string, SimView>>({});
@@ -222,7 +225,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       if (customOnly && !r.entryId.startsWith("custom-")) return false;
       if (noErStall) {
         const maxEr = Math.max(0, ...Object.values(r.waits ?? {}).map((w) => w.insufficient_energy ?? 0));
-        if (maxEr >= 3) return false;
+        if (maxEr >= WAIT_NOTICE_S) return false;
       }
       if (q) {
         const matchChar = r.team.some((k) => name(k).toLowerCase().includes(q) || k.toLowerCase().includes(q));
@@ -375,7 +378,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 )}
                 <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
                   <input type="checkbox" checked={noErStall} onChange={(e) => setNoErStall(e.target.checked)} />
-                  {t.gc_noErStall}
+                  {fill(t.gc_noErStall, { s: WAIT_NOTICE_S })}
                 </label>
                 <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as "dps" | "gap")} aria-label={t.gc_sortDps}>
                   <option value="dps">{t.gc_sortDps}</option>
@@ -571,7 +574,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, inGame = false, on, on
         <span>{fmt(r.dps / (r.targets ?? 1), lang)} <span className="tm-dps-unit">{(r.targets ?? 1) > 1 ? t.gc_dpsPerTargetUnit : "DPS"}</span></span>
         {inGame && <span className="tag" style={{ fontSize: "0.66rem", padding: "1px 5px" }}>{t.gc_savedInGame}</span>}
         {r.entryId.startsWith("custom-") && <span className="tag" style={{ fontSize: "0.66rem", padding: "1px 5px" }}>{t.gc_customTag}</span>}
-        {maxErWait >= 3 && <span className="warn small">{fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
+        {maxErWait >= WAIT_NOTICE_S && <span className="warn small" title={fill(t.gc_waitNotice, { s: WAIT_NOTICE_S })}>{fill(t.gc_erStall, { s: Math.round(maxErWait) })}</span>}
       </span>
       <span className="tm-measures">
         {!known ? <span className="muted">{t.gc_noMeasures}</span>
@@ -748,7 +751,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
       )}
       {(() => {
         const maxCd = Math.max(0, ...waits.filter((w) => w.why === "skill_cd" || w.why === "burst_cd").map((w) => w.s));
-        return maxCd >= 3 ? <p className="small warn">{fill(t.gc_cdWarn, { s: Math.round(maxCd) })}</p> : null;
+        return maxCd >= WAIT_NOTICE_S ? <p className="small warn">{fill(t.gc_cdWarn, { s: Math.round(maxCd), min: WAIT_NOTICE_S })}</p> : null;
       })()}
 
       <div className="tm-tabs" role="tablist" aria-label={t.tab_label} onKeyDown={(e) => onArrows(e, "[role=tab]")}>
