@@ -15,6 +15,8 @@ const STATS = [
 const DYNAMIC: Record<string, string[]> = {
   stat_: STATS,
   ele_: ["anemo", "geo", "electro", "dendro", "hydro", "pyro", "cryo"],
+  res_: ["anemo", "geo", "electro", "dendro", "hydro", "pyro", "cryo"],
+  resd_: ["anemo", "geo", "electro", "dendro", "hydro", "pyro", "cryo"],
   wt_: ["sword", "claymore", "polearm", "catalyst", "bow"],
   slot_: ["flower", "plume", "sands", "goblet", "circlet"],
   issue_: ["unknownCharacter", "unknownWeapon", "unknownArtifactSet", "weaponTypeMismatch"],
@@ -48,5 +50,14 @@ describe("strings", () => {
   it("placeholders match between languages", () => {
     const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
     for (const k of Object.keys(fr)) expect(holes(en[k] ?? ""), k).toEqual(holes(fr[k]));
+  });
+});
+
+describe("elemental resonances", () => {
+  it("use the game's own names and keep its conditions", () => {
+    expect(fr.res_cryo).toBe("Gel pulvérisateur");
+    expect(en.res_cryo).toBe("Shattering Ice");
+    // The CRIT bonus is conditional: the official sentence says on which enemies.
+    expect(fr.resd_cryo).toContain("gelés ou affectés par l'élément Cryo");
   });
 });

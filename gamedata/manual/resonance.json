@@ -1,0 +1,81 @@
+{
+  "note": "Official in-game resonance names and descriptions, copied verbatim. Refresh with the pinned game data (docs/UPDATING.md).",
+  "source": {
+    "repository": "https://github.com/frzyc/genshin-optimizer",
+    "commit": "39eccbe92791c5ca4f43d52dbfc91c93378f6bd0",
+    "path": "libs/gi/dm-localization/assets/locales/{lang}/elementalResonance_gen.json",
+    "license": "MIT"
+  },
+  "elements": {
+    "pyro": {
+      "fr": {
+        "name": "Flammes de la ferveur",
+        "desc": "Diminue la durée des effets Cryo de 40 % et augmente l'ATQ de 25 %."
+      },
+      "en": {
+        "name": "Fervent Flames",
+        "desc": "Affected by Cryo for 40% less time. Increases ATK by 25%."
+      }
+    },
+    "hydro": {
+      "fr": {
+        "name": "Eau salvatrice",
+        "desc": "Diminue la durée des effets Pyro de 40 % et augmente les PV max de 25 %."
+      },
+      "en": {
+        "name": "Soothing Water",
+        "desc": "Affected by Pyro for 40% less time. Increases Max HP by 25%."
+      }
+    },
+    "cryo": {
+      "fr": {
+        "name": "Gel pulvérisateur",
+        "desc": "Diminue la durée des effets Électro de 40 %, et augmente le taux CRIT de 15 % lorsque vous attaquez des ennemis gelés ou affectés par l'élément Cryo."
+      },
+      "en": {
+        "name": "Shattering Ice",
+        "desc": "Affected by Electro for 40% less time. Increases CRIT Rate against opponents that are Frozen or affected by Cryo by 15%."
+      }
+    },
+    "electro": {
+      "fr": {
+        "name": "Tonnerre puissant",
+        "desc": "Diminue la durée des effets Hydro de 40 %. De plus, il y a 100 % de chances de générer 1 particule élémentaire lorsqu'une réaction de Supraconduction, d'Astroconduction, de Surcharge, d'Électrocution, de Sélénocution, de Stimulation, de Suractivation ou d'Exubérance est déclenchée (TdR : 5 s)."
+      },
+      "en": {
+        "name": "High Voltage",
+        "desc": "Affected by Hydro for 40% less time. Superconduct, Stellar-Conduct, Overloaded, Electro-Charged, Lunar-Charged, Quicken, Aggravate, or Hyperbloom have a 100% chance to generate an Electro Elemental Particle (CD: 5s)."
+      }
+    },
+    "anemo": {
+      "fr": {
+        "name": "Vents de la célérité",
+        "desc": "Diminue la consommation d'endurance de 15 %, augmente la VIT de déplacement de 10 % et diminue le TdR des compétences élémentaires de 5 %."
+      },
+      "en": {
+        "name": "Impetuous Winds",
+        "desc": "Decreases Stamina Consumption by 15%. Increases Movement SPD by 10%. Shortens Skill CD by 5%."
+      }
+    },
+    "geo": {
+      "fr": {
+        "name": "Roc inamovible",
+        "desc": "Augmente la force du bouclier de 15 %. De plus, lorsqu'un personnage est sous la protection du bouclier ou lorsqu'un voile lunaire formé par une réaction de Sélénocristallisation est à proximité, les effets suivants s'appliquent : les DGT infligés par le personnage augmentent de 15 % ; la RÉS Géo de l'ennemi diminue de 20 % pendant 15 s lorsqu'il subit des DGT de la part du personnage."
+      },
+      "en": {
+        "name": "Enduring Rock",
+        "desc": "Increases shield strength by 15%. Additionally, when characters protected by a shield, or when Moondrifts formed by Lunar-Crystallize reactions are nearby, the following special characteristics will take effect: DMG dealt increased by 15%, dealing DMG to enemies will decrease their Geo RES by 20% for 15s."
+      }
+    },
+    "dendro": {
+      "fr": {
+        "name": "Plante grimpante",
+        "desc": "Augmente la maîtrise élémentaire de 50 pts. Après avoir déclenché une réaction de Brûlure, de Stimulation, de Fleurissement ou de Sélénofleurissement, la maîtrise élémentaire de tous les personnages de l'équipe à proximité augmente de 30 pts pendant 6 s. Après avoir déclenché une réaction de Suractivation, de Propagation, d'Exubérance ou de Bourgeonnement, la maîtrise élémentaire de tous les personnages de l'équipe à proximité augmente de 20 pts pendant 6 s. La durée de ces effets est calculée indépendamment."
+      },
+      "en": {
+        "name": "Sprawling Greenery",
+        "desc": "Elemental Mastery increased by 50. After triggering Burning, Quicken, Bloom, or Lunar-Bloom reactions, all nearby party members gain 30 Elemental Mastery for 6s. After triggering Aggravate, Spread, Hyperbloom, or Burgeon reactions, all nearby party members gain 20 Elemental Mastery for 6s. The durations of the aforementioned effects will be counted independently."
+      }
+    }
+  }
+}

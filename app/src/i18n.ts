@@ -526,13 +526,6 @@ const fr = {
   hm_unfav: "Retirer des favoris",
   ro_allWeapons: "Toutes les armes",
   ro_unknownChars: "Personnages récents absents des données de jeu ({n}) : {list}",
-  res_pyro: "Résonance Pyro · +25 % ATQ",
-  res_hydro: "Résonance Hydro · +25 % PV",
-  res_cryo: "Résonance Cryo · +15 % TC",
-  res_electro: "Résonance Électro · particules",
-  res_anemo: "Résonance Anémo · -5 % TdR",
-  res_geo: "Résonance Géo · +15 % DGT bouclier",
-  res_dendro: "Résonance Dendro · +50 à +100 ME",
   ro_copyBuild: "Copier le build",
   ro_copiedBuild: "Build copié ✓",
   ro_prevChar: "Personnage précédent",
@@ -1122,13 +1115,6 @@ const en: typeof fr = {
   hm_unfav: "Remove from favorites",
   ro_allWeapons: "All weapon types",
   ro_unknownChars: "Recent characters missing from game data ({n}): {list}",
-  res_pyro: "Pyro Resonance · +25% ATK",
-  res_hydro: "Hydro Resonance · +25% HP",
-  res_cryo: "Cryo Resonance · +15% CRIT Rate",
-  res_electro: "Electro Resonance · particles",
-  res_anemo: "Anemo Resonance · -5% CD",
-  res_geo: "Geo Resonance · +15% shield DMG",
-  res_dendro: "Dendro Resonance · +50–100 EM",
   ro_copyBuild: "Copy build",
   ro_copiedBuild: "Build copied ✓",
   ro_prevChar: "Previous character",
@@ -1200,6 +1186,8 @@ export type Strings = typeof fr;
 // Genshin term is ever a free translation. Terms without a verified French source
 // stay in English there.
 import termsFile from "../../gamedata/manual/terms.json";
+// Resonance names and descriptions are the game's own (res_* and resd_*).
+import resonanceFile from "../../gamedata/manual/resonance.json";
 function applyTerms(s: Record<string, string>, lang: "fr" | "en") {
   const T = termsFile.terms as Record<string, { fr: string; en: string }>;
   for (const k of ["vaporize", "melt", "freeze", "quicken", "aggravate", "spread", "overloaded", "superconduct", "electrocharged", "swirl", "crystallize", "hyperbloom", "burgeon", "bloom", "burning", "shattered", "lunarcharged", "lunarbloom", "lunarcrystallize", "stellarconduct", "stellarswirl"]) {
@@ -1209,6 +1197,7 @@ function applyTerms(s: Record<string, string>, lang: "fr" | "en") {
   for (const [k, v] of Object.entries(stats)) s[`stat_${k}`] = ["hp_", "atk_", "def_"].includes(k) ? `${v} %` : v;
   s.resin = T.originalResin[lang]; s.abyss = T.spiralAbyss[lang]; s.theater = T.imaginariumTheater[lang];
   s.welkin = T.welkin[lang]; s.realm = T.realmCurrency[lang]; s.expeditions = T.expedition[lang];
+  for (const [el, text] of Object.entries(resonanceFile.elements)) { s[`res_${el}`] = text[lang].name; s[`resd_${el}`] = text[lang].desc; }
 }
 applyTerms(fr as unknown as Record<string, string>, "fr");
 applyTerms(en as unknown as Record<string, string>, "en");

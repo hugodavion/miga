@@ -705,7 +705,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
             return activeRes.length > 0 ? (
               <div className="row" style={{ marginTop: 6, gap: 6 }}>
                 {activeRes.map((el) => (
-                  <span key={el} className="tag" style={{ borderColor: `var(--${el}, var(--line))`, color: `var(--${el}, var(--gold))` }}>
+                  <span key={el} className="tag" title={tr(t, `resd_${el}`)} style={{ borderColor: `var(--${el}, var(--line))`, color: `var(--${el}, var(--gold))` }}>
                     {tr(t, `res_${el}`)}
                   </span>
                 ))}
