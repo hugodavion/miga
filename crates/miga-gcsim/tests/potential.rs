@@ -80,3 +80,89 @@ fn weapons_owned_is_false_for_a_weapon_not_in_the_export() {
     assert!(!weapons_owned(&g, &account(&["TheCatch"])));
     assert!(weapons_owned(&BTreeMap::new(), &account(&[])), "no weapons asked, nothing missing");
 }
+
+// ---- Task 5: the first sort on the published build.
+
+fn entry(config: &str, team: &[&str]) -> miga_gcsim::kqm::Entry {
+    miga_gcsim::kqm::Entry {
+        id: "e".into(),
+        config: config.into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: team.iter().map(|s| s.to_string()).collect(),
+        published_dps: 0.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 60.0,
+    }
+}
+
+fn two_character_account(bennett_cons: u32) -> miga_account::Account {
+    miga_account::import_good_str(&format!(
+        r#"{{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[
+          {{"key":"Bennett","level":90,"constellation":{bennett_cons},"ascension":6,"talent":{{"auto":1,"skill":1,"burst":1}}}},
+          {{"key":"Kaeya","level":50,"constellation":0,"ascension":3,"talent":{{"auto":1,"skill":1,"burst":1}}}}],
+        "weapons":[],"artifacts":[]}}"#
+    ))
+    .unwrap()
+    .account
+}
+
+const PUBLISHED: &str = r#"options iteration=1000 swap_delay=12;
+bennett char lvl=90/90 cons=0 talent=9,9,9;
+bennett add weapon="aquilafavonia" refine=1 lvl=90/90;
+bennett add stats hp=4780 atk=311 er=0.518;
+kaeya char lvl=90/90 cons=2 talent=9,9,9;
+kaeya add weapon="favsword" refine=3 lvl=90/90;
+target lvl=100 resist=0.1 hp=100000;
+active bennett;
+while 1 { bennett skill; kaeya skill; }
+"#;
+
+#[test]
+fn published_config_uses_the_players_constellations_and_keeps_the_rest() {
+    use miga_gcsim::potential::published_config;
+    let e = entry(PUBLISHED, &["bennett", "kaeya"]);
+    let out = published_config(&e, &two_character_account(6), 30);
+    assert!(out.contains("bennett char lvl=90/90 cons=6 talent=9,9,9;"), "{out}");
+    assert!(out.contains("kaeya char lvl=90/90 cons=0 talent=9,9,9;"), "own cons, not the published 2:\n{out}");
+    assert!(
+        out.contains("bennett add stats hp=4780 atk=311 er=0.518;"),
+        "published gear untouched:\n{out}"
+    );
+    assert!(out.contains("kaeya add weapon=\"favsword\" refine=3 lvl=90/90;"), "{out}");
+    assert!(out.contains("iteration=30") && out.contains("duration=60"), "{out}");
+    assert!(!out.contains("hp=100000"), "fixed-length fight, not a target-HP fight:\n{out}");
+}
+
+#[test]
+fn a_variant_is_kept_only_when_the_box_is_off_or_weapons_are_owned() {
+    use miga_gcsim::potential::keep_variant;
+    let mut g = BTreeMap::new();
+    g.insert("xingqiu".to_string(), gear("sacrificialsword"));
+    assert!(keep_variant(false, &g, &account(&[])), "box unchecked: everything stays");
+    assert!(!keep_variant(true, &g, &account(&["TheCatch"])));
+    assert!(keep_variant(true, &g, &account(&["SacrificialSword"])));
+}
+
+#[test]
+fn owned_weapons_go_to_the_members_with_the_most_damage_best_copy_first() {
+    use miga_gcsim::potential::with_owned_weapons;
+    let cfg = "xingqiu add weapon=\"sacsword\" refine=1 lvl=90/90;\nfurina add weapon=\"sacsword\" refine=1 lvl=90/90;\n";
+    // Furina's script reads "xingqiu char", so declare the characters too.
+    let cfg = format!("xingqiu char lvl=90/90 cons=0 talent=9,9,9;\nfurina char lvl=90/90 cons=0 talent=9,9,9;\n{cfg}");
+    let team = vec!["xingqiu".to_string(), "furina".to_string()];
+    let mut g = BTreeMap::new();
+    g.insert("xingqiu".to_string(), gear("sacrificialsword"));
+    g.insert("furina".to_string(), gear("sacrificialsword"));
+    let dps: BTreeMap<String, f64> = [("xingqiu".to_string(), 10.0), ("furina".to_string(), 90.0)].into();
+    let mut acc = account(&["SacrificialSword", "SacrificialSword"]);
+    acc.weapons[0].refinement = 1;
+    acc.weapons[1].refinement = 5;
+    let out = with_owned_weapons(&cfg, &team, &dps, &g, &acc);
+    assert!(out.contains("furina add weapon=\"sacsword\" refine=5 lvl=90/90;"), "{out}");
+    assert!(out.contains("xingqiu add weapon=\"sacsword\" refine=1 lvl=90/90;"), "{out}");
+}

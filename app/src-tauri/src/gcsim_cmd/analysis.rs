@@ -42,7 +42,7 @@ pub(super) fn custom_ids(app: &tauri::AppHandle) -> Vec<String> {
 /// 4: the best compositions are confirmed at 1,000 fights; 5: multi-target rotations;
 /// 6: KQM-aware auto-equip, constellation matching, Favonius deadlock filter;
 /// 7: real gcsim `insufficient_energy` ER-rescue & unified lvl-90 Potential mode).
-const ANALYSIS_FORMAT: u32 = 7;
+const ANALYSIS_FORMAT: u32 = 8;
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -253,6 +253,7 @@ pub async fn gcsim_analyze(
             confirm_iterations: PRECISE_ITERATIONS,
             potential,
             max_levels,
+            owned_weapons_only: false,
         };
         let (analysis, measured) = miga_gcsim::analysis::analyze(
             embedded(),

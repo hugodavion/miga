@@ -28,6 +28,7 @@ fn main() {
             confirm_iterations: 1000,
             potential: a.iter().any(|x| x == "--potential"),
             max_levels: a.iter().any(|x| x == "--max-levels"),
+            owned_weapons_only: a.iter().any(|x| x == "--owned-weapons"),
         };
         let r = analyze(
             miga_gamedata::embedded(),

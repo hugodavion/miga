@@ -3,6 +3,7 @@
 //! the export: nothing here scores or estimates anything.
 
 use crate::analysis::Ranked;
+use crate::kqm::Entry;
 use crate::result::Gear;
 use miga_account::Account;
 use std::collections::BTreeMap;
@@ -55,4 +56,68 @@ pub fn weapons_owned(gear: &BTreeMap<String, Gear>, acc: &Account) -> bool {
     needed
         .into_iter()
         .all(|(w, n)| owned.get(w).copied().unwrap_or(0) >= n)
+}
+
+/// The published configuration of `entry` as the Potential first sort simulates it:
+/// every member's gear exactly as published, only the constellations are the
+/// player's, and the fight has the published length (90 s when unknown) with
+/// `iterations` fights. Members the player does not own keep the published value.
+pub fn published_config(entry: &Entry, acc: &Account, iterations: u32) -> String {
+    let by_key = crate::owned_key_map(acc);
+    let cons: BTreeMap<String, u32> = entry
+        .team
+        .iter()
+        .filter_map(|ck| {
+            let good = by_key.get(ck)?;
+            Some((ck.clone(), acc.character(good)?.constellation))
+        })
+        .collect();
+    let secs = if entry.sim_duration > 0.0 {
+        entry.sim_duration
+    } else {
+        90.0
+    };
+    let cfg = crate::kqm::with_constellations(&entry.config, &entry.team, &cons);
+    crate::with_iterations(&crate::with_duration(&cfg, secs), iterations)
+}
+
+/// Whether a measured published variant stays in the ranking: always when the
+/// "my weapons only" box is off, else only when the export holds its weapons.
+pub fn keep_variant(owned_only: bool, gear: &BTreeMap<String, Gear>, acc: &Account) -> bool {
+    !owned_only || weapons_owned(gear, acc)
+}
+
+/// `config` with each member's weapon line set to the player's copy of the weapon
+/// gcsim put on that member (`gear`: gcsim key → gear): level 90, the copy's
+/// refinement. Copies go to the members with the most damage (`dps`: gcsim key →
+/// DPS) first, best refinement first. Call only when [`weapons_owned`] is true.
+pub fn with_owned_weapons(
+    config: &str,
+    team: &[String],
+    dps: &BTreeMap<String, f64>,
+    gear: &BTreeMap<String, Gear>,
+    acc: &Account,
+) -> String {
+    let mut copies: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+    for w in &acc.weapons {
+        copies.entry(w.key.to_lowercase()).or_default().push(w.refinement);
+    }
+    for v in copies.values_mut() {
+        v.sort_unstable_by(|a, b| b.cmp(a));
+    }
+    let mut members: Vec<&String> = team.iter().filter(|m| gear.contains_key(*m)).collect();
+    members.sort_by(|a, b| {
+        let d = |m: &String| dps.get(m).copied().unwrap_or(0.0);
+        d(b).total_cmp(&d(a))
+    });
+    let mut out = config.to_string();
+    for m in members {
+        let refine = copies
+            .get_mut(&gear[m].weapon)
+            .and_then(|v| (!v.is_empty()).then(|| v.remove(0)));
+        if let Some(r) = refine {
+            out = crate::kqm::with_member_weapon(&out, team, m, None, r);
+        }
+    }
+    out
 }

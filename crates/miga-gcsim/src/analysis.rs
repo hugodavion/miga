@@ -103,6 +103,9 @@ pub struct Analysis {
     /// Whether potential mode simulated team members and weapons at lvl 90 / talents 9-9-9.
     #[serde(default)]
     pub max_levels: bool,
+    /// Whether the "my weapons only" box was on for this analysis.
+    #[serde(default)]
+    pub owned_weapons_only: bool,
 }
 
 /// Fully owned, single-target published variants whose members all have a weapon
@@ -1071,12 +1074,15 @@ pub struct Options<'a> {
     /// Same, for each number of targets above one.
     pub confirm_multi: usize,
     pub confirm_iterations: u32,
-    /// When true, unequipped members are auto-equipped with concrete owned gear from
-    /// inventory and ER-stalled teams get a concrete ER-sands / Favonius rescue pass.
+    /// Potential mode: every variant is simulated as published (its own gear), with
+    /// the player's constellations only (see [`crate::potential`]).
     pub potential: bool,
     /// When true (with `potential`), team members and their equipped weapons are
     /// simulated at level 90 / ascension 6 / talents ≥ 9-9-9 (owned cons/refinements kept).
     pub max_levels: bool,
+    /// With `potential`: keep only the variants whose weapons the player owns, and
+    /// simulate them with the player's weapons (level 90, own refinement).
+    pub owned_weapons_only: bool,
 }
 
 /// Result of one variant: measured (and whether reused), or `true` if too long.
@@ -1129,29 +1135,9 @@ pub fn analyze(
     let by_key = crate::owned_key_map(acc);
     let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
 
-    // In potential mode, precompute one concrete auto-equipped account per composition,
-    // guided by the top KQM variant's weapon/set/stat hints (and optionally lvl 90 / 9-9-9).
-    let group_accounts: Vec<Option<(Account, Vec<String>)>> = if opts.potential {
-        groups
-            .iter()
-            .map(|es| {
-                let e = es.first()?;
-                let mine: Vec<String> = e
-                    .team
-                    .iter()
-                    .filter_map(|k| by_key.get(k).cloned())
-                    .collect();
-                let (mut a, touched) =
-                    auto_equip_for_entry_opts(gd, acc, &mine, Some(e), opts.max_levels);
-                if opts.max_levels {
-                    a = with_max_levels(&a, &mine);
-                }
-                Some((a, touched))
-            })
-            .collect()
-    } else {
-        vec![None; groups.len()]
-    };
+    // Per-composition account overrides: none any more. Potential mode simulates the
+    // published builds; no gear is chosen here (see `crate::potential`).
+    let group_accounts: Vec<Option<(Account, Vec<String>)>> = vec![None; groups.len()];
 
     // The variant's exact gcsim configuration with `use_acc`'s builds, as a
     // fixed-length fight (published length, or 90 s when unknown).
@@ -1170,9 +1156,32 @@ pub fn analyze(
             .ok()
             .map(|cfg| with_iterations(&with_duration(&cfg, secs), iterations))
     };
+    // Runs (or reuses) one exact configuration; `usable` says whether a kept
+    // measurement is good enough to reuse (measurements kept by older versions may
+    // lack the gear names).
+    let run_cfg = |cfg: &str, w: usize, usable: &dyn Fn(&Measured) -> bool| -> (String, VariantResult) {
+        let key = config_key(cfg);
+        let r = match opts.known.get(&key) {
+            Some(m) if m.timed_out => Err(true),
+            Some(m) if usable(m) => Ok((m.clone(), true)),
+            _ => crate::run::run_cancellable(
+                gcsim,
+                cfg,
+                &workdir.join(format!("w{w}")),
+                std::time::Duration::from_secs(60),
+                opts.cancel,
+            )
+            .map(|r| (Measured::from(r), false))
+            .map_err(|e| matches!(e, crate::run::RunError::Timeout(_))),
+        };
+        (key, r)
+    };
+    // Measurements made on the way (the published variants of the weapons box) and
+    // kept for the next analysis, though they are not ranked themselves.
+    let side: Mutex<Vec<(String, Measured)>> = Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for w in 0..opts.workers.max(1) {
-            let (jobs, next, done, results, stopped, config_for, group_accounts, by_key, emit_progress) = (
+            let (jobs, next, done, results, stopped, config_for, group_accounts, by_key, emit_progress, run_cfg, side) = (
                 &jobs,
                 &next,
                 &done,
@@ -1182,11 +1191,48 @@ pub fn analyze(
                 &group_accounts,
                 &by_key,
                 &emit_progress,
+                &run_cfg,
+                &side,
             );
             s.spawn(move || {
                 while !stopped() {
                     let i = next.fetch_add(1, Ordering::SeqCst);
                     let Some(&(g, e)) = jobs.get(i) else { break };
+                    if opts.potential {
+                        // First sort: the published build as is, the player's
+                        // constellations only. With the weapons box, the published
+                        // variant is measured first (gcsim names its weapons), and
+                        // kept variants are measured again with the player's weapons.
+                        let first = crate::potential::published_config(e, acc, opts.iterations);
+                        let usable = |m: &Measured| !opts.owned_weapons_only || !m.gear.is_empty();
+                        let (key1, r1) = run_cfg(&first, w, &usable);
+                        let outcome = if !opts.owned_weapons_only {
+                            Some((key1, r1))
+                        } else {
+                            match r1 {
+                                Ok((m1, _)) => {
+                                    let own = crate::potential::keep_variant(true, &m1.gear, acc)
+                                        .then(|| {
+                                            crate::potential::with_owned_weapons(
+                                                &first,
+                                                &e.team,
+                                                &m1.character_dps,
+                                                &m1.gear,
+                                                acc,
+                                            )
+                                        });
+                                    side.lock().expect("side").push((key1, m1));
+                                    own.map(|cfg| run_cfg(&cfg, w, &|_| true))
+                                }
+                                Err(t) => Some((key1, Err(t))),
+                            }
+                        };
+                        if let Some((key, r)) = outcome {
+                            results.lock().expect("results").push((g, e, Some(key), None, r));
+                        }
+                        emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
+                        continue;
+                    }
                     let use_acc = group_accounts[g].as_ref().map_or(acc, |(a, _)| a);
                     // Handle KQM scripts that loop on `.mods.favonius-cd` / `.mods.sacrificial-cd`:
                     // in potential mode, equip an owned matching weapon; otherwise skip deadlocked scripts.
@@ -1292,6 +1338,9 @@ pub fn analyze(
     let timed_out = count(&|r| matches!(r, Err(true)));
     let reused = count(&|r| matches!(r, Ok((_, true))));
     let mut measured = BTreeMap::new();
+    for (k, m) in side.into_inner().expect("side") {
+        measured.insert(k, m);
+    }
     // g → (best entry, measured, variant count, optional rescued/override account, er_rescue_info)
     type ErRescueInfo = Option<(Vec<String>, bool)>;
     type BestEntry<'a> = (&'a Entry, Measured, usize, Option<Account>, ErRescueInfo);
@@ -1326,99 +1375,6 @@ pub fn analyze(
         }
     }
 
-    // Potential mode: quick concrete ER-rescue pass for compositions stalling on energy.
-    if opts.potential {
-        let mut rescue_jobs: Vec<(usize, &Entry, Account, Vec<String>, bool)> = Vec::new();
-        for (&g, (e, m, _, override_acc, _)) in &best {
-            let stalled: Vec<String> = m
-                .waits
-                .iter()
-                .filter(|(_, w)| w.get("insufficient_energy").copied().unwrap_or(0.0) >= 3.0)
-                .filter_map(|(ck, _)| by_key.get(ck).cloned())
-                .collect();
-            if stalled.is_empty() {
-                continue;
-            }
-            let base_acc = override_acc
-                .as_ref()
-                .or_else(|| group_accounts[g].as_ref().map(|(a, _)| a))
-                .unwrap_or(acc);
-            let mine: Vec<String> = e
-                .team
-                .iter()
-                .filter_map(|k| by_key.get(k).cloned())
-                .collect();
-            for (vi, mut rescued) in er_rescue_variants(gd, base_acc, &mine, &stalled)
-                .into_iter()
-                .enumerate()
-            {
-                if opts.max_levels {
-                    rescued = with_max_levels(&rescued, &mine);
-                }
-                rescue_jobs.push((g, *e, rescued, stalled.clone(), vi > 0));
-            }
-        }
-        if !rescue_jobs.is_empty() {
-            let r_next = AtomicUsize::new(0);
-            type RescueOut = (usize, Account, String, Measured, Vec<String>, bool);
-            let r_out: Mutex<Vec<RescueOut>> = Mutex::new(Vec::new());
-            std::thread::scope(|s| {
-                for w in 0..opts.workers.max(1) {
-                    let (rescue_jobs, r_next, r_out, stopped, config_for) =
-                        (&rescue_jobs, &r_next, &r_out, &stopped, &config_for);
-                    s.spawn(move || {
-                        while !stopped() {
-                            let i = r_next.fetch_add(1, Ordering::SeqCst);
-                            let Some((g, e, r_acc, stalled, with_fav)) = rescue_jobs.get(i) else {
-                                break;
-                            };
-                            let Some(cfg) = config_for(r_acc, e, opts.iterations) else {
-                                continue;
-                            };
-                            let key = config_key(&cfg);
-                            let m = match opts.known.get(&key) {
-                                Some(m) if !m.timed_out => Some(m.clone()),
-                                Some(_) => None,
-                                None => crate::run::run_cancellable(
-                                    gcsim,
-                                    &cfg,
-                                    &workdir.join(format!("er{w}")),
-                                    std::time::Duration::from_secs(60),
-                                    opts.cancel,
-                                )
-                                .ok()
-                                .map(Measured::from),
-                            };
-                            if let Some(m) = m {
-                                r_out.lock().expect("rescue").push((
-                                    *g,
-                                    r_acc.clone(),
-                                    key,
-                                    m,
-                                    stalled.clone(),
-                                    *with_fav,
-                                ));
-                            }
-                        }
-                    });
-                }
-            });
-            if stopped() {
-                return None;
-            }
-            for (g, r_acc, key, m, stalled, with_fav) in r_out.into_inner().expect("rescue") {
-                measured.insert(key, m.clone());
-                if let Some(b) = best.get_mut(&g)
-                    && m.dps.mean > b.1.dps.mean
-                {
-                    b.1 = m;
-                    b.3 = Some(r_acc);
-                    b.4 = Some((stalled, with_fav));
-                }
-            }
-        }
-    }
-
     // Confirmation: the best compositions replayed at many fights (one gcsim at a
     // time, each already uses every core); reused like any other measurement.
     let mut order: Vec<usize> = best.keys().copied().collect();
@@ -1447,7 +1403,20 @@ pub fn analyze(
             .as_ref()
             .or_else(|| group_accounts[g].as_ref().map(|(a, _)| a))
             .unwrap_or(acc);
-        if let Some(cfg) = config_for(use_acc, e, opts.confirm_iterations) {
+        let confirm_cfg = if opts.potential {
+            let mut c = crate::potential::published_config(e, acc, opts.confirm_iterations);
+            if opts.owned_weapons_only {
+                // Same weapon assignment as the ranking fights: by the damage of the
+                // published variant, which is kept under its own key.
+                let k1 = config_key(&crate::potential::published_config(e, acc, opts.iterations));
+                let m1 = measured.get(&k1).or_else(|| opts.known.get(&k1)).unwrap_or(&best[&g].1);
+                c = crate::potential::with_owned_weapons(&c, &e.team, &m1.character_dps, &m1.gear, acc);
+            }
+            Some(c)
+        } else {
+            config_for(use_acc, e, opts.confirm_iterations)
+        };
+        if let Some(cfg) = confirm_cfg {
             let key = config_key(&cfg);
             let m = match opts.known.get(&key) {
                 Some(m) if !m.timed_out => Some(m.clone()),
@@ -1526,6 +1495,7 @@ pub fn analyze(
             excluded,
             seconds: started.elapsed().as_secs_f64(),
             max_levels: opts.potential && opts.max_levels,
+            owned_weapons_only: opts.potential && opts.owned_weapons_only,
         },
         measured,
     ))
