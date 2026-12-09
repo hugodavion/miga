@@ -381,6 +381,101 @@ pub fn swap_builds(
     Ok(out)
 }
 
+/// The alias each team member goes by in `config`, in the order of the active `char`
+/// lines (the same rule as [`swap_builds`]): `(alias, team key)`. Empty when the
+/// config has more `char` lines than the team.
+fn config_aliases(config: &str, team: &[String]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for line in config.lines() {
+        let mut w = strip_comment(line).split_whitespace();
+        if let (Some(a), Some("char")) = (w.next(), w.next()) {
+            match team.get(out.len()) {
+                Some(key) => out.push((a.to_string(), key.clone())),
+                None => return Vec::new(),
+            }
+        }
+    }
+    out
+}
+
+/// Replaces the digits that follow `prefix` (e.g. `cons=`) in `code`, once. `code`
+/// is unchanged when the prefix is absent.
+fn set_number_after(code: &str, prefix: &str, value: &str) -> String {
+    let Some(at) = code.find(prefix) else {
+        return code.to_string();
+    };
+    let start = at + prefix.len();
+    let end = code[start..]
+        .find(|c: char| !c.is_ascii_digit() && c != '/')
+        .map_or(code.len(), |i| start + i);
+    format!("{}{}{}", &code[..start], value, &code[end..])
+}
+
+/// The published configuration with the constellations of the listed members set to
+/// the player's (`cons`: team key → constellation). Only the `char` line of each
+/// listed member changes: the rest (gear, rotation, comments) stays as published.
+pub fn with_constellations(
+    config: &str,
+    team: &[String],
+    cons: &std::collections::BTreeMap<String, u32>,
+) -> String {
+    let aliases = config_aliases(config, team);
+    let mut out = String::new();
+    for line in config.lines() {
+        let (code, comment) = split_comment(line);
+        let mut w = code.split_whitespace();
+        let first = w.next().unwrap_or_default();
+        let is_char = w.next() == Some("char");
+        let key = aliases.iter().find(|(a, _)| a == first).map(|(_, k)| k);
+        match key.and_then(|k| cons.get(k)) {
+            Some(n) if is_char => {
+                out.push_str(&set_number_after(code, "cons=", &n.to_string()));
+                out.push_str(comment);
+            }
+            _ => out.push_str(line),
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// The published configuration with `member`'s weapon line rewritten: the weapon
+/// named `weapon` when given (else the published one), at refinement `refine` and
+/// level 90/90. `+params=[...]` and comments stay. `member` is a team key.
+pub fn with_member_weapon(
+    config: &str,
+    team: &[String],
+    member: &str,
+    weapon: Option<&str>,
+    refine: u32,
+) -> String {
+    let aliases = config_aliases(config, team);
+    let mut out = String::new();
+    for line in config.lines() {
+        let (code, comment) = split_comment(line);
+        let mut w = code.split_whitespace();
+        let first = w.next().unwrap_or_default();
+        let second = w.next().unwrap_or_default();
+        let third = w.next().unwrap_or_default();
+        let mine = aliases.iter().any(|(a, k)| a == first && k == member);
+        if mine && second == "add" && third.starts_with("weapon") {
+            let mut c = set_number_after(code, "refine=", &refine.to_string());
+            c = set_number_after(&c, "lvl=", "90/90");
+            if let Some(name) = weapon
+                && let Some(old) = extract_quoted_attr(&c, "weapon")
+            {
+                c = c.replacen(&format!("\"{old}\""), &format!("\"{name}\""), 1);
+            }
+            out.push_str(&c);
+            out.push_str(comment);
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    out
+}
+
 /// Placeholder for the character's name in generated build lines (see
 /// [`crate::char_block`]).
 pub const NAME: &str = "@@NAME@@";

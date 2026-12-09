@@ -1,5 +1,7 @@
 //! Reading KQM Sim Database entries and swapping builds (offline, synthetic data).
-use miga_gcsim::kqm::{NAME, parse_entries, query_url, swap_builds};
+use miga_gcsim::kqm::{
+    NAME, parse_entries, query_url, swap_builds, with_constellations, with_member_weapon,
+};
 use std::collections::BTreeMap;
 
 const CONFIG: &str = r#"options swap_delay=12 iteration=1000;
@@ -215,4 +217,50 @@ furina add weapon="favsword" refine=5 lvl=90/90;
     assert_eq!(hints["skirk"].weapon.as_deref(), Some("serpentspine"));
     assert_eq!(hints["furina"].set4.as_deref(), Some("goldentroupe"));
     assert_eq!(hints["furina"].weapon.as_deref(), Some("favoniussword"));
+}
+
+#[test]
+fn with_constellations_changes_only_cons_of_listed_members() {
+    let cfg = r#"kazuha char lvl=90/90 cons=0 talent=9,9,9; # keep cons=0 note
+#bennett char lvl=90/90 cons=1 talent=9,9,9;
+bennett char lvl=90/90 cons=2 talent=9,9,9;
+bennett add stats hp=4780 cons=9;
+target lvl=100 resist=0.1;
+"#;
+    let team = vec!["kazuha".to_string(), "bennett".to_string()];
+    let mut cons = BTreeMap::new();
+    cons.insert("bennett".to_string(), 6u32);
+    let out = with_constellations(cfg, &team, &cons);
+    assert!(out.contains("bennett char lvl=90/90 cons=6 talent=9,9,9;"), "{out}");
+    assert!(out.contains("kazuha char lvl=90/90 cons=0 talent=9,9,9; # keep cons=0 note"), "{out}");
+    assert!(out.contains("#bennett char lvl=90/90 cons=1 talent=9,9,9;"), "commented line untouched:\n{out}");
+    assert!(out.contains("bennett add stats hp=4780 cons=9;"), "only `char` lines change:\n{out}");
+}
+
+#[test]
+fn with_member_weapon_keeps_params_and_comments() {
+    let cfg = r#"xingqiu char lvl=90/90 cons=0 talent=9,9,9;
+xingqiu add weapon="sacsword" refine=5 lvl=90/90 +params=[stacks=3]; # note
+bennett add weapon="aquilafavonia" refine=1 lvl=80/90;
+"#;
+    let team = vec!["xingqiu".to_string(), "bennett".to_string()];
+    let out = with_member_weapon(cfg, &team, "xingqiu", Some("favoniussword"), 2);
+    assert!(
+        out.contains(r#"xingqiu add weapon="favoniussword" refine=2 lvl=90/90 +params=[stacks=3]; # note"#),
+        "{out}"
+    );
+    assert!(
+        out.contains(r#"bennett add weapon="aquilafavonia" refine=1 lvl=80/90;"#),
+        "other members untouched:\n{out}"
+    );
+}
+
+#[test]
+fn with_member_weapon_none_keeps_the_published_weapon() {
+    let cfg = r#"xingqiu char lvl=90/90 cons=0 talent=9,9,9;
+xingqiu add weapon = "sacsword" refine=5 lvl=70/80;
+"#;
+    let team = vec!["xingqiu".to_string()];
+    let out = with_member_weapon(cfg, &team, "xingqiu", None, 3);
+    assert!(out.contains(r#"weapon = "sacsword" refine=3 lvl=90/90;"#), "{out}");
 }
