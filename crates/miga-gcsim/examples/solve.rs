@@ -1,7 +1,7 @@
 //! Coupled global build solver benchmark on one published rotation.
-//! cargo run --release -p miga-gcsim --example solve -- <gcsim.exe> <GOOD json> <app kqm_db.json> <workdir> <entry id> [out.json]
+//! cargo run --release -p miga-gcsim --example solve -- <gcsim.exe> <GOOD json> <app kqm_db.json> <workdir> <entry id> [out.json] [--from-published] [--weapon-lvl90]
 
-use miga_gcsim::optimize::{Options, solve_team};
+use miga_gcsim::optimize::{Options, solve_team, solve_team_from_published};
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -25,16 +25,25 @@ fn main() {
         min_er_floors: Default::default(),
     };
     let t = std::time::Instant::now();
-    let (advice, measured) = solve_team(
-        miga_gamedata::embedded(),
-        &acc,
-        entry,
-        std::path::Path::new(&a[1]),
-        std::path::Path::new(&a[4]),
-        &opts,
-        &|_, _| {},
-    )
-    .expect("not cancelled");
+    let gd = miga_gamedata::embedded();
+    let (gcsim, workdir) = (std::path::Path::new(&a[1]), std::path::Path::new(&a[4]));
+    // From the published build, the export is raised to level 90 first (as the app does).
+    let (advice, measured) = if a.iter().any(|x| x == "--from-published") {
+        let team: Vec<String> = {
+            let by_key = miga_gcsim::owned_key_map(&acc);
+            entry.team.iter().filter_map(|k| by_key.get(k).cloned()).collect()
+        };
+        let raised = miga_gcsim::analysis::with_max_levels(&acc, &team);
+        let (advice, _, measured) =
+            solve_team_from_published(gd, &raised, entry, gcsim, workdir, &opts, &|_, _| {})
+                .expect("not cancelled");
+        (advice, measured)
+    } else {
+        solve_team(gd, &acc, entry, gcsim, workdir, &opts, &|_, _| {}).expect("not cancelled")
+    };
+    if let Some(why) = &advice.not_optimizable {
+        println!("not optimizable: {why:?}");
+    }
     println!(
         "{}: {} gcsim runs in {:.1} s ({} cached)",
         entry.team.join("/"),
@@ -75,7 +84,7 @@ fn main() {
             1.96 * se(c.sd).hypot(se(c.base_sd))
         );
     }
-    if let Some(out) = a.get(6) {
+    if let Some(out) = a.iter().skip(6).find(|x| !x.starts_with("--")) {
         std::fs::write(out, serde_json::to_string(&advice).unwrap()).unwrap();
     }
 }

@@ -337,3 +337,156 @@ fn solver_respects_crit_rate_cap_for_marechaussee_hunter() {
         solve_artifacts_capped(gd, &acc, "Skirk", &team, &w, &target, 0.0, 0.25).unwrap();
     assert_eq!(p_capped[4], 5);
 }
+
+// --- Solver starting from the published build (Potential mode) ---------------------
+
+const PUBLISHED: &str = "bennett char lvl=90/90 cons=6 talent=1,1,1;\n\
+bennett add weapon=\"skywardblade\" refine=1 lvl=90/90;\n\
+bennett add set=\"noblesseoblige\" count=4;\n\
+bennett add stats hp=4780 er=0.2;\n\
+bennett add stats er=0.1;\n\
+kaeya char lvl=90/90 cons=6 talent=1,1,1;\n\
+kaeya add weapon=\"primordialjadecutter\" refine=1 lvl=90/90;\n\
+kaeya add stats hp=4780;\n\
+options iteration=100 duration=60;\n\
+target lvl=100 resist=0.1;\n\
+active bennett;\n\
+bennett skill;\n";
+
+/// Two members, a free Aquila Favonia (R1 90 and R3 80), and one 5★ piece per slot.
+fn published_account() -> miga_account::Account {
+    let slot = |s: &str, main: &str| {
+        format!(
+            r#"{{"setKey":"NoblesseOblige","slotKey":"{s}","level":20,"rarity":5,"mainStatKey":"{main}","location":"","lock":false,"substats":[]}}"#
+        )
+    };
+    let arts = [
+        slot("flower", "hp"),
+        slot("plume", "atk"),
+        slot("sands", "atk_"),
+        slot("goblet", "atk_"),
+        slot("circlet", "critRate_"),
+    ]
+    .join(",");
+    let json = format!(
+        r#"{{"format":"GOOD","version":2,"source":"synthetic",
+      "characters":[{{"key":"Bennett","level":90,"constellation":2,"ascension":6,"talent":{{"auto":1,"skill":1,"burst":1}}}},
+                    {{"key":"Kaeya","level":90,"constellation":6,"ascension":6,"talent":{{"auto":1,"skill":1,"burst":1}}}}],
+      "weapons":[{{"key":"SkywardBlade","level":90,"ascension":6,"refinement":1,"location":"Bennett","lock":true}},
+                 {{"key":"AquilaFavonia","level":90,"ascension":6,"refinement":1,"location":"","lock":false}},
+                 {{"key":"AquilaFavonia","level":80,"ascension":6,"refinement":3,"location":"","lock":false}},
+                 {{"key":"FavoniusSword","level":80,"ascension":5,"refinement":2,"location":"","lock":false}}],
+      "artifacts":[{arts}]}}"#
+    );
+    import_good_str(&json).unwrap().account
+}
+
+fn published_entry(config: &str) -> miga_gcsim::kqm::Entry {
+    miga_gcsim::kqm::parse_custom_entry("t".into(), String::new(), config).unwrap()
+}
+
+#[test]
+fn published_art_stat_sums_stats_lines_in_percent_points() {
+    use miga_gcsim::optimize::published_art_stat;
+    let er = published_art_stat(PUBLISHED, "bennett", "er");
+    assert!((er - 30.0).abs() < 1e-9, "0.2 + 0.1 is 30 points, got {er}");
+    // Other stats are not scaled, and another member's lines are not counted.
+    assert_eq!(published_art_stat(PUBLISHED, "bennett", "hp"), 4780.0);
+    assert_eq!(published_art_stat(PUBLISHED, "kaeya", "er"), 0.0);
+}
+
+#[test]
+fn draft_renders_published_lines_for_members_not_yet_built() {
+    use miga_gcsim::optimize::Draft;
+    let acc = published_account();
+    let team = vec!["Bennett".to_string(), "Kaeya".to_string()];
+    let entry = published_entry(PUBLISHED);
+    let draft = Draft::published(acc.clone(), &team, true);
+    // Nothing built yet: the published gear, with the player's constellation.
+    let cfg = draft.config(embedded(), &entry, 50).unwrap();
+    assert!(cfg.contains("bennett add weapon=\"skywardblade\""));
+    assert!(cfg.contains("cons=2"), "Bennett's own constellation");
+    assert!(cfg.contains("iteration=50"));
+    // Bennett built from the export; Kaeya keeps the published lines untouched.
+    let own = draft.with_build("Bennett", 2, &[0, 1, 2, 3, 4]);
+    let cfg = own.config(embedded(), &entry, 50).unwrap();
+    assert!(!cfg.contains("skywardblade"), "Bennett's published weapon is gone");
+    assert!(cfg.contains("bennett add weapon=\"aquilafavonia\""));
+    assert!(cfg.contains("kaeya add weapon=\"primordialjadecutter\" refine=1 lvl=90/90;"));
+    assert!(cfg.contains("kaeya add stats hp=4780;"));
+}
+
+#[test]
+fn draft_with_weapon_changes_only_the_weapon_line() {
+    use miga_gcsim::optimize::Draft;
+    let acc = published_account();
+    let team = vec!["Bennett".to_string(), "Kaeya".to_string()];
+    let entry = published_entry(PUBLISHED);
+    let base = Draft::published(acc, &team, true)
+        .config(embedded(), &entry, 50)
+        .unwrap();
+    // Index 2: the R3 copy, owned at level 80, simulated at 90.
+    let cfg = Draft::published(published_account(), &team, true)
+        .with_weapon("Bennett", 2)
+        .config(embedded(), &entry, 50)
+        .unwrap();
+    let changed: Vec<(&str, &str)> = base
+        .lines()
+        .zip(cfg.lines())
+        .filter(|(a, b)| a != b)
+        .collect();
+    assert_eq!(changed.len(), 1, "only one line differs: {changed:?}");
+    assert!(changed[0].1.contains("aquilafavonia"));
+    assert!(changed[0].1.contains("refine=3") && changed[0].1.contains("lvl=90/90"));
+}
+
+#[test]
+fn required_weapon_filter_keeps_only_favonius_when_the_script_waits_on_it() {
+    use miga_gcsim::analysis::script_required_weapons;
+    use miga_gcsim::optimize::weapon_pool;
+    let acc = published_account();
+    let team = vec!["Bennett".to_string(), "Kaeya".to_string()];
+    let entry = published_entry(&format!(
+        "{PUBLISHED}wait_for .bennett.mods.favonius-cd == 0;\n"
+    ));
+    let by_key = miga_gcsim::owned_key_map(&acc);
+    assert_eq!(
+        script_required_weapons(&entry, &by_key),
+        vec![("Bennett".to_string(), "favonius")]
+    );
+    let pool = weapon_pool(embedded(), &acc, "Bennett", &team, &["favonius"]).unwrap();
+    let keys: Vec<&str> = pool.iter().map(|&i| acc.weapons[i].key.as_str()).collect();
+    assert_eq!(keys, ["FavoniusSword"]);
+    // Without a requirement every wieldable owned weapon is a candidate.
+    let all = weapon_pool(embedded(), &acc, "Bennett", &team, &[]).unwrap();
+    assert!(all.len() >= 3);
+}
+
+#[test]
+fn solve_member_cannot_start_without_an_owned_required_weapon() {
+    use miga_gcsim::optimize::{NotOptimizable, weapon_pool};
+    let acc = published_account();
+    let team = vec!["Bennett".to_string(), "Kaeya".to_string()];
+    // No Sacrificial weapon is owned: no pick is invented.
+    match weapon_pool(embedded(), &acc, "Bennett", &team, &["sacrificial"]) {
+        Err(NotOptimizable::NoRequiredWeapon { character, needle }) => {
+            assert_eq!(character, "Bennett");
+            assert_eq!(needle, "sacrificial");
+        }
+        other => panic!("expected NoRequiredWeapon, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_member_needs_a_five_star_piece_in_every_slot() {
+    use miga_gcsim::optimize::{NotOptimizable, artifact_shortage};
+    let team = vec!["Bennett".to_string(), "Kaeya".to_string()];
+    assert_eq!(artifact_shortage(&published_account(), "Bennett", &team), None);
+    // Only a flower and a plume owned.
+    assert_eq!(
+        artifact_shortage(&artifact_account(), "Bennett", &team),
+        Some(NotOptimizable::NotEnoughArtifacts {
+            character: "Bennett".into()
+        })
+    );
+}

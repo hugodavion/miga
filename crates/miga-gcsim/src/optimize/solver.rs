@@ -9,6 +9,8 @@ use super::{
     Options, SetPiece, Why, artifact_candidates, fight_config, measure, sets_covering,
     with_set_bonuses,
 };
+use crate::analysis::script_required_weapons;
+use crate::kqm::strip_comment;
 use crate::analysis::Measured;
 use crate::kqm::Entry;
 use crate::{char_key_in_team, char_keys, keys, owned_key_map};
@@ -121,6 +123,21 @@ pub struct SolverAdvice {
     /// All winning member builds applied together, measured at confirmation fights.
     #[serde(default)]
     pub combined: Option<CombinedTeam>,
+    /// Set (and `members` empty) when the team cannot be optimised from what the
+    /// player owns; nothing is guessed in its place.
+    #[serde(default)]
+    pub not_optimizable: Option<NotOptimizable>,
+}
+
+/// Why a team cannot be optimised from the owned weapons and artifacts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum NotOptimizable {
+    /// The rotation waits on a Favonius / Sacrificial cooldown (`needle`) and the
+    /// player owns no such weapon the member can wield.
+    NoRequiredWeapon { character: String, needle: String },
+    /// No free 5★ piece is left for one of the member's slots.
+    NotEnoughArtifacts { character: String },
 }
 
 /// Joint conflict-free optimization of two Spiral Abyss teams (8 characters, zero
@@ -137,6 +154,214 @@ pub struct AbyssPairAdvice {
     pub new_min_dps: f64,
     pub base_total_dps: f64,
     pub new_total_dps: f64,
+}
+
+// --- Starting from the published build ---------------------------------------------
+
+/// Sum of the `stat=` values on the `add stats` lines of `alias` in a published
+/// configuration. `er` and `cr` are fractions there and come back in percentage
+/// points; any other stat is returned as written.
+pub fn published_art_stat(config: &str, alias: &str, stat: &str) -> f64 {
+    let mut sum = 0.0;
+    for line in config.lines() {
+        let mut w = strip_comment(line).split_whitespace();
+        if w.next() != Some(alias) || w.next() != Some("add") {
+            continue;
+        }
+        if !w.next().is_some_and(|t| t.starts_with("stats")) {
+            continue;
+        }
+        // Tokens may be glued to the `stats` word (`stats=...`) or follow it.
+        for tok in strip_comment(line).split_whitespace().skip(3) {
+            let tok = tok.trim_end_matches(';');
+            if let Some((k, v)) = tok.split_once('=')
+                && k == stat
+                && let Ok(x) = v.parse::<f64>()
+            {
+                sum += x;
+            }
+        }
+    }
+    if matches!(stat, "er" | "cr") {
+        sum * 100.0
+    } else {
+        sum
+    }
+}
+
+/// Where a member stands while a team is being optimised from its published build.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum MemberState {
+    /// Still wears the published weapon and artifacts.
+    Published,
+    /// Published artifacts, an owned weapon (index into the export).
+    PublishedWithWeapon(usize),
+    /// Wears owned gear, rendered from the export.
+    Own,
+}
+
+/// The team being optimised: the export (with the gear of members not yet built
+/// freed, so every owned piece is available) and what each member wears in the
+/// simulated configuration. Without a published start (`published` false) the
+/// configuration is rendered from the export alone, as before.
+#[derive(Debug, Clone)]
+pub struct Draft {
+    acc: Account,
+    published: bool,
+    lvl90: bool,
+    states: BTreeMap<String, MemberState>,
+}
+
+impl Draft {
+    /// A team that starts from the published build: `team` (GOOD keys) wear the
+    /// published gear until a member is built, so their owned gear is freed.
+    /// `lvl90`: owned weapons are simulated at level 90.
+    pub fn published(mut acc: Account, team: &[String], lvl90: bool) -> Draft {
+        for w in acc.weapons.iter_mut() {
+            if w.equipped_by.as_ref().is_some_and(|h| team.contains(h)) {
+                w.equipped_by = None;
+            }
+        }
+        for x in acc.artifacts.iter_mut() {
+            if x.equipped_by.as_ref().is_some_and(|h| team.contains(h)) {
+                x.equipped_by = None;
+            }
+        }
+        let states = team
+            .iter()
+            .map(|c| (c.clone(), MemberState::Published))
+            .collect();
+        Draft {
+            acc,
+            published: true,
+            lvl90,
+            states,
+        }
+    }
+
+    /// A team rendered from the export alone (the gear each member wears now).
+    pub fn own(acc: Account, lvl90: bool) -> Draft {
+        Draft {
+            acc,
+            published: false,
+            lvl90,
+            states: BTreeMap::new(),
+        }
+    }
+
+    /// The export as this draft left it.
+    pub fn acc(&self) -> &Account {
+        &self.acc
+    }
+
+    fn is_published(&self, member: &str) -> bool {
+        self.published && self.states.get(member) == Some(&MemberState::Published)
+    }
+
+    /// Weapon copy `wi` on `member`; the rest of the member's build stays as it is.
+    pub fn with_weapon(&self, member: &str, wi: usize) -> Draft {
+        let mut d = self.clone();
+        d.acc = maybe_weapon_90(super::with_weapon(&self.acc, member, wi), wi, self.lvl90);
+        if d.published && d.states.get(member) != Some(&MemberState::Own) {
+            d.states
+                .insert(member.to_string(), MemberState::PublishedWithWeapon(wi));
+        }
+        d
+    }
+
+    /// Weapon `wi` and the five artifacts `pieces` on `member`.
+    pub fn with_build(&self, member: &str, wi: usize, pieces: &[usize; 5]) -> Draft {
+        let mut d = self.clone();
+        d.acc = maybe_weapon_90(
+            with_full_build(&self.acc, member, wi, pieces),
+            wi,
+            self.lvl90,
+        );
+        if d.published {
+            d.states.insert(member.to_string(), MemberState::Own);
+        }
+        d
+    }
+
+    /// The configuration of `entry` for this draft with `iterations` fights; `None`
+    /// when a member cannot be rendered.
+    pub fn config(&self, gd: &GameData, entry: &Entry, iterations: u32) -> Option<String> {
+        if !self.published {
+            return fight_config(gd, &self.acc, entry, iterations).ok();
+        }
+        let mut cfg = crate::potential::published_config(entry, &self.acc, iterations);
+        let own: Vec<String> = self
+            .states
+            .iter()
+            .filter(|(_, s)| **s == MemberState::Own)
+            .map(|(c, _)| c.clone())
+            .collect();
+        if !own.is_empty() {
+            cfg = crate::with_builds_in(gd, &self.acc, &cfg, &entry.team, &own).ok()?;
+        }
+        for (member, state) in &self.states {
+            if let MemberState::PublishedWithWeapon(wi) = state {
+                let w = self.acc.weapons.get(*wi)?;
+                cfg = crate::kqm::with_member_weapon(
+                    &cfg,
+                    &entry.team,
+                    &char_key_in_team(member, &entry.team),
+                    Some(&w.key.to_lowercase()),
+                    w.refinement,
+                );
+            }
+        }
+        Some(cfg)
+    }
+}
+
+/// Owned weapon copies worth trying on `character`. When the rotation waits on a
+/// weapon cooldown, only weapons whose key contains one of `needles` qualify; with
+/// none owned, the member cannot be optimised (no weapon is picked in its place).
+pub fn weapon_pool(
+    gd: &GameData,
+    acc: &Account,
+    character: &str,
+    team: &[String],
+    needles: &[&'static str],
+) -> Result<Vec<usize>, NotOptimizable> {
+    let k = keys();
+    let mut pool: Vec<usize> = super::candidates(gd, acc, character, team)
+        .into_iter()
+        .filter(|&wi| k.weapons.contains(&acc.weapons[wi].key.to_lowercase()))
+        .collect();
+    if let Some(first) = needles.first() {
+        pool.retain(|&wi| {
+            let key = acc.weapons[wi].key.to_lowercase();
+            needles.iter().any(|n| key.contains(n))
+        });
+        if pool.is_empty() {
+            return Err(NotOptimizable::NoRequiredWeapon {
+                character: character.to_string(),
+                needle: (*first).to_string(),
+            });
+        }
+    }
+    Ok(pool)
+}
+
+/// `NotEnoughArtifacts` when some slot has no 5★ piece `character` could wear (not
+/// held by a teammate), else `None`.
+pub fn artifact_shortage(acc: &Account, character: &str, team: &[String]) -> Option<NotOptimizable> {
+    let free = |x: &Artifact| match x.equipped_by.as_deref() {
+        Some(h) => h == character || !team.iter().any(|t| t == h),
+        None => true,
+    };
+    let missing = [Slot::Flower, Slot::Plume, Slot::Sands, Slot::Goblet, Slot::Circlet]
+        .into_iter()
+        .any(|slot| {
+            !acc.artifacts
+                .iter()
+                .any(|x| x.slot == slot && x.rarity == 5 && free(x))
+        });
+    missing.then(|| NotOptimizable::NotEnoughArtifacts {
+        character: character.to_string(),
+    })
 }
 
 // --- Pure Rust helpers & fast exact artifact solver --------------------------------
@@ -694,8 +919,26 @@ pub fn solve_team(
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(SolverAdvice, BTreeMap<String, Measured>)> {
     let (advice, _, measured) =
-        solve_team_inner(gd, acc, entry, &[], gcsim, workdir, opts, progress)?;
+        solve_team_inner(gd, acc, entry, &[], false, gcsim, workdir, opts, progress)?;
     Some((advice, measured))
+}
+
+/// Like [`solve_team`] but every member starts from the build published with the
+/// rotation (only constellations are the player's): a member is rebuilt from owned
+/// weapons and artifacts one at a time, carry first, while the others keep the
+/// published gear. `acc` is the export already raised with `with_max_levels`; the
+/// returned account wears the builds kept (members left as published wear nothing).
+/// The advice carries `not_optimizable` when the owned gear cannot build the team.
+pub fn solve_team_from_published(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    gcsim: &Path,
+    workdir: &Path,
+    opts: &Options,
+    progress: &(dyn Fn(usize, usize) + Sync),
+) -> Option<(SolverAdvice, Account, BTreeMap<String, Measured>)> {
+    solve_team_inner(gd, acc, entry, &[], true, gcsim, workdir, opts, progress)
 }
 
 /// Optimizes a pair of Spiral Abyss teams (8 distinct characters) jointly with zero
@@ -731,6 +974,7 @@ pub fn solve_abyss_pair(
         acc,
         first_entry,
         &[],
+        false,
         gcsim,
         &workdir.join("half1"),
         opts,
@@ -747,6 +991,7 @@ pub fn solve_abyss_pair(
         &acc_after_first,
         second_entry,
         &first_locked,
+        false,
         gcsim,
         &workdir.join("half2"),
         opts,
@@ -801,6 +1046,7 @@ fn solve_team_inner(
     acc: &Account,
     entry: &Entry,
     locked_chars: &[String],
+    published: bool,
     gcsim: &Path,
     workdir: &Path,
     opts: &Options,
@@ -823,10 +1069,17 @@ fn solve_team_inner(
     };
 
     let run_cfg = |cfg: &str, dir: &str| measure(gcsim, cfg, &workdir.join(dir), opts, &new);
-    let initial_cfg = fight_config(gd, acc, entry, opts.iterations).ok()?;
+    // From the published build, the members' own gear is freed: nothing is worn
+    // until a member is built, and only built members hold owned pieces.
+    let mut working_draft = if published {
+        Draft::published(acc.clone(), &team, opts.weapon_lvl90)
+    } else {
+        Draft::own(acc.clone(), opts.weapon_lvl90)
+    };
+    let initial_cfg = working_draft.config(gd, entry, opts.iterations)?;
     let initial_short = run_cfg(&initial_cfg, "base")?;
     tick();
-    let initial_confirm_cfg = fight_config(gd, acc, entry, opts.confirm_iterations).ok()?;
+    let initial_confirm_cfg = working_draft.config(gd, entry, opts.confirm_iterations)?;
     let initial_confirm = run_cfg(&initial_confirm_cfg, "base-confirm")?;
     tick();
 
@@ -853,7 +1106,6 @@ fn solve_team_inner(
         }
     }
 
-    let mut working_acc = acc.clone();
     let mut working_cfg = initial_cfg;
     let mut working_short = initial_short;
     let mut working_confirm = initial_confirm.clone();
@@ -871,9 +1123,9 @@ fn solve_team_inner(
         if stopped() {
             return None;
         }
-        let m = solve_member(
+        let m = match solve_member(
             gd,
-            &working_acc,
+            &working_draft,
             entry,
             &exclude,
             character,
@@ -886,7 +1138,25 @@ fn solve_team_inner(
             &new,
             &stopped,
             &tick,
-        )?;
+        )? {
+            Ok(m) => m,
+            // One member cannot be built from owned gear: the team is not optimisable.
+            Err(why) => {
+                let measured = new.into_inner().expect("measured");
+                let count = measured.len();
+                progress(total.load(Ordering::SeqCst), total.load(Ordering::SeqCst));
+                return Some((
+                    SolverAdvice {
+                        measured: count,
+                        members: Vec::new(),
+                        combined: None,
+                        not_optimizable: Some(why),
+                    },
+                    working_draft.acc().clone(),
+                    measured,
+                ));
+            }
+        };
         // If this member's best confirmed build beats the current working team by more
         // than its 95% confidence margin, apply it to `working_acc` so subsequent
         // teammates build on top of it and cannot steal its weapon or artifacts.
@@ -907,19 +1177,15 @@ fn solve_team_inner(
                 for (i, p) in best.pieces.iter().enumerate() {
                     pieces[i] = p.artifact;
                 }
-                let next_acc = maybe_weapon_90(
-                    with_full_build(&working_acc, character, best.weapon, &pieces),
-                    best.weapon,
-                    opts.weapon_lvl90,
-                );
-                if let (Ok(next_cfg), Ok(next_confirm_cfg)) = (
-                    fight_config(gd, &next_acc, entry, opts.iterations),
-                    fight_config(gd, &next_acc, entry, opts.confirm_iterations),
+                let next_draft = working_draft.with_build(character, best.weapon, &pieces);
+                if let (Some(next_cfg), Some(next_confirm_cfg)) = (
+                    next_draft.config(gd, entry, opts.iterations),
+                    next_draft.config(gd, entry, opts.confirm_iterations),
                 ) && let (Some(ns), Some(nc)) = (
                     run_cfg(&next_cfg, "step-short"),
                     run_cfg(&next_confirm_cfg, "step-confirm"),
                 ) {
-                    working_acc = next_acc;
+                    working_draft = next_draft;
                     working_cfg = next_cfg;
                     working_short = ns;
                     working_confirm = nc;
@@ -947,8 +1213,9 @@ fn solve_team_inner(
             measured: count,
             members,
             combined,
+            not_optimizable: None,
         },
-        working_acc,
+        working_draft.acc().clone(),
         measured,
     ))
 }
@@ -965,7 +1232,7 @@ fn maybe_weapon_90(mut acc: Account, wi: usize, lvl90: bool) -> Account {
 #[allow(clippy::too_many_arguments)]
 fn solve_member(
     gd: &GameData,
-    acc: &Account,
+    draft: &Draft,
     entry: &Entry,
     team: &[String],
     character: &str,
@@ -978,9 +1245,38 @@ fn solve_member(
     new: &Mutex<BTreeMap<String, Measured>>,
     stopped: &(dyn Fn() -> bool + Sync),
     tick: &(dyn Fn() + Sync),
-) -> Option<MemberSolved> {
+) -> Option<Result<MemberSolved, NotOptimizable>> {
+    let acc = draft.acc();
+    let from_published = draft.is_published(character);
     let ck = char_key_in_team(character, &entry.team);
     let alias = alias_in_config(base_cfg, &entry.team, &ck);
+    // From the published build, the rotation's own wait on a weapon cooldown fixes
+    // the weapons allowed, and every slot needs an owned 5★ piece: else no build is
+    // guessed and the team is reported as not optimisable.
+    let needles: Vec<&'static str> = if from_published {
+        script_required_weapons(entry, &owned_key_map(acc))
+            .into_iter()
+            .filter(|(c, _)| c == character)
+            .map(|(_, n)| n)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let weapon_cands: Vec<usize> = if from_published {
+        match weapon_pool(gd, acc, character, team, &needles) {
+            Ok(p) => p,
+            Err(why) => return Some(Err(why)),
+        }
+    } else {
+        let k = keys();
+        super::candidates(gd, acc, character, team)
+            .into_iter()
+            .filter(|&wi| k.weapons.contains(&acc.weapons[wi].key.to_lowercase()))
+            .collect()
+    };
+    if from_published && let Some(why) = artifact_shortage(acc, character, team) {
+        return Some(Err(why));
+    }
     let base_er = base_short
         .final_stats
         .get(&ck)
@@ -1181,12 +1477,23 @@ fn solve_member(
     // Always include the character's currently worn 4pc set and any wearable
     // CR-granting 4pc set (Marechaussee, Blizzard, Obsidian) so CR overcap on
     // existing pieces during Step 3 screening can never eliminate them.
-    let mut cur_counts: BTreeMap<&str, usize> = BTreeMap::new();
-    for (_, a) in acc.artifacts_of(character) {
-        *cur_counts.entry(a.set_key.as_str()).or_default() += 1;
+    let mut cur_counts: BTreeMap<String, usize> = BTreeMap::new();
+    if from_published {
+        // What gcsim says the published build wears (its lower-case set keys).
+        if let Some(g) = base_short.gear.get(&ck) {
+            for w in &wearable_4 {
+                if let Some(&n) = g.sets.get(&w.to_lowercase()) {
+                    cur_counts.insert(w.clone(), n as usize);
+                }
+            }
+        }
+    } else {
+        for (_, a) in acc.artifacts_of(character) {
+            *cur_counts.entry(a.set_key.clone()).or_default() += 1;
+        }
     }
     for (s, n) in cur_counts {
-        if n >= 4 && wearable_4.iter().any(|w| w == s) {
+        if n >= 4 && wearable_4.contains(&s) {
             let t = SetTarget::FourPiece(s.to_string());
             if !targets.contains(&t) {
                 targets.push(t);
@@ -1221,22 +1528,32 @@ fn solve_member(
     }
 
     // 4. Screen candidate weapons (keeps current weapon + best DPS + best energy weapons).
-    let cur_weapon = acc.weapon_of(character).map(|(i, _)| i)?;
-    let cur_art_er = current_artifact_er_pct(gd, acc, character);
-    let cur_art_cr = current_artifact_cr_pct(gd, acc, character);
-    let k = keys();
-    let weapon_cands: Vec<usize> = super::candidates(gd, acc, character, team)
-        .into_iter()
-        .filter(|&wi| k.weapons.contains(&acc.weapons[wi].key.to_lowercase()))
-        .collect();
+    // The weapon worn now: none while the member still wears the published one.
+    let cur_weapon: Option<usize> = if from_published {
+        None
+    } else {
+        Some(acc.weapon_of(character).map(|(i, _)| i)?)
+    };
+    // Energy and crit rate the artifacts give now: from the published stats lines
+    // while the member wears the published build.
+    let (cur_art_er, cur_art_cr) = if from_published {
+        (
+            published_art_stat(base_cfg, &alias, "er"),
+            published_art_stat(base_cfg, &alias, "cr"),
+        )
+    } else {
+        (
+            current_artifact_er_pct(gd, acc, character),
+            current_artifact_cr_pct(gd, acc, character),
+        )
+    };
     let wp_res = parallel(&weapon_cands, opts.workers, stopped, &|w, &wi| {
-        let a = if wi == cur_weapon {
-            acc.clone()
+        let d = if Some(wi) == cur_weapon {
+            draft.clone()
         } else {
-            super::with_weapon(acc, character, wi)
+            draft.with_weapon(character, wi)
         };
-        let a = maybe_weapon_90(a, wi, opts.weapon_lvl90);
-        let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
+        let cfg = d.config(gd, entry, opts.iterations)?;
         let r = measure(gcsim, &cfg, &workdir.join(format!("wp{w}")), opts, new);
         tick();
         r
@@ -1283,8 +1600,9 @@ fn solve_member(
     }
     wp_infos.sort_by(|a, b| b.dps.total_cmp(&a.dps));
     let mut chosen_weapons: Vec<&WpInfo> = wp_infos.iter().take(TOP_WEAPONS).collect();
-    if !chosen_weapons.iter().any(|w| w.idx == cur_weapon)
-        && let Some(cur) = wp_infos.iter().find(|w| w.idx == cur_weapon)
+    if let Some(cw) = cur_weapon
+        && !chosen_weapons.iter().any(|w| w.idx == cw)
+        && let Some(cur) = wp_infos.iter().find(|w| w.idx == cw)
     {
         chosen_weapons.push(cur);
     }
@@ -1391,12 +1709,9 @@ fn solve_member(
 
     // 6. Measure all concrete candidate builds in gcsim (30 fights, parallel).
     let cand_res = parallel(&candidates, opts.workers, stopped, &|w, &(wi, pieces)| {
-        let a = maybe_weapon_90(
-            with_full_build(acc, character, wi, &pieces),
-            wi,
-            opts.weapon_lvl90,
-        );
-        let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
+        let cfg = draft
+            .with_build(character, wi, &pieces)
+            .config(gd, entry, opts.iterations)?;
         let r = measure(gcsim, &cfg, &workdir.join(format!("cand{w}")), opts, new);
         tick();
         r
@@ -1457,12 +1772,9 @@ fn solve_member(
     }
     if !retries.is_empty() {
         let retry_res = parallel(&retries, opts.workers, stopped, &|w, &(wi, pieces)| {
-            let a = maybe_weapon_90(
-                with_full_build(acc, character, wi, &pieces),
-                wi,
-                opts.weapon_lvl90,
-            );
-            let cfg = fight_config(gd, &a, entry, opts.iterations).ok()?;
+            let cfg = draft
+                .with_build(character, wi, &pieces)
+                .config(gd, entry, opts.iterations)?;
             let r = measure(gcsim, &cfg, &workdir.join(format!("retry{w}")), opts, new);
             tick();
             r
@@ -1486,12 +1798,10 @@ fn solve_member(
         if stopped() {
             return None;
         }
-        let a = maybe_weapon_90(
-            with_full_build(acc, character, wi, &pieces),
-            wi,
-            opts.weapon_lvl90,
-        );
-        let Some(cfg) = fight_config(gd, &a, entry, opts.confirm_iterations).ok() else {
+        let Some(cfg) = draft
+            .with_build(character, wi, &pieces)
+            .config(gd, entry, opts.confirm_iterations)
+        else {
             continue;
         };
         let Some(m) = measure(gcsim, &cfg, &workdir.join("confirm"), opts, new) else {
@@ -1505,7 +1815,7 @@ fn solve_member(
             refinement: w.refinement,
             weapon_level: w.level,
             weapon_simulated_at90: opts.weapon_lvl90 && w.level < 90,
-            weapon_current: wi == cur_weapon,
+            weapon_current: Some(wi) == cur_weapon,
             weapon_held_by: w.equipped_by.clone().filter(|h| h != character),
             sets: active_sets_of(acc, &pieces),
             pieces: pieces
@@ -1523,12 +1833,12 @@ fn solve_member(
     }
     builds.sort_by(|a, b| b.dps.total_cmp(&a.dps));
 
-    Some(MemberSolved {
+    Some(Ok(MemberSolved {
         character: character.to_string(),
         er_target,
         base_er,
         base_energy_wait,
         er_floor_applied: manual_er_floor,
         builds,
-    })
+    }))
 }

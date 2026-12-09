@@ -372,17 +372,30 @@ pub fn with_account_builds(
     entry: &kqm::Entry,
     mine: &[String],
 ) -> Result<String, Vec<Problem>> {
+    with_builds_in(gd, acc, &entry.config, &entry.team, mine)
+}
+
+/// Like [`with_account_builds`] on any configuration of the same team (e.g. the
+/// published one already carrying the player's constellations and a fight length):
+/// only the builds of `mine` (GOOD keys) are replaced.
+pub fn with_builds_in(
+    gd: &GameData,
+    acc: &Account,
+    config: &str,
+    team: &[String],
+    mine: &[String],
+) -> Result<String, Vec<Problem>> {
     let mut replace = BTreeMap::new();
     let mut problems = Vec::new();
     for key in mine {
         let (block, p) = char_block(gd, acc, key, kqm::NAME);
         problems.extend(p);
-        replace.insert(char_key_in_team(key, &entry.team), block);
+        replace.insert(char_key_in_team(key, team), block);
     }
     if blocking(&problems) {
         return Err(problems);
     }
-    kqm::swap_builds(&entry.config, &entry.team, &replace).map_err(|e| {
+    kqm::swap_builds(config, team, &replace).map_err(|e| {
         vec![Problem::Action {
             character: String::new(),
             action: e,
