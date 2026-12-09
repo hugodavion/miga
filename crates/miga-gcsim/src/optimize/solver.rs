@@ -138,6 +138,17 @@ pub enum NotOptimizable {
     NoRequiredWeapon { character: String, needle: String },
     /// No free 5★ piece is left for one of the member's slots.
     NotEnoughArtifacts { character: String },
+    /// gcsim could not simulate any owned build of the member (for example no
+    /// owned weapon of its type is left).
+    NoBuild { character: String },
+}
+
+/// Whether a member's best confirmed build is applied to the team. From the player's
+/// own gear (`from_published` false) only a clear win is (gain above its 95 % margin
+/// `margin`), or one an energy floor demands. From the published build there is no
+/// owned gear to compare with and the team must wear owned gear: always.
+pub fn applies_best_build(from_published: bool, floor_unmet: bool, gain: f64, margin: f64) -> bool {
+    from_published || floor_unmet || gain > margin
 }
 
 /// Joint conflict-free optimization of two Spiral Abyss teams (8 characters, zero
@@ -1160,6 +1171,7 @@ fn solve_team_inner(
         // If this member's best confirmed build beats the current working team by more
         // than its 95% confidence margin, apply it to `working_acc` so subsequent
         // teammates build on top of it and cannot steal its weapon or artifacts.
+        let mut applied = false;
         if let Some(best) = m.builds.first()
             && best.pieces.len() == 5
         {
@@ -1172,7 +1184,12 @@ fn solve_team_inner(
             let must_meet_floor = m
                 .er_floor_applied
                 .is_some_and(|floor| m.base_er + 0.5 < floor);
-            if must_meet_floor || best.dps - working_confirm.dps.mean > pm {
+            if applies_best_build(
+                published,
+                must_meet_floor,
+                best.dps - working_confirm.dps.mean,
+                pm,
+            ) {
                 let mut pieces = [0usize; 5];
                 for (i, p) in best.pieces.iter().enumerate() {
                     pieces[i] = p.artifact;
@@ -1190,8 +1207,28 @@ fn solve_team_inner(
                     working_short = ns;
                     working_confirm = nc;
                     changed.push(character.clone());
+                    applied = true;
                 }
             }
+        }
+        // From the published build every member must end up on owned gear: a member
+        // that got none leaves the team not optimisable, nothing is guessed.
+        if published && !applied {
+            let measured = new.into_inner().expect("measured");
+            let count = measured.len();
+            progress(total.load(Ordering::SeqCst), total.load(Ordering::SeqCst));
+            return Some((
+                SolverAdvice {
+                    measured: count,
+                    members: Vec::new(),
+                    combined: None,
+                    not_optimizable: Some(NotOptimizable::NoBuild {
+                        character: character.clone(),
+                    }),
+                },
+                working_draft.acc().clone(),
+                measured,
+            ));
         }
         members.push(m);
     }

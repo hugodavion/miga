@@ -136,11 +136,9 @@ pub struct MemberBuild {
     pub pieces: [usize; 5],
 }
 
-/// The optimised build kept for one team. `members` lists only the members rebuilt
-/// from owned gear; the others stay as published (they wear nothing in
-/// [`potential_account`]). `dps` is gcsim's measure of the team with these builds
-/// at `iterations` fights (the published build's when nobody was rebuilt, 0 when
-/// the team is not optimisable).
+/// The optimised build kept for one team: every member wearing owned gear (`members`
+/// is empty only when the team is not optimisable). `dps` is gcsim's measure of the
+/// team with these builds at `iterations` fights (0 when not optimisable).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PotentialBuild {
@@ -159,8 +157,8 @@ pub struct PotentialBuild {
 
 /// The export as the Potential tools see a team after "Optimiser": the team raised
 /// to level 90 like every Potential simulation, each rebuilt member wearing its kept
-/// weapon (level 90, the copy's refinement) and artifacts, every other member of
-/// the team wearing nothing, which stands for "as published".
+/// weapon (level 90, the copy's refinement) and artifacts. Team members without a
+/// kept build wear nothing: no gear is invented for them.
 pub fn potential_account(acc: &Account, build: &PotentialBuild) -> Account {
     let mut a = crate::analysis::with_max_levels(acc, &build.team);
     for w in a.weapons.iter_mut() {

@@ -490,3 +490,17 @@ fn a_member_needs_a_five_star_piece_in_every_slot() {
         })
     );
 }
+
+#[test]
+fn a_member_built_from_the_published_start_always_wears_its_best_owned_build() {
+    use miga_gcsim::optimize::applies_best_build;
+    // From the player's own gear a build is kept only when it clearly wins (gain above
+    // its 95 % margin), unless an energy floor demands it.
+    assert!(!applies_best_build(false, false, -500.0, 150.0));
+    assert!(!applies_best_build(false, false, 100.0, 150.0));
+    assert!(applies_best_build(false, false, 400.0, 150.0));
+    assert!(applies_best_build(false, true, -500.0, 150.0));
+    // From the published build nothing the player owns is being compared with: the
+    // member wears the best owned build even when it does less than the published one.
+    assert!(applies_best_build(true, false, -4000.0, 150.0));
+}

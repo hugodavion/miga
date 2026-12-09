@@ -241,7 +241,7 @@ fn potential_account_wears_the_kept_builds_at_level_90() {
     assert_eq!((w.level, w.ascension, w.refinement), (90, 6, 2), "level 90, refinement kept");
     assert_eq!(out.artifacts_of("Bennett").count(), 5);
     assert!(out.weapons[0].equipped_by.is_none(), "the old weapon is free");
-    // Kaeya was not rebuilt: he wears nothing, so he stays as published.
+    // Kaeya has no kept build: he wears nothing, no gear is invented.
     assert!(out.weapon_of("Kaeya").is_none());
     assert_eq!(out.artifacts_of("Kaeya").count(), 0);
     // The team is raised to level 90 like every Potential simulation.
