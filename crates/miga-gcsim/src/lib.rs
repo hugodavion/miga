@@ -11,6 +11,7 @@
 //! - [`kqm`]: published rotations (KQM Sim Database).
 //! - [`analysis`]: every rotation the player can field, ranked by the player's DPS.
 //! - [`optimize`]: advice measured by gcsim (weapons, artifacts, progression).
+//! - [`potential`]: Potential mode, which teams get optimised and which variants a player's weapons allow.
 
 pub mod analysis;
 pub mod compat;
@@ -18,6 +19,7 @@ pub mod config;
 pub mod kqm;
 pub mod net;
 pub mod optimize;
+pub mod potential;
 pub mod profile;
 pub mod result;
 pub mod run;
