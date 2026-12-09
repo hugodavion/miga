@@ -87,9 +87,23 @@ export type Problem =
   | { kind: "setUnknown"; character: string; set: string }
   | { kind: "action"; character: string; action: string }
   | { kind: "statUnknown"; character: string; stat: string };
+/** Why a team cannot be optimised from the owned gear (crates/miga-gcsim, `optimize::NotOptimizable`). */
+export type NotOptimizable =
+  | { kind: "noRequiredWeapon"; character: string; needle: string }
+  | { kind: "notEnoughArtifacts"; character: string }
+  | { kind: "noBuild"; character: string };
+/** The build kept for one team after "Optimiser" (crates/miga-gcsim, `potential::PotentialBuild`). */
+export interface PotentialBuild {
+  entryId: string; team: string[]; dps: number; sd: number; iterations: number;
+  members: { character: string; weapon: number; pieces: number[] }[];
+  created: number; notOptimizable?: NotOptimizable | null;
+}
+/** Progress of "Optimiser" on one team (event "gcsim-optimize-progress"). */
+export interface OptimizeProgress { entryId: string; done: number; total: number; seconds: number }
 /** Error of a gcsim command (app/src-tauri/src/gcsim_cmd.rs, `CmdError`). */
 export type CmdError =
-  | { code: "notInstalled" | "noRotations" | "noAccount" | "cancelled" | "updatesNotConfigured" }
+  | { code: "notInstalled" | "noRotations" | "noAccount" | "cancelled" | "updatesNotConfigured" | "notOptimized" }
+  | { code: "notOptimizable"; reason: NotOptimizable }
   | { code: "notSimulable"; problems: Problem[] }
   | { code: "gcsim" | "other"; message: string }
   | { code: "timeout"; seconds: number }
@@ -115,17 +129,9 @@ export interface Excluded { team: string[]; entryId: string; targets: number; re
 export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number; profile: Profile;
   /** Targets of the fight: dps is the total over all of them, publishedDps is per target. */
   targets?: number;
-  /** Members auto-equipped from inventory in potential mode. */
-  autoEquipped?: string[];
-  /** Whether an ER-stalled member was rescued with owned ER gear in potential mode. */
-  erRescued?: boolean;
-  /** Members who received an owned ER Sands (and optionally an ER weapon) during ER rescue. */
-  erRescueStalled?: string[];
-  /** True when the winning ER rescue also equipped an owned ER weapon. */
-  erRescueFav?: boolean;
   /** Published config assumptions (constellations, target lvl/resist, free energy). */
   assumptions?: KqmAssumptions; }
-export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean } }
+export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean; ownedWeaponsOnly?: boolean } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
   weapon: string; refinement: number; level: number; current: boolean; heldBy: string | null;
@@ -207,8 +213,10 @@ export const api = {
   customRotationsList: () => invoke<CustomRotation[]>("custom_rotations_list"),
   customRotationAdd: (description: string, config: string) => invoke<CustomRotation>("custom_rotation_add", { description, config }),
   customRotationRemove: (id: string) => invoke<void>("custom_rotation_remove", { id }),
-  gcsimAnalysis: (potential = false, maxLevels = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential, maxLevels }),
-  gcsimAnalyze: (potential = false, maxLevels = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, maxLevels }),
+  gcsimAnalysis: (potential = false, maxLevels = false, ownedWeaponsOnly = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential, maxLevels, ownedWeaponsOnly }),
+  gcsimAnalyze: (potential = false, maxLevels = false, ownedWeaponsOnly = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, maxLevels, ownedWeaponsOnly }),
+  gcsimOptimize: (entryIds: string[]) => invoke<PotentialBuild[]>("gcsim_optimize", { entryIds }),
+  gcsimPotentialBuilds: () => invoke<Record<string, PotentialBuild>>("gcsim_potential_builds"),
   gcsimRefineTop: (potential = false, maxLevels = false, topN = 5) => invoke<SavedAnalysis>("gcsim_refine_top", { potential, maxLevels, topN }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimCacheInfo: () => invoke<CacheInfo>("gcsim_cache_info"),
@@ -218,7 +226,7 @@ export const api = {
   kqmOpen: (entryId: string) => invoke<void>("kqm_open", { entryId }),
   openTeyvatMe: () => invoke<void>("open_teyvat_me"),
   gcsimCharacterConfig: (key: string) => invoke<string>("gcsim_character_config", { key }),
-  gcsimPotentialBuild: (entryId: string, key: string, maxLevels = true) => invoke<BuildView | null>("gcsim_potential_build", { entryId, key, maxLevels }),
+  gcsimPotentialBuild: (entryId: string, key: string) => invoke<BuildView | null>("gcsim_potential_build", { entryId, key }),
   gcsimWeapons: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<MemberWeapons[]>("gcsim_weapons", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimArtifacts: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<ArtifactAdvice>("gcsim_artifacts", { entryId, potential, maxLevels, onlyCharacter }),
   gcsimSets: (entryId: string, potential = false, maxLevels = false, onlyCharacter?: string) => invoke<SetAdvice>("gcsim_sets", { entryId, potential, maxLevels, onlyCharacter }),

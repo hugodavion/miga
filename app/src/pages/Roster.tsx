@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCachedCharacterStats, setCachedCharacterStats } from "../advice";
-import { api, type BuildView, type CharacterStats, type Element, type ImportView, type Problem, type Ranked } from "../api";
+import { api, type BuildView, type CharacterStats, type Element, type ImportView, type PotentialBuild, type Problem, type Ranked } from "../api";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { Dot, Loading, Stars, errorText, num, onArrows, problemText } from "../ui";
@@ -438,6 +438,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
   const [pickedEntry, setPickedEntry] = useState<string>(charCtx?.entryId ?? "");
   const [optTab, setOptTab] = useState<"solver" | "weapons" | "artifacts" | "sets" | "progression">("solver");
   const [potBuild, setPotBuild] = useState<BuildView | null>(null);
+  const [buildLoaded, setBuildLoaded] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -484,11 +485,20 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
 
   useEffect(() => {
     setPotBuild(null);
+    setBuildLoaded(false);
     if (!isPot || !active) return;
     let live = true;
-    api.gcsimPotentialBuild?.(active.entryId, k, true)
-      .then((res) => live && setPotBuild(res ?? null))
-      .catch(() => live && setPotBuild(null));
+    // The active team if it was optimised, else the first optimised team of the list:
+    // no build is invented for a team that was never optimised.
+    api.gcsimPotentialBuilds().catch((): Record<string, PotentialBuild> => ({}))
+      .then((all) => {
+        if (!live) return null;
+        const src = all[active.entryId] && !all[active.entryId].notOptimizable ? active
+          : activeList.find((r) => all[r.entryId] && !all[r.entryId].notOptimizable);
+        return src ? api.gcsimPotentialBuild(src.entryId, k) : null;
+      })
+      .then((res) => { if (live) { setPotBuild(res ?? null); setBuildLoaded(true); } })
+      .catch(() => { if (live) { setPotBuild(null); setBuildLoaded(true); } });
     return () => { live = false; };
   }, [isPot, active?.entryId, k]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -551,6 +561,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
             )}
           </div>
 
+          {isPot && buildLoaded && !potBuild && <p className="small muted">{t.ro_notOptimised}</p>}
           {isPot && potBuild && (
             <div className="tm-box" style={{ borderColor: "rgba(232, 190, 86, 0.4)" }}>
               <h4 style={{ color: "var(--gold)" }}>{t.ro_potBuildTitle}</h4>

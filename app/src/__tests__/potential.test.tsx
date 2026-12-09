@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+// Potential mode: teams grouped by main DPS, "Optimiser" on demand, the two kinds of
+// DPS told apart, and nothing invented for a team that was not optimised.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ImportView, PotentialBuild, Ranked, SavedAnalysis } from "../api";
+import { fill, strings } from "../i18n";
+
+const t = strings.fr;
+
+/** A ranked team: `carry` deals most of the damage. */
+const team = (id: string, members: string[], carry: string, dps: number): Ranked => ({
+  team: members, entryId: id, description: "Test", submitter: "author", created: 1700000000, publishedDps: dps,
+  variants: 1, dps, sd: 500, iterations: 30, targets: 1, waits: {},
+  characterDps: Object.fromEntries(members.map((k) => [k, k === carry ? dps * 0.7 : dps * 0.1])),
+  profile: { reactions: {}, amplified: {}, elements: {}, auras: {} },
+});
+
+const analysis = (ranked: Ranked[], ownedWeaponsOnly = false): SavedAnalysis => ({
+  fingerprint: "f", created: 1700000000, iterations: 30, current: true,
+  analysis: { ranked, failed: 0, timedOut: 0, simulated: ranked.length, unequipped: {}, seconds: 3, ownedWeaponsOnly },
+});
+
+const FURINA = ["Furina", "Skirk", "Bennett", "Xiangling"];
+const SKIRK = ["Skirk", "Bennett", "Xiangling", "Zhongli"];
+// Four teams of one main DPS (only the three best are shown) and one of another.
+const ALL = [
+  team("a1", FURINA, "Furina", 100000), team("a2", FURINA, "Furina", 90000), team("a3", FURINA, "Furina", 80000),
+  team("a4", FURINA, "Furina", 70000), team("b1", SKIRK, "Skirk", 60000),
+];
+// With "my weapons only": the teams whose weapons are not owned are gone.
+const OWNED_ONLY = [ALL[0], ALL[4]];
+
+const build = (entryId: string, dps: number, notOptimizable: PotentialBuild["notOptimizable"] = null): PotentialBuild => ({
+  entryId, team: FURINA, dps, sd: 300, iterations: 1000, members: [], created: 10, notOptimizable,
+});
+
+const mocks = vi.hoisted(() => ({
+  builds: {} as Record<string, unknown>,
+  analysisFor: (_owned: boolean): unknown => null,
+  optimize: undefined as unknown as ReturnType<typeof vi.fn>,
+  analysisCalls: [] as unknown[][],
+  weapons: undefined as unknown as ReturnType<typeof vi.fn>,
+}));
+
+vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
+vi.mock("../api", () => {
+  mocks.optimize = vi.fn(() => Promise.resolve([]));
+  mocks.weapons = vi.fn(() => Promise.resolve([]));
+  return {
+    api: {
+      gcsimAnalysis: (potential: boolean, _max: boolean, owned?: boolean) => {
+        mocks.analysisCalls.push([potential, _max, owned]);
+        return Promise.resolve(potential ? mocks.analysisFor(!!owned) : null);
+      },
+      gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
+      gcsimSavedAdvice: () => Promise.resolve(null),
+      gcsimCharacterStats: () => Promise.resolve({ stats: {}, simVersion: "v2.50.0" }),
+      customRotationsList: () => Promise.resolve([]),
+      gcsimPotentialBuilds: () => Promise.resolve(mocks.builds),
+      gcsimOptimize: (ids: string[]) => (mocks.optimize as unknown as (i: string[]) => unknown)(ids),
+      gcsimWeapons: (...a: unknown[]) => (mocks.weapons as unknown as (...x: unknown[]) => unknown)(...a),
+      gcsimPotentialBuild: () => Promise.resolve(null),
+      gcsimAnalyze: () => Promise.resolve(null),
+      gcsimCancel: () => Promise.resolve(),
+    },
+  };
+});
+
+import { setPotentialMode } from "../analysis_store";
+import { Gcsim } from "../pages/Gcsim";
+import { Home } from "../pages/Home";
+import { Roster } from "../pages/Roster";
+
+const names = Object.fromEntries(["Furina", "Skirk", "Bennett", "Xiangling", "Zhongli"].map((k) => [k, k]));
+const view = {
+  source: "synthetic", summary: { characters: 5, weapons: 0, artifacts: 0 }, warnings: [],
+  audit: { characters: Object.keys(names).map((k) => ({ key: k, name: k, known: true, element: "hydro", rarity: 5, weaponType: "sword", constellation: 0, weapon: null, artifactCount: 0 })), issues: [] },
+  builds: { Furina: { key: "Furina", level: 90, ascension: 6, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 }, weapon: null, artifacts: [] } }, gcsimGaps: [], gcsimVersion: "v2.50.0", actions: [],
+  extras: { exportedAt: 1700000000, resin: null, abyss: null, theater: null, welkinDays: null, realmCurrency: null, transformerReadyAt: null, expeditions: [], savedTeams: [] },
+  names, data: { gameVersion: "7.2", source: { name: "x", commit: "x", license: "MIT" } },
+} as unknown as ImportView;
+
+const nav = { go: () => {}, openCharacter: () => {}, openTeams: () => {} };
+const rows = () => document.querySelectorAll(".tm-row").length;
+
+beforeEach(() => {
+  mocks.builds = {};
+  mocks.analysisCalls = [];
+  mocks.analysisFor = (owned) => analysis(owned ? OWNED_ONLY : ALL, owned);
+  mocks.optimize.mockClear();
+  mocks.weapons.mockClear();
+  sessionStorage.clear();
+});
+afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
+
+describe("Potential teams", () => {
+  it("Potential groups teams by main DPS and shows three per carry", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4)); // 3 of Furina's 4 + Skirk's 1
+    expect(screen.getByText(fill(t.gc_carryGroup, { who: "Furina", n: 3 }))).toBeTruthy();
+    expect(screen.getByText(fill(t.gc_carryGroupOne, { who: "Skirk" }))).toBeTruthy();
+  });
+
+  it("each DPS says which build it measures", async () => {
+    mocks.builds = { a1: build("a1", 82000) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    // Every team has the published-build DPS; only the optimised one adds the other.
+    const line = () => Array.from(document.querySelectorAll(".tm-pot-line")).map((e) => e.textContent ?? "");
+    await waitFor(() => expect(line().length).toBe(4));
+    expect(line().filter((x) => x.includes(t.gc_pubBuild)).length).toBe(4);
+    expect(line().filter((x) => x.includes(t.gc_withGear)).length).toBe(1);
+    expect(line().filter((x) => x.includes(t.gc_notOptimised)).length).toBe(3);
+  });
+
+  it("Optimise buttons exist per carry and for all, and ask for confirmation of nothing else", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    expect(screen.getAllByText(t.gc_optimise).length).toBe(4); // one per team
+    fireEvent.click(screen.getByText(fill(t.gc_optimiseCarry, { n: 3 })));
+    expect(mocks.optimize).toHaveBeenLastCalledWith(["a1", "a2", "a3"]);
+    cleanup();
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    fireEvent.click(await screen.findByText(t.gc_optimiseAll));
+    expect(mocks.optimize).toHaveBeenLastCalledWith(["a1", "a2", "a3", "b1"]);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("the weapons box is unchecked by default and hides teams without owned weapons", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    const box = (await screen.findByLabelText(t.gc_ownedOnly)) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    await waitFor(() => expect(rows()).toBe(4));
+    fireEvent.click(box);
+    await waitFor(() => expect(rows()).toBe(2));
+    expect(mocks.analysisCalls.some((c) => c[0] === true && c[2] === true)).toBe(true);
+  });
+
+  it("a not-optimisable team shows its reason", async () => {
+    mocks.builds = { a2: build("a2", 0, { kind: "noRequiredWeapon", character: "Furina", needle: "favonius" }) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    expect(await screen.findByText(fill(t.gc_notOptNoWeapon, { needle: "favonius", who: "Furina" }))).toBeTruthy();
+  });
+
+  it("no refine-top button in Potential", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    expect(screen.queryByText(t.gc_refineTop)).toBeNull();
+  });
+
+  it("advice tabs in Potential ask to optimise first on a non-optimised team", async () => {
+    sessionStorage.setItem("teams-tab", "weapons");
+    render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
+    expect(await screen.findByText(t.gc_optimizeFirst)).toBeTruthy();
+    expect(mocks.weapons).not.toHaveBeenCalled();
+  });
+});
+
+describe("Potential elsewhere", () => {
+  it("Home top 5 in Potential is labelled as the published build", async () => {
+    setPotentialMode(true);
+    render(<Home {...({ t, lang: "fr", view, nav } as unknown as Parameters<typeof Home>[0])} />);
+    expect(await screen.findByText(t.hm_pubBuildNote)).toBeTruthy();
+    setPotentialMode(false);
+  });
+
+  it("Roster says \"pas encore optimisé\" without a stored build", async () => {
+    render(<Roster t={t} lang="fr" view={view} selected="Furina" setSelected={() => {}} charCtx={{ entryId: "a1", potential: true }} nav={nav} />);
+    expect(await screen.findByText(t.ro_notOptimised)).toBeTruthy();
+  });
+});

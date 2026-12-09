@@ -48,7 +48,7 @@ export function Home(p: Props) {
     let live = true;
     Promise.all([
       api.gcsimAnalysis(false, false).catch(() => null),
-      api.gcsimAnalysis(true, true).catch(() => null),
+      api.gcsimAnalysis(true, true, false).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
       setCurSaved(cur);
@@ -138,7 +138,7 @@ export function Home(p: Props) {
                   <div className="row" style={{ marginTop: 4, gap: 8 }}>
                     <span className="small warn">{t.gc_analysisStale}</span>
                     <button className="btn ghost small" onClick={() => {
-                      runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential), (e) => errorText(t, e, name), showingPotential);
+                      runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential, false), (e) => errorText(t, e, name), showingPotential);
                       p.nav.openTeams(null, null, showingPotential);
                     }}>{t.gc_reanalyze}</button>
                   </div>
@@ -157,6 +157,7 @@ export function Home(p: Props) {
                   <button className={showingPotential ? "on" : ""} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
                 </div>
               </div>
+              {showingPotential && <p className="small muted" style={{ margin: "0 0 6px" }}>{t.hm_pubBuildNote}</p>}
               <ol className="hm-top" onKeyDown={(e) => onArrows(e, ".hm-top-row")}>
                 {ranked.slice(1, 5).map((r, i) => (
                   <li key={r.entryId}>
@@ -195,7 +196,7 @@ export function Home(p: Props) {
                   <button className={showingPotential ? "on" : ""} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
                 </div>
                 <button className="btn" onClick={() => {
-                  runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential), (e) => errorText(t, e, name), showingPotential);
+                  runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential, false), (e) => errorText(t, e, name), showingPotential);
                   p.nav.openTeams(null, null, showingPotential);
                 }}>
                   {fill(t.hm_modeRun, { mode: (showingPotential ? t.gc_modePotential : t.gc_modeCurrent).toLowerCase() })}

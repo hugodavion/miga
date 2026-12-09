@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { CmdError, Problem } from "./api";
+import type { CmdError, NotOptimizable, Problem } from "./api";
 import { fill, type Strings } from "./i18n";
 
 export const Stars = ({ n }: { n: number | null }) =>
@@ -81,6 +81,15 @@ function humanizeMessage(t: Strings, msg: string): string {
 }
 
 /** A command error in the player's language; unknown shapes are shown as they are. */
+/** Why a team cannot be optimised, in the player's language. */
+export function notOptimizableText(t: Strings, r: NotOptimizable, name: (k: string) => string): string {
+  switch (r.kind) {
+    case "noRequiredWeapon": return fill(t.gc_notOptNoWeapon, { needle: r.needle, who: name(r.character) });
+    case "notEnoughArtifacts": return fill(t.gc_notOptNoArtifacts, { who: name(r.character) });
+    case "noBuild": return fill(t.gc_notOptNoBuild, { who: name(r.character) });
+  }
+}
+
 export function errorText(t: Strings, e: unknown, name: (k: string) => string = (k) => k): string {
   if (typeof e === "string") return humanizeMessage(t, e);
   const x = e as CmdError | null;
@@ -89,6 +98,8 @@ export function errorText(t: Strings, e: unknown, name: (k: string) => string = 
     case "noRotations": return t.err_noRotations;
     case "noAccount": return t.err_noAccount;
     case "cancelled": return t.err_cancelled;
+    case "notOptimized": return t.err_notOptimized;
+    case "notOptimizable": return notOptimizableText(t, x.reason, name);
     case "updatesNotConfigured": return t.err_updatesNotConfigured;
     case "notSimulable": return fill(t.err_notSimulable, { list: x.problems.map((p) => problemText(t, p, name)).join(" ; ") });
     case "gcsim": return fill(t.err_gcsim, { message: x.message });

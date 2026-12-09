@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAnyAdviceRunning, useHasAdviceResult } from "../advice";
 import type { Nav } from "../App";
-import { runAnalysisAction, setAnalysisError, useAnalysisStore } from "../analysis_store";
-import { api, type CustomRotation, type GcsimStatus, type ImportView, type Ranked, type SavedAnalysis, type SimView } from "../api";
+import { runAnalysisAction, runOptimize, setAnalysisError, useAnalysisStore } from "../analysis_store";
+import { api, type CustomRotation, type GcsimStatus, type ImportView, type PotentialBuild, type Ranked, type SavedAnalysis, type SimView } from "../api";
 import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
 import { auraName, elementName, reactionName } from "../names";
-import { errorText, Loading, margin, Margin, onArrows, Step } from "../ui";
+import { errorText, Loading, margin, Margin, notOptimizableText, onArrows, Step } from "../ui";
+import { carryOf, groupByCarry, optimizeEta, PER_CARRY } from "../potential";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { consSigLabel } from "../signatures";
 
@@ -57,7 +58,7 @@ function readFilters(key: string): Partial<StoredFilters> {
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false, nav }: Props) {
   const filterKey = potential ? "miga-filters-pot" : "miga-filters-cur";
   const initialFilters = useMemo(() => readFilters(filterKey), [filterKey]);
-  const { busy, busyPotential, startedAt, progress, error, epoch } = useAnalysisStore();
+  const { busy, busyPotential, startedAt, progress, error, epoch, optimize } = useAnalysisStore();
   const adviceBusy = useAnyAdviceRunning();
   const locked = !!busy || adviceBusy;
   const maxLevels = potential;
@@ -80,6 +81,12 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   }, [busy]);
   const syncLabel = syncFetched > 0 ? `${t.gc_syncing} (${syncFetched.toLocaleString(lang)})` : t.gc_syncing;
   const [saved, setSaved] = useState<SavedAnalysis | null>(null);
+  // Potential: the builds "Optimiser" kept, by rotation, and the "my weapons only" box
+  // (off by default: the published build as it is).
+  const [builds, setBuilds] = useState<Record<string, PotentialBuild>>({});
+  const [ownedOnly, setOwnedOnlyState] = useState<boolean>(() => potential && sessionStorage.getItem("teams-owned-only") === "1");
+  const setOwnedOnly = (v: boolean) => { sessionStorage.setItem("teams-owned-only", v ? "1" : "0"); setOwnedOnlyState(v); };
+  const ownedMode = potential && ownedOnly;
   const [otherSaved, setOtherSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
   const [customDesc, setCustomDesc] = useState("");
@@ -141,11 +148,12 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
 
   const refresh = (pot = potential, maxLv = maxLevels) => Promise.all([
     api.gcsimStatus().then(setStatus),
-    api.gcsimAnalysis(pot, pot && maxLv).then(setSaved),
+    api.gcsimAnalysis(pot, pot && maxLv, pot && ownedOnly).then(setSaved),
     api.gcsimAnalysis(!pot, !pot).then(setOtherSaved).catch(() => setOtherSaved(null)),
+    pot ? api.gcsimPotentialBuilds().then(setBuilds).catch(() => setBuilds({})) : Promise.resolve(setBuilds({})),
     api.customRotationsList?.().then(setCustoms).catch(() => {}),
   ]).catch((e) => setAnalysisError(errorText(t, e)));
-  useEffect(() => { refresh(potential, maxLevels); }, [view, potential, maxLevels, epoch]);
+  useEffect(() => { refresh(potential, maxLevels); }, [view, potential, maxLevels, epoch, ownedOnly]);
 
   const name = (k: string) => view?.names[k] ?? k;
   const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
@@ -252,11 +260,19 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     }
     return dedup;
   }, [ranked, activeTargets, withChar, excludedChars, reactionFilter, favOnly, favorites, customOnly, noErStall, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Potential: the best teams of each main DPS (never ten of the account's best DPS).
+  const groups = useMemo(() => (potential ? groupByCarry(filtered, activeTargets, PER_CARRY) : []), [potential, filtered, activeTargets]);
   const hasCustomRanked = useMemo(() => ranked.some((r) => r.entryId.startsWith("custom-")), [ranked]);
   const favCount = useMemo(() => ranked.filter((r) => (r.targets ?? 1) === activeTargets && favorites.has(r.entryId)).length, [ranked, activeTargets, favorites]);
-  const list = filtered;
-  const best = filtered[0]?.dps ?? 1;
-  const current = filtered.find((r) => r.entryId === selected) ?? filtered[0] ?? null;
+  const list = potential ? groups.flatMap((g) => g.teams) : filtered;
+  const best = list[0]?.dps ?? 1;
+  const current = list.find((r) => r.entryId === selected) ?? list[0] ?? null;
+  // Teams still to optimise: asked one by one, never twice for the same build.
+  const pendingOf = (rs: Ranked[]) => rs.filter((r) => !builds[r.entryId]).map((r) => r.entryId);
+  const optimise = (ids: string[]) => {
+    if (ids.length === 0) return;
+    runOptimize(ids, api.gcsimOptimize, (e) => errorText(t, e, name));
+  };
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
   if (!status) return <Loading text={t.loading} />;
@@ -264,10 +280,59 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} style={{ width: "100%" }} disabled={locked} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential))}>
+    <button className={setupDone ? "btn ghost small" : "btn"} style={{ width: "100%" }} disabled={locked} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential, ownedMode))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
+
+  const ownedBox = potential && ready && (
+    <div>
+      <label className="small" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+        <input type="checkbox" checked={ownedOnly} disabled={locked} onChange={(e) => setOwnedOnly(e.target.checked)} />
+        {t.gc_ownedOnly}
+      </label>
+      <p className="small muted" style={{ margin: "2px 0 0" }}>{t.gc_ownedOnlyHelp}</p>
+    </div>
+  );
+  const optimizing = busy === "optimize" && optimize;
+  const optEta = optimizing ? optimizeEta(optimize.seconds, optimize.teams - optimize.finished) : null;
+  const optimizeProgress = optimizing && (
+    <div className="gc-progress">
+      <div className="tm-track"><div className="tm-fill" style={{ width: `${(optimize.done / Math.max(optimize.total, 1)) * 100}%` }} /></div>
+      <span className="small">
+        {fill(t.gc_optimising, { i: Math.min(optimize.finished + 1, optimize.teams), n: optimize.teams })}
+        {optEta != null && " · " + fill(t.gc_optEta, { eta: optEta >= 60 ? fill(t.gc_etaMin, { m: Math.floor(optEta / 60), s: optEta % 60 }) : fill(t.gc_etaSec, { s: optEta }) })}
+      </span>
+      <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+    </div>
+  );
+  const allPending = pendingOf(list);
+  // One team of the Potential list: its row, then which DPS it shows and where the
+  // team stands (published build only / optimised / not optimisable).
+  const teamItem = (r: Ranked) => {
+    const isFav = favorites.has(r.entryId);
+    const b = builds[r.entryId];
+    return (
+      <li key={r.entryId} className="tm-li">
+        <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
+          inGame={savedComps.has([...r.team].sort().join("|"))}
+          on={current?.entryId === r.entryId} onPick={() => setSelected(r.entryId)} />
+        <button className={`tm-fav ${isFav ? "on" : ""}`} aria-pressed={isFav} title={t.gc_favOnly}
+          onClick={() => toggleFav(r.entryId)}>
+          {isFav ? "★" : "☆"}
+        </button>
+        {potential && (
+          <div className="tm-pot-line small">
+            <span className="muted">{ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</span>
+            {b && !b.notOptimizable && (<><strong>{fmt(b.dps / (r.targets ?? 1), lang)}</strong><span className="muted">{t.gc_withGear}</span></>)}
+            {b?.notOptimizable && <span className="warn">{notOptimizableText(t, b.notOptimizable, name)}</span>}
+            {!b && <span className="muted">{t.gc_notOptimised}</span>}
+            {!b && <button className="btn ghost small" disabled={locked} onClick={() => optimise([r.entryId])}>{t.gc_optimise}</button>}
+          </div>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div className={`tm-page ${ranked.length ? "split" : ""}`}>
@@ -292,6 +357,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 action={analyzeButton || null} />
             </section>
           )}
+          {ownedBox}
           {showProgress && (
             <div className="gc-progress">
               <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
@@ -322,7 +388,17 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
                 </div>
               )}
+              {optimizeProgress}
               {error && <p className="small warn" style={{ margin: 0 }}>{error}</p>}
+              {ownedBox}
+              {potential && (
+                <div>
+                  {allPending.length > 0 && (
+                    <button className="btn small" style={{ width: "100%" }} disabled={locked} onClick={() => optimise(allPending)}>{t.gc_optimiseAll}</button>
+                  )}
+                  <p className="small muted" style={{ margin: "4px 0 0" }}>{t.gc_sameGearNote}</p>
+                </div>
+              )}
 
               <div className={`tm-filters ${hasActiveFilters ? "active" : ""}`}>
                 {targetCounts.length > 1 && (
@@ -362,10 +438,12 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                     {chars.filter((k) => !excludedChars.includes(k)).map((k) => <option key={k} value={k}>{name(k)}</option>)}
                   </select>
                 </label>
-                <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-                  <input type="checkbox" checked={onePerCarry} onChange={(e) => setOnePerCarry(e.target.checked)} />
-                  {t.gc_onePerCarry}
-                </label>
+                {!potential && (
+                  <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                    <input type="checkbox" checked={onePerCarry} onChange={(e) => setOnePerCarry(e.target.checked)} />
+                    {t.gc_onePerCarry}
+                  </label>
+                )}
                 <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
                   <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
                   {t.gc_favOnly}{favCount > 0 ? ` (${favCount})` : ""}
@@ -414,7 +492,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 <summary>{t.gc_moreOptions}</summary>
                 <div className="tm-box" style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
-                    {ready && ranked.length > 0 && (
+                    {ready && ranked.length > 0 && !potential && (
                       <button className="btn ghost small" disabled={locked} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential, 5))}>
                         {t.gc_refineTop}
                       </button>
@@ -472,22 +550,39 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   )}
                 </div>
               )}
-              <ol>
-                {list.map((r) => {
-                  const isFav = favorites.has(r.entryId);
-                  return (
-                    <li key={r.entryId} className="tm-li">
-                      <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
-                        inGame={savedComps.has([...r.team].sort().join("|"))}
-                        on={current?.entryId === r.entryId} onPick={() => setSelected(r.entryId)} />
-                      <button className={`tm-fav ${isFav ? "on" : ""}`} aria-pressed={isFav} title={t.gc_favOnly}
-                        onClick={() => toggleFav(r.entryId)}>
-                        {isFav ? "★" : "☆"}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
+              {potential ? groups.map((g) => {
+                const todo = pendingOf(g.teams);
+                return (
+                  <section key={g.carry} className="tm-group">
+                    <div className="row" style={{ marginTop: 6, justifyContent: "space-between", gap: 6 }}>
+                      <strong>{g.teams.length === 1 ? fill(t.gc_carryGroupOne, { who: name(g.carry) }) : fill(t.gc_carryGroup, { who: name(g.carry), n: g.teams.length })}</strong>
+                      {todo.length > 0 && (
+                        <button className="btn ghost small" disabled={locked} onClick={() => optimise(todo)}>
+                          {todo.length === 1 ? t.gc_optimiseCarryOne : fill(t.gc_optimiseCarry, { n: todo.length })}
+                        </button>
+                      )}
+                    </div>
+                    <ol>{g.teams.map(teamItem)}</ol>
+                  </section>
+                );
+              }) : (
+                <ol>
+                  {list.map((r) => {
+                    const isFav = favorites.has(r.entryId);
+                    return (
+                      <li key={r.entryId} className="tm-li">
+                        <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
+                          inGame={savedComps.has([...r.team].sort().join("|"))}
+                          on={current?.entryId === r.entryId} onPick={() => setSelected(r.entryId)} />
+                        <button className={`tm-fav ${isFav ? "on" : ""}`} aria-pressed={isFav} title={t.gc_favOnly}
+                          onClick={() => toggleFav(r.entryId)}>
+                          {isFav ? "★" : "☆"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
               <p className="small muted">{t.gc_listLegend}</p>
 
               {saved && Object.keys(saved.analysis.unequipped).length > 0 && (
@@ -550,7 +645,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons} builds={view.builds}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
                 others={ranked.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
-                potential={potential} maxLevels={!!saved?.analysis.maxLevels}
+                potential={potential} ownedMode={ownedMode} build={builds[current.entryId]} locked={locked}
+                onOptimise={() => optimise([current.entryId])}
                 otherDps={otherDpsByEntry.get(current.entryId)} nav={nav}
                 fav={favorites.has(current.entryId)} onToggleFav={() => toggleFav(current.entryId)}
                 onExcludeTeam={() => { setExcludedChars(current.team); setWithChar(""); setSelected(null); }} />
@@ -566,7 +662,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
 const TABS = ["overview", "solver", "weapons", "artifacts", "sets", "progression", "compare", "config"] as const;
 type Tab = (typeof TABS)[number];
 
-const carryOf = (r: Ranked) => Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
 /** Reactions shown on a list row (the detail shows them all). */
 const ROW_REACTIONS = 3;
 
@@ -625,8 +720,12 @@ interface DetailProps {
   simTag?: string;
   /** Whether potential mode is active. */
   potential?: boolean;
-  /** Whether potential mode simulated members/weapons at lvl 90 / 9-9-9. */
-  maxLevels?: boolean;
+  /** Potential: the "my weapons only" box is checked. */
+  ownedMode?: boolean;
+  /** Potential: the build "Optimiser" kept for this team, if any. */
+  build?: PotentialBuild;
+  locked?: boolean;
+  onOptimise?: () => void;
   /** This same team's DPS in the opposite mode (Current vs Potential), when computed. */
   otherDps?: number;
   nav?: Nav;
@@ -635,12 +734,14 @@ interface DetailProps {
   onExcludeTeam: () => void;
 }
 
-function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, maxLevels = false, otherDps, nav, fav, onToggleFav, onExcludeTeam }: DetailProps) {
+function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precise, running, onPrecise, others, rankOf, tab, setTab, simTag, potential = false, ownedMode = false, build, locked = false, onOptimise, otherDps, nav, fav, onToggleFav, onExcludeTeam }: DetailProps) {
   const icons = useIcons();
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [expandDesc, setExpandDesc] = useState(false);
   useEffect(() => { setCopiedSummary(false); setExpandDesc(false); }, [r.entryId]);
-  const adviceMode = { potential, maxLevels: potential && maxLevels };
+  const adviceMode = { potential };
+  // Potential: no gear is invented for a team that was not optimised (or cannot be).
+  const needsOptimise = potential && (!build || !!build.notOptimizable);
   const cachedTab: Partial<Record<Tab, boolean>> = {
     solver: useHasAdviceResult("solver", r.entryId, adviceMode),
     weapons: useHasAdviceResult("weapons", r.entryId, adviceMode),
@@ -751,25 +852,19 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           )}
         </div>
         <div className="tm-detail-dps">
+          {potential && <div className="small muted">{precise ? t.gc_withGear : ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</div>}
           <div className="tm-big">{fmt(dps / tg, lang)}</div>
+          {potential && build && !build.notOptimizable && !precise && (
+            <div className="small"><strong>{fmt(build.dps / tg, lang)}</strong> <span className="muted">{t.gc_withGear}</span></div>
+          )}
           <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(sd, fights) / tg, lang), total: fmt(dps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(sd, fights)} it={fights} /> · {fill(t.wp_fights, { n: fmt(fights, lang) })}</>}</div>
         </div>
       </div>
 
       <SourceBar t={t} lang={lang} entryId={r.entryId} fights={fights}
-        tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} maxLevels={potential && maxLevels} />
+        tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} maxLevels={potential} />
 
-      {((r.autoEquipped?.length ?? 0) > 0 || r.erRescued || maxLevels) && (
-        <p className="small muted">
-          {[(r.autoEquipped?.length ?? 0) > 0 ? fill(t.gc_autoEquipped, { who: r.autoEquipped!.map(name).join(", ") }) : null,
-            r.erRescued
-              ? (r.erRescueStalled?.length
-                ? fill(r.erRescueFav ? t.gc_erRescuedFavWho : t.gc_erRescuedSandsWho, { who: r.erRescueStalled.map(name).join(", ") })
-                : t.gc_erRescued)
-              : null,
-            maxLevels ? t.gc_maxLevelsNote : null].filter(Boolean).join(" · ")}
-        </p>
-      )}
+      {potential && <p className="small muted">{build && !build.notOptimizable ? t.gc_potOptimisedNote : t.gc_potNote}</p>}
       {(() => {
         const maxCd = Math.max(0, ...waits.filter((w) => w.why === "skill_cd" || w.why === "burst_cd").map((w) => w.s));
         return maxCd >= WAIT_NOTICE_S ? <p className="small warn">{fill(t.gc_cdWarn, { s: Math.round(maxCd), min: WAIT_NOTICE_S })}</p> : null;
@@ -915,21 +1010,29 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           <div className="tm-actions">
             {precise
               ? <span className="small ok">{fill(t.gc_preciseDone, { it: precise.result.iterations })}</span>
-              : <button className="btn" disabled={running} onClick={onPrecise}>{running ? t.gc_running : t.gc_precise}</button>}
+              : <button className="btn" disabled={running || needsOptimise} onClick={onPrecise}>{running ? t.gc_running : t.gc_precise}</button>}
             <span className="small muted">{precise
               ? fill(t.gc_meta, { it: precise.result.iterations, s: Math.round(precise.result.duration), v: precise.result.simVersion })
               : fill(t.gc_metaRank, { it: r.iterations })}</span>
           </div>
         </>)}
 
+        {needsOptimise && ["solver", "weapons", "artifacts", "sets", "progression", "config"].includes(tab) && (
+          <section className="tm-box">
+            <p>{build?.notOptimizable ? notOptimizableText(t, build.notOptimizable, name) : t.gc_optimizeFirst}</p>
+            {!build && <button className="btn" disabled={locked} onClick={onOptimise}>{t.gc_optimise}</button>}
+          </section>
+        )}
         {tg > 1 && tab !== "config" && <p className="small muted">{fill(t.gc_totalsNote, { n: tg })}</p>}
+        {!(needsOptimise && ["solver", "weapons", "artifacts", "sets", "progression", "config"].includes(tab)) && (<>
         {tab === "solver" && <SolverTest t={t} lang={lang} entryId={r.entryId} team={r.team} name={name} mode={adviceMode} />}
         {tab === "weapons" && <WeaponTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "artifacts" && <ArtifactTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} potential={potential} />}
-        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential && maxLevels} />}
+        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential} />}
+        </>)}
       </div>
     </article>
   );

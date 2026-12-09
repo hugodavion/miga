@@ -4,7 +4,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useSyncExternalStore } from "react";
 
-export type BusyKind = "install" | "sync" | "analyze" | null;
+export type BusyKind = "install" | "sync" | "analyze" | "optimize" | null;
 
 export interface AnalysisUiState {
   potential: boolean;
@@ -17,6 +17,9 @@ export interface AnalysisUiState {
   error: string | null;
   /** Bumped each time a background action completes so Gcsim refreshes its saved data. */
   epoch: number;
+  /** "Optimiser" in progress: the team being worked on, how many are asked and done,
+   *  and the seconds each finished team took (to tell how long is left). */
+  optimize: { entryId: string; done: number; total: number; teams: number; finished: number; seconds: number[]; current: number } | null;
 }
 
 let state: AnalysisUiState = {
@@ -28,6 +31,7 @@ let state: AnalysisUiState = {
   progress: null,
   error: null,
   epoch: 0,
+  optimize: null,
 };
 
 const listeners = new Set<() => void>();
@@ -50,6 +54,36 @@ function ensureProgressListener() {
       : e.payload.done;
     patch({ progress: { done, total: e.payload.total } });
   }).catch(() => { listening = false; });
+}
+
+let optimizeListening = false;
+function ensureOptimizeListener() {
+  if (optimizeListening) return;
+  optimizeListening = true;
+  listen<{ entryId: string; done: number; total: number; seconds: number }>("gcsim-optimize-progress", (e) => {
+    const o = state.optimize;
+    if (state.busy !== "optimize" || !o) return;
+    // A new team id means the previous one is finished: keep how long it took.
+    const changed = o.entryId !== "" && o.entryId !== e.payload.entryId;
+    patch({ optimize: {
+      ...o,
+      entryId: e.payload.entryId, done: e.payload.done, total: e.payload.total, current: e.payload.seconds,
+      finished: changed ? o.finished + 1 : o.finished,
+      seconds: changed ? [...o.seconds, o.current] : o.seconds,
+    } });
+  }).catch(() => { optimizeListening = false; });
+}
+/** Optimises `entryIds` from their published build, in the background; the page
+ *  refreshes its builds when it is done (or stopped: finished teams are kept). */
+export function runOptimize(entryIds: string[], optimizeFn: (ids: string[]) => Promise<unknown>, formatError: (e: unknown) => string) {
+  if (state.busy) return;
+  ensureOptimizeListener();
+  patch({ busy: "optimize", busyPotential: true, startedAt: Date.now(), error: null, progress: null,
+    optimize: { entryId: "", done: 0, total: 0, teams: entryIds.length, finished: 0, seconds: [], current: 0 } });
+  optimizeFn(entryIds)
+    .then(() => patch({ epoch: state.epoch + 1 }))
+    .catch((e) => patch({ error: formatError(e), epoch: state.epoch + 1 }))
+    .finally(() => patch({ busy: null, busyPotential: null, startedAt: null, optimize: null }));
 }
 
 export function setPotentialMode(potential: boolean) {
