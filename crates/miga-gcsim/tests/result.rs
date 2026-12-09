@@ -108,45 +108,6 @@ fn one_and_two_target_variants_are_ranked_apart() {
 }
 
 #[test]
-fn potential_auto_equips_naked_member_without_stealing_from_teammate() {
-    use miga_gcsim::analysis::{auto_equip_team, er_rescue_variants};
-    let acc = miga_account::import_good_str(
-        r#"{"format":"GOOD","version":2,"source":"synthetic",
-        "characters":[
-            {"key":"Bennett","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}},
-            {"key":"Xingqiu","level":90,"constellation":6,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}}
-        ],
-        "weapons":[
-            {"key":"SkywardBlade","level":90,"ascension":6,"refinement":1,"location":"Bennett","lock":true},
-            {"key":"FavoniusSword","level":90,"ascension":6,"refinement":5,"location":"","lock":true}
-        ],
-        "artifacts":[
-            {"setKey":"NoblesseOblige","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"atk_","location":"Bennett","substats":[]},
-            {"setKey":"EmblemOfSeveredFate","slotKey":"sands","level":20,"rarity":5,"mainStatKey":"enerRech_","location":"","substats":[]}
-        ]}"#,
-    )
-    .unwrap()
-    .account;
-    let gd = miga_gamedata::embedded();
-    let team = vec!["Bennett".into(), "Xingqiu".into()];
-    // Xingqiu is naked: auto_equip gives him FavoniusSword and the free Emblem ER sands,
-    // without touching Bennett's SkywardBlade.
-    let (equipped, who) = auto_equip_team(gd, &acc, &team);
-    assert_eq!(who, vec!["Xingqiu"]);
-    assert_eq!(equipped.weapon_of("Bennett").unwrap().1.key, "SkywardBlade");
-    assert_eq!(
-        equipped.weapon_of("Xingqiu").unwrap().1.key,
-        "FavoniusSword"
-    );
-    assert_eq!(equipped.artifacts_of("Xingqiu").count(), 1);
-
-    // ER rescue builds a concrete variant when Bennett stalls on energy.
-    let rescues = er_rescue_variants(gd, &acc, &team, &["Bennett".into()]);
-    assert_eq!(rescues.len(), 2);
-    assert_eq!(rescues[1].weapon_of("Bennett").unwrap().1.key, "FavoniusSword");
-}
-
-#[test]
 fn detects_favonius_script_loops_and_deadlocks() {
     use miga_gcsim::analysis::{Measured, is_script_deadlock, script_required_weapons};
     use miga_gcsim::kqm::Entry;
@@ -177,10 +138,8 @@ fn detects_favonius_script_loops_and_deadlocks() {
 }
 
 #[test]
-fn potential_prefers_owned_constellations_and_kqm_sets_and_max_levels() {
-    use miga_gcsim::analysis::{
-        auto_equip_for_entry, candidates_all, entry_constellations, with_max_levels,
-    };
+fn potential_prefers_owned_constellations_and_max_levels() {
+    use miga_gcsim::analysis::{candidates_all, entry_constellations, with_max_levels};
     use miga_gcsim::kqm::Entry;
 
     let acc = miga_account::import_good_str(
@@ -190,7 +149,7 @@ fn potential_prefers_owned_constellations_and_kqm_sets_and_max_levels() {
         ],
         "weapons":[
             {"key":"SkywardBlade","level":90,"ascension":6,"refinement":1,"location":"","lock":true},
-            {"key":"IronSting","level":70,"ascension":4,"refinement":3,"location":"","lock":true}
+            {"key":"IronSting","level":70,"ascension":4,"refinement":3,"location":"KaedeharaKazuha","lock":true}
         ],
         "artifacts":[
             {"setKey":"ViridescentVenerer","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"","substats":[{"key":"eleMas","value":40}]},
@@ -234,20 +193,9 @@ fn potential_prefers_owned_constellations_and_kqm_sets_and_max_levels() {
     let groups = candidates_all(&entries, &acc);
     assert_eq!(groups[0][0].id, "c0");
 
-    // KQM-aware auto-equip picks IronSting (exact match) and 4pc ViridescentVenerer + EM circlet.
-    let gd = miga_gamedata::embedded();
+    // The account as exported: Kazuha wears his IronSting (level 70, refinement 3).
     let team = vec!["KaedeharaKazuha".into()];
-    let (equipped, who) = auto_equip_for_entry(gd, &acc, &team, Some(&c0_entry));
-    assert_eq!(who, vec!["KaedeharaKazuha"]);
-    assert_eq!(
-        equipped.weapon_of("KaedeharaKazuha").unwrap().1.key,
-        "IronSting"
-    );
-    let vv_count = equipped
-        .artifacts_of("KaedeharaKazuha")
-        .filter(|(_, a)| a.set_key == "ViridescentVenerer")
-        .count();
-    assert_eq!(vv_count, 4);
+    let equipped = acc.clone();
 
     // with_max_levels raises char & weapon to 90, talents to >= 9, keeps crowned 10 & refinement 3.
     let maxed = with_max_levels(&equipped, &team);
@@ -265,9 +213,9 @@ fn potential_prefers_owned_constellations_and_kqm_sets_and_max_levels() {
 }
 
 #[test]
-fn parses_kqm_assumptions_and_replaces_placeholder_gear() {
+fn parses_kqm_assumptions_and_flags_constellation_stalls() {
     use miga_gcsim::analysis::{
-        Measured, auto_equip_for_entry_opts, entry_assumptions, is_constellation_stall,
+        Measured, entry_assumptions, is_constellation_stall,
     };
     use miga_gcsim::kqm::Entry;
 
@@ -321,18 +269,6 @@ fn parses_kqm_assumptions_and_replaces_placeholder_gear() {
         std::collections::BTreeMap::from([("skill_cd".into(), 5.2)]),
     );
     assert!(is_constellation_stall(&entry, &acc, &by_key, &stalled));
-
-    // Placeholder lvl-1 bow and lvl-0 4★ flower get replaced; with ignore_weapon_level=true,
-    // 5★ AquaSimulacra (lvl 20) beats 4★ FavoniusWarbow (lvl 90).
-    let gd = miga_gamedata::embedded();
-    let team = vec!["Yelan".into()];
-    let (eq_90, who) = auto_equip_for_entry_opts(gd, &acc, &team, Some(&entry), true);
-    assert_eq!(who, vec!["Yelan"]);
-    assert_eq!(eq_90.weapon_of("Yelan").unwrap().1.key, "AquaSimulacra");
-    assert_eq!(
-        eq_90.artifacts_of("Yelan").next().unwrap().1.set_key,
-        "EmblemOfSeveredFate"
-    );
 }
 
 #[test]

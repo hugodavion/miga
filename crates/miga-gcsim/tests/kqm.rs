@@ -186,40 +186,6 @@ target lvl=100 resist=0.1 hp=1000000; // Boss target
 }
 
 #[test]
-fn entry_build_hints_canonicalizes_short_aliases_and_ignores_comments() {
-    let entry = miga_gcsim::kqm::Entry {
-        id: "t1".into(),
-        config: r#"
-skirk char lvl=90/90 cons=0 talent=9,9,9;
-//skirk add set="gt" count=4;
-skirk add set="mh" count=4;
-skirk add weapon="serpent" refine=5 lvl=90/90;
-furina char lvl=90/90 cons=0 talent=9,9,9;
-furina add set="gt" count=4;
-furina add weapon="favsword" refine=5 lvl=90/90;
-"#
-        .into(),
-        description: String::new(),
-        submitter: String::new(),
-        created: 0,
-        share_key: String::new(),
-        team: vec!["skirk".into(), "furina".into()],
-        published_dps: 100_000.0,
-        target_count: 1,
-        valid: true,
-        sim_duration: 90.0,
-    };
-    let hints = miga_gcsim::analysis::entry_build_hints(&entry);
-    assert_eq!(
-        hints["skirk"].set4.as_deref(),
-        Some("marechausseehunter")
-    );
-    assert_eq!(hints["skirk"].weapon.as_deref(), Some("serpentspine"));
-    assert_eq!(hints["furina"].set4.as_deref(), Some("goldentroupe"));
-    assert_eq!(hints["furina"].weapon.as_deref(), Some("favoniussword"));
-}
-
-#[test]
 fn with_constellations_changes_only_cons_of_listed_members() {
     let cfg = r#"kazuha char lvl=90/90 cons=0 talent=9,9,9; # keep cons=0 note
 #bennett char lvl=90/90 cons=1 talent=9,9,9;

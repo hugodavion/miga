@@ -56,18 +56,6 @@ pub struct Ranked {
     /// What gcsim measured for the team (empty for analyses saved before it existed).
     #[serde(default)]
     pub profile: crate::profile::Profile,
-    /// Members auto-equipped from inventory in potential mode (missing weapon or pieces).
-    #[serde(default)]
-    pub auto_equipped: Vec<String>,
-    /// Whether an ER-stalled member was rescued with owned ER gear in potential mode.
-    #[serde(default)]
-    pub er_rescued: bool,
-    /// Members who received an owned ER Sands (and optionally an ER weapon) during ER rescue.
-    #[serde(default)]
-    pub er_rescue_stalled: Vec<String>,
-    /// True when the winning ER rescue also equipped an owned ER weapon (Favonius/Sacrificial…).
-    #[serde(default)]
-    pub er_rescue_fav: bool,
     /// Published config assumptions (constellations, target level/resist, energy particles).
     #[serde(default)]
     pub assumptions: KqmAssumptions,
@@ -431,422 +419,6 @@ pub fn entry_assumptions(entry: &Entry, by_key: &BTreeMap<String, String>) -> Kq
     }
 }
 
-/// Published gear/stat hints parsed from a KQM gcsim config for one character.
-#[derive(Debug, Default, Clone)]
-pub struct KqmBuildHint {
-    /// Lowercase gcsim weapon key (e.g. `"favoniuswarbow"`).
-    pub weapon: Option<String>,
-    /// Lowercase gcsim 4-piece artifact set key (e.g. `"viridescentvenerer"`).
-    pub set4: Option<String>,
-    pub em_focus: bool,
-    pub hp_focus: bool,
-    pub def_focus: bool,
-    pub er_focus: bool,
-}
-
-/// Extracts quoted value after `prefix` (e.g. `weapon="ironsting"` → `"ironsting"`).
-fn quoted_attr(line: &str, prefix: &str) -> Option<String> {
-    let rest = line.split_once(prefix)?.1;
-    let end = rest.find('"')?;
-    Some(rest[..end].to_lowercase())
-}
-
-/// Parses each team member's published weapon, 4-piece set, and stat focus from a KQM config.
-pub fn entry_build_hints(entry: &Entry) -> BTreeMap<String, KqmBuildHint> {
-    let mut out: BTreeMap<String, KqmBuildHint> = BTreeMap::new();
-    let aliases: BTreeMap<String, String> = entry
-        .team
-        .iter()
-        .map(|ck| {
-            let alias = crate::optimize::alias_in_config(&entry.config, &entry.team, ck);
-            (alias, ck.clone())
-        })
-        .collect();
-    for line in entry.config.lines() {
-        let trimmed = crate::kqm::strip_comment(line).trim();
-        let mut parts = trimmed.split_whitespace();
-        let Some(first) = parts.next() else { continue };
-        let Some(second) = parts.next() else { continue };
-        if second != "add" {
-            continue;
-        }
-        let ck = aliases
-            .get(first)
-            .cloned()
-            .or_else(|| entry.team.iter().find(|k| *k == first).cloned());
-        let Some(ck) = ck else { continue };
-        let hint = out.entry(ck).or_default();
-        if let Some(wp) = quoted_attr(trimmed, "weapon=\"") {
-            hint.weapon = Some(crate::kqm::canonical_weapon_key(&wp));
-        } else if let Some(set) = quoted_attr(trimmed, "set=\"") {
-            if trimmed.contains("count=4") || trimmed.contains("count=5") {
-                hint.set4 = Some(crate::kqm::canonical_set_key(&set));
-            }
-        } else if trimmed.contains(" stats ") {
-            let mut em = 0.0;
-            let mut hp_p = 0.0;
-            let mut def_p = 0.0;
-            let mut er = 0.0;
-            for tok in trimmed.split_whitespace() {
-                let tok = tok.trim_end_matches(';');
-                if let Some((k, v)) = tok.split_once('=')
-                    && let Ok(n) = v.parse::<f64>()
-                {
-                    match k {
-                        "em" => em += n,
-                        "hp%" => hp_p += n,
-                        "def%" => def_p += n,
-                        "er" => er += n,
-                        _ => {}
-                    }
-                }
-            }
-            if em >= 200.0 {
-                hint.em_focus = true;
-            }
-            if hp_p >= 0.40 {
-                hint.hp_focus = true;
-            }
-            if def_p >= 0.40 {
-                hint.def_focus = true;
-            }
-            if er >= 0.35 {
-                hint.er_focus = true;
-            }
-        }
-    }
-    out
-}
-
-/// Scores an artifact for auto-equip using the character's KQM build hint (main stat + substats).
-fn score_artifact_for_hint(art: &miga_account::model::Artifact, hint: &KqmBuildHint) -> f64 {
-    use miga_account::model::Slot;
-    let main_bonus = match art.slot {
-        Slot::Flower | Slot::Plume => 0.0,
-        Slot::Sands => match art.main_stat.good_key() {
-            "eleMas" if hint.em_focus => 80.0,
-            "hp_" if hint.hp_focus => 55.0,
-            "def_" if hint.def_focus => 55.0,
-            "enerRech_" if hint.er_focus => 50.0,
-            "atk_" if !hint.em_focus && !hint.hp_focus && !hint.def_focus => 40.0,
-            _ => 0.0,
-        },
-        Slot::Goblet => match art.main_stat.good_key() {
-            "eleMas" if hint.em_focus => 80.0,
-            "hp_" if hint.hp_focus => 50.0,
-            "def_" if hint.def_focus => 50.0,
-            k if k.ends_with("_dmg_") && !hint.em_focus => 45.0,
-            _ => 0.0,
-        },
-        Slot::Circlet => match art.main_stat.good_key() {
-            "eleMas" if hint.em_focus => 80.0,
-            "critRate_" | "critDMG_" if !hint.em_focus => 50.0,
-            "hp_" if hint.hp_focus => 40.0,
-            "def_" if hint.def_focus => 40.0,
-            "heal_" if hint.hp_focus => 30.0,
-            _ => 0.0,
-        },
-    };
-    let sub_score: f64 = art
-        .substats
-        .iter()
-        .map(|s| match s.key.good_key() {
-            "critRate_" => s.value * if hint.em_focus { 0.8 } else { 2.0 },
-            "critDMG_" => s.value * if hint.em_focus { 0.4 } else { 1.0 },
-            "enerRech_" => s.value * if hint.er_focus { 1.2 } else { 0.5 },
-            "eleMas" => s.value * if hint.em_focus { 0.5 } else { 0.1 },
-            "hp_" if hint.hp_focus => s.value * 1.2,
-            "def_" if hint.def_focus => s.value * 1.2,
-            "atk_" if !hint.hp_focus && !hint.def_focus => s.value * 0.6,
-            _ => 0.0,
-        })
-        .sum();
-    (art.level as f64) * 10.0 + main_bonus + sub_score
-}
-
-/// Equips concrete owned gear from inventory onto any member of `team` missing a
-/// weapon or artifact slots — or holding placeholder gear (< lvl 70 weapon other than
-/// TTDS, or < 4 leveled 5★ artifacts) — guided by KQM build hints. When
-/// `ignore_weapon_level` is true (e.g. `max_levels` mode), candidate weapons are ranked
-/// by relevance/rarity/refinement rather than current level.
-pub fn auto_equip_for_entry_opts(
-    gd: &GameData,
-    acc: &Account,
-    team: &[String],
-    entry: Option<&Entry>,
-    ignore_weapon_level: bool,
-) -> (Account, Vec<String>) {
-    use miga_account::model::Slot;
-    let mut a = acc.clone();
-    let mut touched = Vec::new();
-    let k = crate::keys();
-    let hints = entry.map(entry_build_hints).unwrap_or_default();
-
-    for c in team {
-        let mut changed = false;
-        let hint = crate::char_keys(c)
-            .into_iter()
-            .find_map(|gk| hints.get(&gk).cloned())
-            .unwrap_or_default();
-        // Treat missing weapon OR unleveled placeholder weapon (< 70, except TTDS or exact KQM match)
-        // as eligible for replacement from inventory.
-        let need_weapon = match a.weapon_of(c) {
-            None => true,
-            Some((_, w)) => {
-                w.level < 70
-                    && w.key != "ThrillingTalesOfDragonSlayers"
-                    && hint.weapon.as_deref() != Some(w.key.to_lowercase().as_str())
-            }
-        };
-        if need_weapon
-            && let Some(kind) = gd.character(c).map(|d| d.weapon_type)
-        {
-            let want_fav_or_sac = hint
-                .weapon
-                .as_deref()
-                .is_some_and(|w| w.contains("favonius") || w.contains("sacrificial"));
-            let best_wp = a
-                .weapons
-                .iter()
-                .enumerate()
-                .filter(|(_, w)| {
-                    gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
-                        && k.weapons.contains(&w.key.to_lowercase())
-                        && w.equipped_by
-                            .as_deref()
-                            .is_none_or(|h| h == c || !team.iter().any(|t| t == h))
-                })
-                .max_by_key(|(_, w)| {
-                    let wl = w.key.to_lowercase();
-                    let exact = hint.weapon.as_deref() == Some(wl.as_str());
-                    let er_match =
-                        want_fav_or_sac && (wl.contains("favonius") || wl.contains("sacrificial"));
-                    let rar = u32::from(gd.weapon(&w.key).map(|d| d.rarity).unwrap_or(0));
-                    if ignore_weapon_level {
-                        (
-                            exact,
-                            er_match,
-                            rar,
-                            w.refinement,
-                            w.level,
-                            w.equipped_by.is_none(),
-                        )
-                    } else {
-                        (
-                            exact,
-                            er_match,
-                            w.level,
-                            rar,
-                            w.refinement,
-                            w.equipped_by.is_none(),
-                        )
-                    }
-                })
-                .map(|(i, _)| i);
-            if let Some(wi) = best_wp {
-                let already = a.weapon_of(c).map(|(i, _)| i);
-                if already != Some(wi) {
-                    if let Some(old) = already {
-                        a.weapons[old].equipped_by = None;
-                    }
-                    a.weapons[wi].equipped_by = Some(c.clone());
-                    changed = true;
-                }
-            }
-        }
-
-        // Treat unleveled (< +16) or sub-5★ artifacts as placeholder gear so potential mode
-        // replaces them with leveled 5★ pieces (and can assemble a 4pc KQM set).
-        for art in &mut a.artifacts {
-            if art.equipped_by.as_deref() == Some(c.as_str())
-                && (art.rarity < 5 || art.level < 16)
-            {
-                art.equipped_by = None;
-            }
-        }
-
-        let missing_slots: Vec<Slot> = Slot::ALL
-            .into_iter()
-            .filter(|slot| !a.artifacts_of(c).any(|(_, art)| art.slot == *slot))
-            .collect();
-        if missing_slots.is_empty() {
-            if changed {
-                touched.push(c.clone());
-            }
-            continue;
-        }
-
-        // When equipping a full (or 4+ slot) character and the KQM config specifies a 4pc set,
-        // assemble a real 4-piece set + best off-piece from inventory if 4+ slots are covered.
-        let mut equipped_set4 = false;
-        if missing_slots.len() >= 4
-            && let Some(target_set) = hint.set4.as_deref()
-            && k.sets.contains(target_set)
-        {
-            let mut best_in_set: BTreeMap<Slot, (usize, f64)> = BTreeMap::new();
-            let mut best_any: BTreeMap<Slot, (usize, f64)> = BTreeMap::new();
-            for &slot in &missing_slots {
-                for (i, art) in a.artifacts.iter().enumerate() {
-                    if art.slot != slot
-                        || art.rarity != 5
-                        || !k.sets.contains(&art.set_key.to_lowercase())
-                        || art
-                            .equipped_by
-                            .as_deref()
-                            .is_some_and(|h| team.iter().any(|t| t == h))
-                    {
-                        continue;
-                    }
-                    let sc = score_artifact_for_hint(art, &hint);
-                    if best_any.get(&slot).is_none_or(|&(_, b)| sc > b) {
-                        best_any.insert(slot, (i, sc));
-                    }
-                    if art.set_key.to_lowercase() == target_set
-                        && best_in_set.get(&slot).is_none_or(|&(_, b)| sc > b)
-                    {
-                        best_in_set.insert(slot, (i, sc));
-                    }
-                }
-            }
-            if best_in_set.len() >= 4 {
-                // Choose which slot (if 5 are covered) gets the off-piece for max total score.
-                let off_slot = if best_in_set.len() == 5 && missing_slots.len() == 5 {
-                    missing_slots
-                        .iter()
-                        .copied()
-                        .max_by(|s1, s2| {
-                            let gain = |s: Slot| {
-                                best_any.get(&s).map(|x| x.1).unwrap_or(0.0)
-                                    - best_in_set.get(&s).map(|x| x.1).unwrap_or(0.0)
-                            };
-                            gain(*s1).total_cmp(&gain(*s2))
-                        })
-                } else {
-                    missing_slots
-                        .iter()
-                        .copied()
-                        .find(|s| !best_in_set.contains_key(s))
-                };
-                for &slot in &missing_slots {
-                    let pick = if Some(slot) == off_slot {
-                        best_any.get(&slot).or_else(|| best_in_set.get(&slot))
-                    } else {
-                        best_in_set.get(&slot).or_else(|| best_any.get(&slot))
-                    };
-                    if let Some(&(ai, _)) = pick {
-                        a.artifacts[ai].equipped_by = Some(c.clone());
-                        changed = true;
-                    }
-                }
-                equipped_set4 = true;
-            }
-        }
-
-        if !equipped_set4 {
-            for slot in missing_slots {
-                let best_art = a
-                    .artifacts
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, art)| {
-                        art.slot == slot
-                            && art.rarity == 5
-                            && k.sets.contains(&art.set_key.to_lowercase())
-                            && art
-                                .equipped_by
-                                .as_deref()
-                                .is_none_or(|h| !team.iter().any(|t| t == h))
-                    })
-                    .max_by(|(_, x), (_, y)| {
-                        score_artifact_for_hint(x, &hint)
-                            .total_cmp(&score_artifact_for_hint(y, &hint))
-                    })
-                    .map(|(i, _)| i);
-                if let Some(ai) = best_art {
-                    a.artifacts[ai].equipped_by = Some(c.clone());
-                    changed = true;
-                }
-            }
-        }
-        if changed {
-            touched.push(c.clone());
-        }
-    }
-    (a, touched)
-}
-
-/// Equips concrete owned gear from inventory onto any member of `team` missing a
-/// weapon or artifact slots, guided by KQM build hints.
-pub fn auto_equip_for_entry(
-    gd: &GameData,
-    acc: &Account,
-    team: &[String],
-    entry: Option<&Entry>,
-) -> (Account, Vec<String>) {
-    auto_equip_for_entry_opts(gd, acc, team, entry, false)
-}
-
-/// Equips concrete owned gear from inventory onto any member of `team` missing a
-/// weapon or artifact slots (never stealing from a teammate).
-pub fn auto_equip_team(gd: &GameData, acc: &Account, team: &[String]) -> (Account, Vec<String>) {
-    auto_equip_for_entry_opts(gd, acc, team, None, false)
-}
-
-/// Prepares the concrete account used to simulate or optimize `entry` under the
-/// selected mode (`potential`, `max_levels`), including KQM-guided auto-equip,
-/// script-required Favonius/Sacrificial weapons, and optional lvl 90 / 9-9-9 scaling.
-pub fn prepare_entry_account(
-    gd: &GameData,
-    acc: &Account,
-    entry: &Entry,
-    potential: bool,
-    max_levels: bool,
-) -> Account {
-    if !potential {
-        return acc.clone();
-    }
-    let by_key = crate::owned_key_map(acc);
-    let mine: Vec<String> = entry
-        .team
-        .iter()
-        .filter_map(|k| by_key.get(k).cloned())
-        .collect();
-    let (mut a, _) = auto_equip_for_entry_opts(gd, acc, &mine, Some(entry), max_levels);
-    let k = crate::keys();
-    for (c, needle) in script_required_weapons(entry, &by_key) {
-        let has_it = a
-            .weapon_of(&c)
-            .is_some_and(|(_, w)| w.key.to_lowercase().contains(needle));
-        if has_it {
-            continue;
-        }
-        let Some(kind) = gd.character(&c).map(|d| d.weapon_type) else {
-            continue;
-        };
-        if let Some(wi) = a
-            .weapons
-            .iter()
-            .enumerate()
-            .filter(|(_, w)| {
-                gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
-                    && w.key.to_lowercase().contains(needle)
-                    && k.weapons.contains(&w.key.to_lowercase())
-                    && w.equipped_by
-                        .as_deref()
-                        .is_none_or(|h| h != c && !mine.iter().any(|t| t == h))
-            })
-            .max_by_key(|(_, w)| (w.refinement, w.level))
-            .map(|(idx, _)| idx)
-        {
-            a = crate::optimize::with_weapon(&a, &c, wi);
-        }
-    }
-    if max_levels {
-        a = with_max_levels(&a, &mine);
-    }
-    a
-}
-
 /// Returns a copy of `acc` where every member of `team` is raised to level 90 /
 /// ascension 6 / talents ≥ 9-9-9, and their equipped weapon is raised to level 90 /
 /// ascension 6 (preserving owned constellations, refinements, and crowned 10s).
@@ -869,122 +441,6 @@ pub fn with_max_levels(acc: &Account, team: &[String]) -> Account {
             w.level = w.level.max(90);
             w.ascension = w.ascension.max(6);
         }
-    }
-    a
-}
-
-/// Builds up to 2 concrete ER-rescue variants for members stalling on energy
-/// (`energy_wait >= 3.0s`): (1) highest-ER owned 5★ Sands on each stalled member,
-/// (2) owned Favonius weapon (plus ER Sands) on each stalled member.
-pub fn er_rescue_variants(
-    gd: &GameData,
-    acc: &Account,
-    team: &[String],
-    stalled: &[String],
-) -> Vec<Account> {
-    use miga_account::model::Slot;
-    let k = crate::keys();
-    let mut sands_acc = acc.clone();
-    let mut sands_changed = false;
-    for c in stalled {
-        let cur_sands_set = sands_acc
-            .artifacts_of(c)
-            .find(|(_, a)| a.slot == Slot::Sands)
-            .map(|(_, a)| a.set_key.clone());
-        let best_er_sands = sands_acc
-            .artifacts
-            .iter()
-            .enumerate()
-            .filter(|(_, art)| {
-                art.slot == Slot::Sands
-                    && art.rarity == 5
-                    && art.main_stat.good_key() == "enerRech_"
-                    && k.sets.contains(&art.set_key.to_lowercase())
-                    && art
-                        .equipped_by
-                        .as_deref()
-                        .is_none_or(|h| h != c && !team.iter().any(|t| t == h))
-            })
-            .max_by_key(|(_, art)| {
-                let on_set = cur_sands_set.as_deref() == Some(art.set_key.as_str());
-                (on_set, art.level)
-            })
-            .map(|(i, _)| i);
-        if let Some(ai) = best_er_sands {
-            sands_acc = crate::optimize::with_artifact(&sands_acc, c, ai);
-            sands_changed = true;
-        }
-    }
-
-    let mut fav_acc = sands_acc.clone();
-    let mut fav_changed = false;
-    for c in stalled {
-        let Some(kind) = gd.character(c).map(|d| d.weapon_type) else {
-            continue;
-        };
-        let er_wp = fav_acc
-            .weapons
-            .iter()
-            .enumerate()
-            .filter(|(_, w)| {
-                let wl = w.key.to_lowercase();
-                let is_er_wp = wl.contains("favonius")
-                    || wl.contains("sacrificial")
-                    || wl.contains("thecatch")
-                    || wl.contains("fleuve")
-                    || wl.contains("festering")
-                    || wl.contains("skywardblade")
-                    || wl.contains("skywardspine");
-                gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
-                    && is_er_wp
-                    && k.weapons.contains(&wl)
-                    && w.equipped_by
-                        .as_deref()
-                        .is_none_or(|h| h != c && !team.iter().any(|t| t == h))
-            })
-            .max_by_key(|(_, w)| {
-                let is_fav = w.key.to_lowercase().contains("favonius");
-                (is_fav, w.refinement, w.level)
-            })
-            .map(|(i, _)| i);
-        if let Some(wi) = er_wp {
-            fav_acc = crate::optimize::with_weapon(&fav_acc, c, wi);
-            fav_changed = true;
-        }
-    }
-
-    let mut out = Vec::new();
-    if sands_changed {
-        out.push(sands_acc);
-    }
-    if fav_changed {
-        out.push(fav_acc);
-    }
-    out
-}
-
-/// Re-applies the winning ER-rescue swap (ER sands, and optionally ER weapon) onto `acc`
-/// so `Config gcsim`, `gcsim -s` viewer, and precise runs match the ranked potential build.
-pub fn apply_er_rescue(
-    gd: &GameData,
-    acc: &Account,
-    team: &[String],
-    stalled: &[String],
-    with_fav: bool,
-    max_levels: bool,
-) -> Account {
-    if stalled.is_empty() {
-        return acc.clone();
-    }
-    let variants = er_rescue_variants(gd, acc, team, stalled);
-    let picked = if with_fav && variants.len() > 1 {
-        variants.into_iter().nth(1)
-    } else {
-        variants.into_iter().next()
-    };
-    let mut a = picked.unwrap_or_else(|| acc.clone());
-    if max_levels {
-        a = with_max_levels(&a, team);
     }
     a
 }
@@ -1089,8 +545,8 @@ pub struct Options<'a> {
 type VariantResult = Result<(Measured, bool), bool>;
 
 /// Outcome of one variant: `Ok((measured, reused))`, `Err(true)` stopped for taking
-/// too long, `Err(false)` refused, plus any per-variant account override (e.g. Favonius).
-type Outcome<'a> = (usize, &'a Entry, Option<String>, Option<Account>, VariantResult);
+/// too long, `Err(false)` refused.
+type Outcome<'a> = (usize, &'a Entry, Option<String>, VariantResult);
 
 /// Simulates every candidate variant with the player's builds and keeps each
 /// composition's best. `None` when cancelled; otherwise the analysis and the
@@ -1135,10 +591,6 @@ pub fn analyze(
     let by_key = crate::owned_key_map(acc);
     let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
 
-    // Per-composition account overrides: none any more. Potential mode simulates the
-    // published builds; no gear is chosen here (see `crate::potential`).
-    let group_accounts: Vec<Option<(Account, Vec<String>)>> = vec![None; groups.len()];
-
     // The variant's exact gcsim configuration with `use_acc`'s builds, as a
     // fixed-length fight (published length, or 90 s when unknown).
     let config_for = |use_acc: &Account, e: &Entry, iterations: u32| -> Option<String> {
@@ -1181,14 +633,13 @@ pub fn analyze(
     let side: Mutex<Vec<(String, Measured)>> = Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for w in 0..opts.workers.max(1) {
-            let (jobs, next, done, results, stopped, config_for, group_accounts, by_key, emit_progress, run_cfg, side) = (
+            let (jobs, next, done, results, stopped, config_for, by_key, emit_progress, run_cfg, side) = (
                 &jobs,
                 &next,
                 &done,
                 &results,
                 &stopped,
                 &config_for,
-                &group_accounts,
                 &by_key,
                 &emit_progress,
                 &run_cfg,
@@ -1228,77 +679,23 @@ pub fn analyze(
                             }
                         };
                         if let Some((key, r)) = outcome {
-                            results.lock().expect("results").push((g, e, Some(key), None, r));
+                            results.lock().expect("results").push((g, e, Some(key), r));
                         }
                         emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
                         continue;
                     }
-                    let use_acc = group_accounts[g].as_ref().map_or(acc, |(a, _)| a);
-                    // Handle KQM scripts that loop on `.mods.favonius-cd` / `.mods.sacrificial-cd`:
-                    // in potential mode, equip an owned matching weapon; otherwise skip deadlocked scripts.
-                    let reqs = script_required_weapons(e, by_key);
-                    let mut owned_override: Option<Account> = None;
-                    if !reqs.is_empty() {
-                        let mut a = use_acc.clone();
-                        let mine: Vec<String> = e
-                            .team
-                            .iter()
-                            .filter_map(|k| by_key.get(k).cloned())
-                            .collect();
-                        let mut ok = true;
-                        for (c, needle) in &reqs {
-                            let has_it = a
-                                .weapon_of(c)
-                                .is_some_and(|(_, w)| w.key.to_lowercase().contains(needle));
-                            if has_it {
-                                continue;
-                            }
-                            if !opts.potential {
-                                ok = false;
-                                break;
-                            }
-                            let Some(kind) = gd.character(c).map(|d| d.weapon_type) else {
-                                ok = false;
-                                break;
-                            };
-                            let k = crate::keys();
-                            let found = a
-                                .weapons
-                                .iter()
-                                .enumerate()
-                                .filter(|(_, w)| {
-                                    gd.weapon(&w.key).is_some_and(|d| d.weapon_type == kind)
-                                        && w.key.to_lowercase().contains(needle)
-                                        && k.weapons.contains(&w.key.to_lowercase())
-                                        && w.equipped_by
-                                            .as_deref()
-                                            .is_none_or(|h| h != c && !mine.iter().any(|t| t == h))
-                                })
-                                .max_by_key(|(_, w)| (w.refinement, w.level))
-                                .map(|(idx, _)| idx);
-                            match found {
-                                Some(wi) => a = crate::optimize::with_weapon(&a, c, wi),
-                                None => {
-                                    ok = false;
-                                    break;
-                                }
-                            }
-                        }
-                        if !ok {
-                            results
-                                .lock()
-                                .expect("results")
-                                .push((g, e, None, None, Err(false)));
-                            emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
-                            continue;
-                        }
-                        if opts.max_levels {
-                            a = with_max_levels(&a, &mine);
-                        }
-                        owned_override = Some(a);
+                    // KQM scripts that loop on `.mods.favonius-cd` / `.mods.sacrificial-cd`
+                    // deadlock without that weapon: skipped unless the member wears it.
+                    let missing = script_required_weapons(e, by_key).iter().any(|(c, needle)| {
+                        !acc.weapon_of(c)
+                            .is_some_and(|(_, w)| w.key.to_lowercase().contains(needle))
+                    });
+                    if missing {
+                        results.lock().expect("results").push((g, e, None, Err(false)));
+                        emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
+                        continue;
                     }
-                    let final_acc = owned_override.as_ref().unwrap_or(use_acc);
-                    let (key, r) = match config_for(final_acc, e, opts.iterations) {
+                    let (key, r) = match config_for(acc, e, opts.iterations) {
                         None => (None, Err(false)),
                         Some(cfg) => {
                             let key = config_key(&cfg);
@@ -1321,7 +718,7 @@ pub fn analyze(
                     results
                         .lock()
                         .expect("results")
-                        .push((g, e, key, owned_override, r));
+                        .push((g, e, key, r));
                     emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
                 }
             });
@@ -1332,7 +729,7 @@ pub fn analyze(
     }
     let results = results.into_inner().expect("results");
     let count = |f: &dyn Fn(&VariantResult) -> bool| {
-        results.iter().filter(|(_, _, _, _, r)| f(r)).count()
+        results.iter().filter(|(_, _, _, r)| f(r)).count()
     };
     let failed = count(&|r| matches!(r, Err(false)));
     let timed_out = count(&|r| matches!(r, Err(true)));
@@ -1341,12 +738,11 @@ pub fn analyze(
     for (k, m) in side.into_inner().expect("side") {
         measured.insert(k, m);
     }
-    // g → (best entry, measured, variant count, optional rescued/override account, er_rescue_info)
-    type ErRescueInfo = Option<(Vec<String>, bool)>;
-    type BestEntry<'a> = (&'a Entry, Measured, usize, Option<Account>, ErRescueInfo);
+    // g → (best entry, measured, variant count)
+    type BestEntry<'a> = (&'a Entry, Measured, usize);
     let mut best: BTreeMap<usize, BestEntry> = BTreeMap::new();
     let mut rejected: Vec<(usize, Excluded)> = Vec::new();
-    for (g, e, key, owned_override, r) in results {
+    for (g, e, key, r) in results {
         let (Some(key), r) = (key, r) else {
             continue;
         };
@@ -1368,9 +764,9 @@ pub fn analyze(
         }
         let n = groups[g].len();
         match best.get(&g) {
-            Some((_, b, _, _, _)) if b.dps.mean >= m.dps.mean => {}
+            Some((_, b, _)) if b.dps.mean >= m.dps.mean => {}
             _ => {
-                best.insert(g, (e, m, n, owned_override, None));
+                best.insert(g, (e, m, n));
             }
         }
     }
@@ -1398,11 +794,6 @@ pub fn analyze(
             return None;
         }
         let e = best[&g].0;
-        let use_acc = best[&g]
-            .3
-            .as_ref()
-            .or_else(|| group_accounts[g].as_ref().map(|(a, _)| a))
-            .unwrap_or(acc);
         let confirm_cfg = if opts.potential {
             let mut c = crate::potential::published_config(e, acc, opts.confirm_iterations);
             if opts.owned_weapons_only {
@@ -1414,7 +805,7 @@ pub fn analyze(
             }
             Some(c)
         } else {
-            config_for(use_acc, e, opts.confirm_iterations)
+            config_for(acc, e, opts.confirm_iterations)
         };
         if let Some(cfg) = confirm_cfg {
             let key = config_key(&cfg);
@@ -1453,9 +844,7 @@ pub fn analyze(
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
         .into_iter()
-        .map(|(g, (e, m, n, _, er_info))| {
-            let er_rescued = er_info.is_some();
-            let (er_rescue_stalled, er_rescue_fav) = er_info.unwrap_or_default();
+        .map(|(_, (e, m, n))| {
             Ranked {
                 team: e.team.iter().map(good).collect(),
                 entry_id: e.id.clone(),
@@ -1471,13 +860,6 @@ pub fn analyze(
                 iterations: m.iterations,
                 targets: e.target_count.max(1),
                 profile: m.profile,
-                auto_equipped: group_accounts[g]
-                    .as_ref()
-                    .map(|(_, who)| who.clone())
-                    .unwrap_or_default(),
-                er_rescued,
-                er_rescue_stalled,
-                er_rescue_fav,
                 assumptions: entry_assumptions(e, &by_key),
             }
         })
