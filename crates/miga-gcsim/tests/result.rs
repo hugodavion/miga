@@ -14,7 +14,9 @@ fn result() -> String {
     json!({
         "sim_version": "test",
         "character_details": [
-            { "name": "ayaka", "snapshot": snapshot },
+            { "name": "ayaka", "snapshot": snapshot,
+              "weapon": { "name": "thecatch", "refine": 3, "level": 90, "max_level": 90 },
+              "sets": { "deepwoodmemories": 4 } },
             { "name": "bennett", "snapshot": vec![0.0; 26] }
         ],
         "statistics": {
@@ -26,6 +28,17 @@ fn result() -> String {
         }
     })
     .to_string()
+}
+
+#[test]
+fn reads_the_weapon_and_sets_gcsim_equipped() {
+    let r = read_result(&result()).unwrap();
+    let g = &r.gear["ayaka"];
+    assert_eq!(g.weapon, "thecatch");
+    assert_eq!(g.refine, 3);
+    assert_eq!(g.level, 90);
+    assert_eq!(g.sets["deepwoodmemories"], 4);
+    assert!(!r.gear.contains_key("bennett"), "no weapon in the result, no gear");
 }
 
 #[test]

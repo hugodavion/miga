@@ -1003,6 +1003,10 @@ pub struct Measured {
     /// measurements kept by older versions.
     #[serde(default)]
     pub final_stats: BTreeMap<String, BTreeMap<String, f64>>,
+    /// gcsim key → weapon and sets gcsim equipped; empty in measurements kept by
+    /// older versions (those are measured again where the names are needed).
+    #[serde(default)]
+    pub gear: BTreeMap<String, crate::result::Gear>,
 }
 
 impl Measured {
@@ -1016,6 +1020,7 @@ impl Measured {
             profile: Default::default(),
             timed_out: true,
             final_stats: BTreeMap::new(),
+            gear: BTreeMap::new(),
         }
     }
 }
@@ -1034,6 +1039,7 @@ impl From<SimResult> for Measured {
             profile: r.profile,
             timed_out: false,
             final_stats: r.final_stats,
+            gear: r.gear,
         }
     }
 }

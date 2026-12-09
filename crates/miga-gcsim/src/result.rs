@@ -19,6 +19,17 @@ pub struct Stat {
     pub max: f64,
 }
 
+/// The weapon and set bonuses gcsim actually put on a character, under gcsim's own
+/// canonical keys. Rotations may write nicknames (`catch`); this is what they mean.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
+pub struct Gear {
+    pub weapon: String,
+    pub refine: u32,
+    pub level: u32,
+    /// Set key → pieces counted by gcsim.
+    pub sets: BTreeMap<String, u32>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SimResult {
@@ -40,6 +51,27 @@ pub struct SimResult {
     /// (character, weapon, artifacts, static weapon and set effects, team
     /// resonance), GOOD-style keys, percentages in percent points.
     pub final_stats: BTreeMap<String, BTreeMap<String, f64>>,
+    /// gcsim character key → weapon and sets gcsim equipped (characters without a
+    /// weapon in the result are absent).
+    pub gear: BTreeMap<String, Gear>,
+}
+
+/// Reads `character_details[].weapon` and `.sets` of one character.
+fn gear_of(c: &serde_json::Value) -> Option<Gear> {
+    let w = c.get("weapon")?;
+    Some(Gear {
+        weapon: w["name"].as_str()?.to_string(),
+        refine: w["refine"].as_u64().unwrap_or(0) as u32,
+        level: w["level"].as_u64().unwrap_or(0) as u32,
+        sets: c["sets"]
+            .as_object()
+            .map(|o| {
+                o.iter()
+                    .filter_map(|(k, n)| Some((k.clone(), n.as_u64()? as u32)))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    })
 }
 
 /// gcsim's stat order in `character_details[].snapshot` (gcsim v2.50.0,
@@ -104,6 +136,7 @@ impl SimResult {
         self.character_dps = rename(self.character_dps, keys);
         self.waits = rename(self.waits, keys);
         self.final_stats = rename(self.final_stats, keys);
+        self.gear = rename(self.gear, keys);
         self
     }
 }
@@ -151,6 +184,14 @@ pub fn read_result(json: &str) -> Result<SimResult, String> {
                     .filter_map(|c| {
                         Some((c["name"].as_str()?.to_string(), final_stats(&c["snapshot"])))
                     })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        gear: v["character_details"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|c| Some((c["name"].as_str()?.to_string(), gear_of(c)?)))
                     .collect()
             })
             .unwrap_or_default(),
