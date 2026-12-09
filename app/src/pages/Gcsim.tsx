@@ -85,7 +85,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   // (off by default: the published build as it is).
   const [builds, setBuilds] = useState<Record<string, PotentialBuild>>({});
   const [ownedOnly, setOwnedOnlyState] = useState<boolean>(() => potential && sessionStorage.getItem("teams-owned-only") === "1");
-  const setOwnedOnly = (v: boolean) => { sessionStorage.setItem("teams-owned-only", v ? "1" : "0"); setOwnedOnlyState(v); };
+  const setOwnedOnly = (v: boolean) => { sessionStorage.setItem("teams-owned-only", v ? "1" : "0"); setAnalysisError(null); setOwnedOnlyState(v); };
   const ownedMode = potential && ownedOnly;
   const [otherSaved, setOtherSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
@@ -271,7 +271,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const pendingOf = (rs: Ranked[]) => rs.filter((r) => !builds[r.entryId]).map((r) => r.entryId);
   const optimise = (ids: string[]) => {
     if (ids.length === 0) return;
-    runOptimize(ids, api.gcsimOptimize, (e) => errorText(t, e, name));
+    runOptimize(ids, api.gcsimOptimize, (e) => ((e as { code?: string } | null)?.code === "cancelled" ? t.gc_optCancelled : errorText(t, e, name)));
   };
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
