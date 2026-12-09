@@ -166,3 +166,128 @@ fn owned_weapons_go_to_the_members_with_the_most_damage_best_copy_first() {
     assert!(out.contains("furina add weapon=\"sacsword\" refine=5 lvl=90/90;"), "{out}");
     assert!(out.contains("xingqiu add weapon=\"sacsword\" refine=1 lvl=90/90;"), "{out}");
 }
+
+// ---- Task 7: the optimised build kept for each team.
+
+use miga_account::model::Slot;
+use miga_gcsim::optimize::{CombinedTeam, MemberSolved, NotOptimizable, SolverAdvice, with_full_build};
+use miga_gcsim::potential::{MemberBuild, PotentialBuild, build_from, potential_account};
+
+/// Bennett (Skyward Blade, level 80) and Kaeya (his own sword and a flower); a free
+/// Aquila Favonia (level 70, R2) and one free 5-star piece per slot, listed out of
+/// slot order on purpose (indexes 0..5: circlet, flower, goblet, plume, sands).
+fn kept_account() -> miga_account::Account {
+    let piece = |slot: &str, loc: &str| {
+        format!(
+            r#"{{"setKey":"NoblesseOblige","slotKey":"{slot}","level":20,"rarity":5,"mainStatKey":"hp","location":"{loc}","lock":false,"substats":[]}}"#
+        )
+    };
+    let arts: Vec<String> = ["circlet", "flower", "goblet", "plume", "sands"]
+        .iter()
+        .map(|s| piece(s, ""))
+        .chain([piece("flower", "Kaeya")])
+        .collect();
+    miga_account::import_good_str(&format!(
+        r#"{{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[
+          {{"key":"Bennett","level":60,"constellation":1,"ascension":4,"talent":{{"auto":1,"skill":1,"burst":1}}}},
+          {{"key":"Kaeya","level":60,"constellation":0,"ascension":4,"talent":{{"auto":1,"skill":1,"burst":1}}}}],
+        "weapons":[
+          {{"key":"SkywardBlade","level":80,"ascension":5,"refinement":1,"location":"Bennett","lock":false}},
+          {{"key":"AquilaFavonia","level":70,"ascension":4,"refinement":2,"location":"","lock":false}},
+          {{"key":"PrimordialJadeCutter","level":80,"ascension":5,"refinement":1,"location":"Kaeya","lock":false}}],
+        "artifacts":[{}]}}"#,
+        arts.join(",")
+    ))
+    .unwrap()
+    .account
+}
+
+fn advice(members: &[&str], combined: Option<CombinedTeam>) -> SolverAdvice {
+    SolverAdvice {
+        measured: 10,
+        members: members
+            .iter()
+            .map(|c| MemberSolved {
+                character: c.to_string(),
+                er_target: 100.0,
+                base_er: 100.0,
+                base_energy_wait: 0.0,
+                er_floor_applied: None,
+                builds: Vec::new(),
+            })
+            .collect(),
+        combined,
+        not_optimizable: None,
+    }
+}
+
+#[test]
+fn potential_account_wears_the_kept_builds_at_level_90() {
+    let acc = kept_account();
+    let build = PotentialBuild {
+        entry_id: "e".into(),
+        team: vec!["Bennett".into(), "Kaeya".into()],
+        dps: 1.0,
+        sd: 0.0,
+        iterations: 1,
+        members: vec![MemberBuild { character: "Bennett".into(), weapon: 1, pieces: [1, 3, 4, 2, 0] }],
+        created: 0,
+        not_optimizable: None,
+    };
+    let out = potential_account(&acc, &build);
+    let (wi, w) = out.weapon_of("Bennett").expect("Bennett wears the kept weapon");
+    assert_eq!(wi, 1);
+    assert_eq!((w.level, w.ascension, w.refinement), (90, 6, 2), "level 90, refinement kept");
+    assert_eq!(out.artifacts_of("Bennett").count(), 5);
+    assert!(out.weapons[0].equipped_by.is_none(), "the old weapon is free");
+    // Kaeya was not rebuilt: he wears nothing, so he stays as published.
+    assert!(out.weapon_of("Kaeya").is_none());
+    assert_eq!(out.artifacts_of("Kaeya").count(), 0);
+    // The team is raised to level 90 like every Potential simulation.
+    assert_eq!(out.character("Bennett").unwrap().level, 90);
+    // The export itself is untouched.
+    assert_eq!(acc.weapon_of("Bennett").unwrap().0, 0);
+    assert_eq!(acc.weapons[1].level, 70);
+}
+
+#[test]
+fn build_from_keeps_the_combined_dps_and_the_pieces() {
+    let acc = kept_account();
+    let solved = with_full_build(&acc, "Bennett", 1, &[1, 3, 4, 2, 0]);
+    let combined = CombinedTeam {
+        base_dps: 100.0,
+        base_sd: 5.0,
+        dps: 150.0,
+        sd: 4.0,
+        iterations: 1000,
+        changed: vec!["Bennett".into()],
+    };
+    let b = build_from("e", &advice(&["Bennett", "Kaeya"], Some(combined)), &solved, 42);
+    assert_eq!((b.dps, b.sd, b.iterations, b.created), (150.0, 4.0, 1000, 42));
+    assert_eq!(b.team, vec!["Bennett".to_string(), "Kaeya".to_string()]);
+    assert_eq!(b.members.len(), 1, "only the member that was rebuilt");
+    let m = &b.members[0];
+    assert_eq!((m.character.as_str(), m.weapon), ("Bennett", 1));
+    // Pieces come in slot order whatever their index in the export.
+    let slots: Vec<Slot> = m.pieces.iter().map(|&i| solved.artifacts[i].slot).collect();
+    assert_eq!(slots, Slot::ALL.to_vec());
+    assert!(b.not_optimizable.is_none());
+}
+
+#[test]
+fn a_not_optimizable_team_has_no_members_and_a_reason() {
+    let acc = kept_account();
+    let mut adv = advice(&[], None);
+    adv.not_optimizable = Some(NotOptimizable::NoRequiredWeapon {
+        character: "Bennett".into(),
+        needle: "favonius".into(),
+    });
+    let b = build_from("e", &adv, &acc, 7);
+    assert!(b.members.is_empty());
+    assert_eq!(b.not_optimizable, adv.not_optimizable);
+    assert_eq!(b.dps, 0.0);
+    // Round-trips through the file the app keeps.
+    let back: PotentialBuild = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
+    assert_eq!(back.not_optimizable, b.not_optimizable);
+}

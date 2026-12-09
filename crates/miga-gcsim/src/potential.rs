@@ -4,8 +4,11 @@
 
 use crate::analysis::Ranked;
 use crate::kqm::Entry;
+use crate::optimize::{NotOptimizable, SolverAdvice};
 use crate::result::Gear;
 use miga_account::Account;
+use miga_account::model::Slot;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The main DPS of a team: the member with the most damage in gcsim's measurement
@@ -120,4 +123,110 @@ pub fn with_owned_weapons(
         }
     }
     out
+}
+
+/// What the optimiser kept for one member: weapon copy and the five artifacts (in
+/// `Slot::ALL` order), as indexes into the export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemberBuild {
+    /// GOOD key.
+    pub character: String,
+    pub weapon: usize,
+    pub pieces: [usize; 5],
+}
+
+/// The optimised build kept for one team. `members` lists only the members rebuilt
+/// from owned gear; the others stay as published (they wear nothing in
+/// [`potential_account`]). `dps` is gcsim's measure of the team with these builds
+/// at `iterations` fights (the published build's when nobody was rebuilt, 0 when
+/// the team is not optimisable).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PotentialBuild {
+    pub entry_id: String,
+    /// GOOD keys of the members the solver worked on.
+    pub team: Vec<String>,
+    pub dps: f64,
+    pub sd: f64,
+    pub iterations: u64,
+    pub members: Vec<MemberBuild>,
+    /// Unix seconds when it was computed.
+    pub created: u64,
+    #[serde(default)]
+    pub not_optimizable: Option<NotOptimizable>,
+}
+
+/// The export as the Potential tools see a team after "Optimiser": the team raised
+/// to level 90 like every Potential simulation, each rebuilt member wearing its kept
+/// weapon (level 90, the copy's refinement) and artifacts, every other member of
+/// the team wearing nothing, which stands for "as published".
+pub fn potential_account(acc: &Account, build: &PotentialBuild) -> Account {
+    let mut a = crate::analysis::with_max_levels(acc, &build.team);
+    for w in a.weapons.iter_mut() {
+        if w.equipped_by.as_ref().is_some_and(|h| build.team.contains(h)) {
+            w.equipped_by = None;
+        }
+    }
+    for x in a.artifacts.iter_mut() {
+        if x.equipped_by.as_ref().is_some_and(|h| build.team.contains(h)) {
+            x.equipped_by = None;
+        }
+    }
+    for m in &build.members {
+        a = crate::optimize::with_full_build(&a, &m.character, m.weapon, &m.pieces);
+        if let Some(w) = a.weapons.get_mut(m.weapon) {
+            w.level = w.level.max(90);
+            w.ascension = w.ascension.max(6);
+        }
+    }
+    a
+}
+
+/// The build to keep from a finished solve. `solved`: the account the solver
+/// returned (it wears the rebuilt members' gear).
+pub fn build_from(
+    entry_id: &str,
+    advice: &SolverAdvice,
+    solved: &Account,
+    created: u64,
+) -> PotentialBuild {
+    let changed: &[String] = advice
+        .combined
+        .as_ref()
+        .map_or(&[], |c| c.changed.as_slice());
+    let members = changed
+        .iter()
+        .filter_map(|c| {
+            let (weapon, _) = solved.weapon_of(c)?;
+            let mut pieces = [usize::MAX; 5];
+            for (ai, x) in solved.artifacts_of(c) {
+                pieces[Slot::ALL.iter().position(|s| *s == x.slot)?] = ai;
+            }
+            (!pieces.contains(&usize::MAX)).then(|| MemberBuild {
+                character: c.clone(),
+                weapon,
+                pieces,
+            })
+        })
+        .collect();
+    // The team's measure with the builds kept; the published build's when none won.
+    let (dps, sd, iterations) = match (&advice.combined, advice.members.first()) {
+        (Some(c), _) => (c.dps, c.sd, c.iterations),
+        (None, Some(m)) => m
+            .builds
+            .first()
+            .map_or((0.0, 0.0, 0), |b| (b.base_dps, b.base_sd, b.iterations)),
+        (None, None) => (0.0, 0.0, 0),
+    };
+    PotentialBuild {
+        entry_id: entry_id.to_string(),
+        team: advice.members.iter().map(|m| m.character.clone()).collect(),
+        dps,
+        sd,
+        iterations,
+        members,
+        created,
+        not_optimizable: advice.not_optimizable.clone(),
+    }
 }
