@@ -5,7 +5,7 @@ use super::*;
 
 /// Measurements of advice tests (weapons, artifacts), kept apart from the analysis
 /// (which rewrites its own).
-fn advice_measured_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, String> {
+pub(super) fn advice_measured_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, String> {
     Ok(data_dir(app)?
         .join("gcsim")
         .join(format!("measured-{kind}-{}.json", active_release(app)?.tag)))
@@ -85,6 +85,23 @@ fn advice_cache_key(
     }
 }
 
+/// The key a rotation's saved test results are kept under: in Potential mode it
+/// carries when the team's optimised build was computed, so a new optimisation never
+/// shows the previous build's results. `None` in Potential mode when the team has no
+/// optimised build (nothing to show, nothing was measured).
+fn saved_entry_key(
+    app: &tauri::AppHandle,
+    state: &AppState,
+    raw: &miga_account::Account,
+    entry_id: &str,
+    potential: bool,
+) -> Option<String> {
+    if !potential {
+        return Some(entry_id.to_string());
+    }
+    super::potential::build_stamp(app, state, raw, entry_id).map(|t| format!("{entry_id}@t{t}"))
+}
+
 /// The last result of an advice test on a rotation, when it was measured with the
 /// account's current builds, the current rotations and the gcsim release in use.
 #[tauri::command]
@@ -95,7 +112,6 @@ pub fn gcsim_saved_advice(
     kind: String,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     weapon_lvl90: Option<bool>,
     only_character: Option<String>,
     er_floors: Option<BTreeMap<String, f64>>,
@@ -116,11 +132,14 @@ pub fn gcsim_saved_advice(
     let cids = super::analysis::custom_ids(&app);
     let now = super::analysis::fingerprint(&acc, cache.fetched_at, &tag, &cids);
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
+    let max_lv = pot; // Potential always raises levels (level 90, talents 9)
     let w90 = weapon_lvl90.unwrap_or(max_lv);
     let floors = normalize_er_floors(er_floors);
+    let Some(entry_key) = saved_entry_key(&app, &state, &acc, &entry_id, pot) else {
+        return Ok(None);
+    };
     let cache_key = advice_cache_key(
-        &entry_id,
+        &entry_key,
         pot,
         max_lv,
         w90,
@@ -162,7 +181,6 @@ async fn advice<T: Send + Serialize + 'static>(
     entry_id: String,
     kind: &'static str,
     potential: bool,
-    max_levels: bool,
     weapon_lvl90: bool,
     only_character: Option<String>,
     min_er_floors: BTreeMap<String, f64>,
@@ -178,15 +196,15 @@ async fn advice<T: Send + Serialize + 'static>(
         .cloned()
         .ok_or("configuration not found")?;
     let raw_acc = account(&state)?;
-    let max_lv = potential && max_levels;
-    let acc = miga_gcsim::analysis::prepare_entry_account(
-        embedded(),
-        &raw_acc,
-        &entry,
-        potential,
-        max_lv,
-    );
-    let acc = super::simulate::apply_saved_er_rescue(&app, acc, &entry, potential, max_lv);
+    let max_lv = potential; // Potential always raises levels (level 90, talents 9)
+    // Potential: the team as "Optimiser" left it (an error before that, no gear is invented).
+    let acc = if potential {
+        super::potential::potential_account(&app, &state, &raw_acc, &entry)?
+    } else {
+        raw_acc.clone()
+    };
+    let entry_key = saved_entry_key(&app, &state, &raw_acc, &entry.id, potential)
+        .ok_or(CmdError::NotOptimized)?;
     let work = data_dir(&app)?.join("gcsim").join("runs").join(kind);
     let (analysis_measured, saved_path) = (measured_path(&app)?, advice_measured_path(&app, kind)?);
     let results_path = advice_saved_path(&app, kind)?;
@@ -198,7 +216,7 @@ async fn advice<T: Send + Serialize + 'static>(
         &cids,
     );
     let cache_key = advice_cache_key(
-        &entry.id,
+        &entry_key,
         potential,
         max_lv,
         weapon_lvl90,
@@ -273,18 +291,15 @@ pub async fn gcsim_weapons(
     state: tauri::State<'_, AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     only_character: Option<String>,
 ) -> CmdResult<Vec<miga_gcsim::optimize::MemberWeapons>> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "weapons",
         pot,
-        max_lv,
         false,
         only_character,
         BTreeMap::new(),
@@ -300,18 +315,15 @@ pub async fn gcsim_progression(
     state: tauri::State<'_, AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     only_character: Option<String>,
 ) -> CmdResult<Vec<miga_gcsim::optimize::StepGain>> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "progression",
         pot,
-        max_lv,
         false,
         only_character,
         BTreeMap::new(),
@@ -327,18 +339,15 @@ pub async fn gcsim_artifacts(
     state: tauri::State<'_, AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     only_character: Option<String>,
 ) -> CmdResult<miga_gcsim::optimize::ArtifactAdvice> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "artifacts",
         pot,
-        max_lv,
         false,
         only_character,
         BTreeMap::new(),
@@ -354,18 +363,15 @@ pub async fn gcsim_sets(
     state: tauri::State<'_, AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     only_character: Option<String>,
 ) -> CmdResult<miga_gcsim::optimize::SetAdvice> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "sets",
         pot,
-        max_lv,
         false,
         only_character,
         BTreeMap::new(),
@@ -381,18 +387,15 @@ pub async fn gcsim_farm_sets(
     state: tauri::State<'_, AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     only_character: Option<String>,
 ) -> CmdResult<miga_gcsim::optimize::FarmAdvice> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
     advice(
         app,
         state,
         entry_id,
         "farm",
         pot,
-        max_lv,
         false,
         only_character,
         BTreeMap::new(),
@@ -409,13 +412,12 @@ pub async fn gcsim_solve(
     state: tauri::State<'_, AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     weapon_lvl90: Option<bool>,
     only_character: Option<String>,
     er_floors: Option<BTreeMap<String, f64>>,
 ) -> CmdResult<miga_gcsim::optimize::SolverAdvice> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
+    let max_lv = pot; // Potential always raises levels (level 90, talents 9)
     let w90 = weapon_lvl90.unwrap_or(max_lv);
     let floors = normalize_er_floors(er_floors);
     advice(
@@ -424,7 +426,6 @@ pub async fn gcsim_solve(
         entry_id,
         "solver",
         pot,
-        max_lv,
         w90,
         only_character,
         floors,
@@ -442,11 +443,10 @@ pub async fn gcsim_solve_pair(
     entry_a: String,
     entry_b: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
 ) -> CmdResult<miga_gcsim::optimize::AbyssPairAdvice> {
     use tauri::Emitter;
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(false);
+    let max_lv = pot; // Potential always raises levels (level 90, talents 9)
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let a = cache
@@ -462,15 +462,17 @@ pub async fn gcsim_solve_pair(
         .cloned()
         .ok_or("configuration not found")?;
     let raw_acc = account(&state)?;
+    // Potential: both teams raised to level 90, each member rebuilt from the published
+    // build (the pair is never read from what the export wears).
     let acc = if pot {
-        let acc_a = miga_gcsim::analysis::prepare_entry_account(
-            embedded(),
-            &raw_acc,
-            &a,
-            true,
-            max_lv,
-        );
-        miga_gcsim::analysis::prepare_entry_account(embedded(), &acc_a, &b, true, max_lv)
+        let owned = owned_map(&raw_acc);
+        let team: Vec<String> = a
+            .team
+            .iter()
+            .chain(b.team.iter())
+            .filter_map(|k| owned.get(k).cloned())
+            .collect();
+        miga_gcsim::analysis::with_max_levels(&raw_acc, &team)
     } else {
         raw_acc
     };
@@ -500,6 +502,7 @@ pub async fn gcsim_solve_pair(
             &acc,
             &a,
             &b,
+            pot,
             &gcsim,
             &work,
             &opts,

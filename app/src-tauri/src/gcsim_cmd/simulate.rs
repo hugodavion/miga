@@ -64,59 +64,6 @@ pub struct SimView {
     result: SimResult,
 }
 
-/// If `entry` was ER-rescued in the saved potential analysis, re-apply the exact same
-/// ER Sands / ER weapon swap so Config gcsim, viewer, precise runs, and advice tabs
-/// all match the ranking baseline.
-pub(super) fn apply_saved_er_rescue(
-    app: &tauri::AppHandle,
-    mut acc: miga_account::Account,
-    entry: &Entry,
-    potential: bool,
-    max_lv: bool,
-) -> miga_account::Account {
-    let owned = owned_map(&acc);
-    let yours: Vec<String> = entry
-        .team
-        .iter()
-        .filter_map(|k| owned.get(k).cloned())
-        .collect();
-    if potential
-        && let Ok(dir) = gcsim_dir(app)
-        && let Ok(text) = std::fs::read_to_string(dir.join(if max_lv {
-            "analysis-potential-max.json"
-        } else {
-            "analysis-potential.json"
-        }))
-        && let Ok(val) = serde_json::from_str::<serde_json::Value>(&text)
-        && let Some(ranked) = val["analysis"]["ranked"].as_array()
-        && let Some(hit) = ranked
-            .iter()
-            .find(|r| r["entryId"].as_str() == Some(entry.id.as_str()))
-        && hit["erRescued"].as_bool() == Some(true)
-    {
-        let stalled: Vec<String> = hit["erRescueStalled"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let with_fav = hit["erRescueFav"].as_bool().unwrap_or(false);
-        if !stalled.is_empty() {
-            acc = miga_gcsim::analysis::apply_er_rescue(
-                embedded(),
-                &acc,
-                &yours,
-                &stalled,
-                with_fav,
-                max_lv,
-            );
-        }
-    }
-    acc
-}
-
 /// The published rotation `entry_id` with the player's builds, as a fixed fight of
 /// its published length (90 s when unknown) and `iterations` fights: exactly what
 /// gcsim is given.
@@ -126,7 +73,6 @@ fn entry_config(
     entry_id: &str,
     iterations: u32,
     potential: bool,
-    max_levels: bool,
 ) -> CmdResult<(String, BTreeMap<String, String>)> {
     let cache = rotations(app, state)?.ok_or(CmdError::NoRotations)?;
     let entry = cache
@@ -135,15 +81,12 @@ fn entry_config(
         .find(|e| e.id == entry_id)
         .ok_or("configuration not found")?;
     let raw_acc = account(state)?;
-    let max_lv = potential && max_levels;
-    let acc = miga_gcsim::analysis::prepare_entry_account(
-        embedded(),
-        &raw_acc,
-        entry,
-        potential,
-        max_lv,
-    );
-    let acc = apply_saved_er_rescue(app, acc, entry, potential, max_lv);
+    // Potential: the team as "Optimiser" left it (an error before that).
+    let acc = if potential {
+        super::potential::potential_account(app, state, &raw_acc, entry)?
+    } else {
+        raw_acc
+    };
     let owned = owned_map(&acc);
     let yours: Vec<String> = entry
         .team
@@ -168,7 +111,6 @@ pub fn gcsim_config(
     state: tauri::State<AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
 ) -> CmdResult<String> {
     Ok(entry_config(
         &app,
@@ -176,7 +118,6 @@ pub fn gcsim_config(
         &entry_id,
         RANK_ITERATIONS,
         potential.unwrap_or(false),
-        max_levels.unwrap_or(false),
     )?
     .0)
 }
@@ -188,7 +129,6 @@ pub async fn gcsim_simulate(
     state: tauri::State<'_, AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
 ) -> CmdResult<SimView> {
     let gcsim = gcsim(&app, &state)?;
     let (cfg, owned) = entry_config(
@@ -197,7 +137,6 @@ pub async fn gcsim_simulate(
         &entry_id,
         PRECISE_ITERATIONS,
         potential.unwrap_or(false),
-        max_levels.unwrap_or(false),
     )?;
     // One folder per rotation: two precise runs never share a result file.
     let work = data_dir(&app)?.join("gcsim").join("runs").join(format!(
@@ -255,15 +194,14 @@ pub fn gcsim_character_config(state: tauri::State<AppState>, key: String) -> Cmd
     character_config_block(&acc, &key)
 }
 
-/// Returns the exact build simulated for `key` in potential mode for `entry_id`
-/// (lvl 90 / talents >= 9, KQM-aware 4pc auto-equip, and any saved ER-rescue swap).
+/// Returns the build the optimiser kept for `key` in `entry_id` (level 90, talents
+/// 9 or more), or `None` when the team was not optimised.
 #[tauri::command]
 pub fn gcsim_potential_build(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
     entry_id: String,
     key: String,
-    max_levels: Option<bool>,
 ) -> CmdResult<Option<crate::BuildView>> {
     let Some(cache) = rotations(&app, &state)? else {
         return Ok(None);
@@ -272,15 +210,11 @@ pub fn gcsim_potential_build(
         return Ok(None);
     };
     let raw_acc = account(&state)?;
-    let max_lv = max_levels.unwrap_or(true);
-    let acc = miga_gcsim::analysis::prepare_entry_account(
-        embedded(),
-        &raw_acc,
-        entry,
-        true,
-        max_lv,
-    );
-    let acc = apply_saved_er_rescue(&app, acc, entry, true, max_lv);
+    let acc = match super::potential::potential_account(&app, &state, &raw_acc, entry) {
+        Ok(a) => a,
+        Err(CmdError::NotOptimized | CmdError::NotOptimizable { .. }) => return Ok(None),
+        Err(e) => return Err(e),
+    };
     let Some(ch) = acc.characters.iter().find(|c| c.key == key) else {
         return Ok(None);
     };
@@ -300,7 +234,6 @@ pub fn gcsim_view(
     state: tauri::State<AppState>,
     entry_id: String,
     potential: Option<bool>,
-    max_levels: Option<bool>,
 ) -> CmdResult<()> {
     let gcsim = gcsim(&app, &state)?;
     let (cfg, _) = entry_config(
@@ -309,7 +242,6 @@ pub fn gcsim_view(
         &entry_id,
         PRECISE_ITERATIONS,
         potential.unwrap_or(false),
-        max_levels.unwrap_or(false),
     )?;
     let work = data_dir(&app)?.join("gcsim").join("runs").join("view");
     let mut slot = state.viewer.lock().map_err(|e| e.to_string())?;

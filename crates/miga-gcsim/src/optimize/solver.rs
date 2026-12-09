@@ -961,14 +961,15 @@ pub fn solve_abyss_pair(
     acc: &Account,
     entry_a: &Entry,
     entry_b: &Entry,
+    published: bool,
     gcsim: &Path,
     workdir: &Path,
     opts: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Option<(AbyssPairAdvice, BTreeMap<String, Measured>)> {
     let new: Mutex<BTreeMap<String, Measured>> = Mutex::new(BTreeMap::new());
-    let cfg_a = fight_config(gd, acc, entry_a, opts.iterations).ok()?;
-    let cfg_b = fight_config(gd, acc, entry_b, opts.iterations).ok()?;
+    let cfg_a = start_config(gd, acc, entry_a, published, opts)?;
+    let cfg_b = start_config(gd, acc, entry_b, published, opts)?;
     let base_a = measure(gcsim, &cfg_a, &workdir.join("pair-base-a"), opts, &new)?;
     let base_b = measure(gcsim, &cfg_b, &workdir.join("pair-base-b"), opts, &new)?;
 
@@ -985,7 +986,7 @@ pub fn solve_abyss_pair(
         acc,
         first_entry,
         &[],
-        false,
+        published,
         gcsim,
         &workdir.join("half1"),
         opts,
@@ -1002,7 +1003,7 @@ pub fn solve_abyss_pair(
         &acc_after_first,
         second_entry,
         &first_locked,
-        false,
+        published,
         gcsim,
         &workdir.join("half2"),
         opts,
@@ -1036,6 +1037,29 @@ pub fn solve_abyss_pair(
         },
         all_measured,
     ))
+}
+
+/// The configuration a team starts from: its published build (with the player's
+/// constellations) when `published`, else the gear the export wears now.
+fn start_config(
+    gd: &GameData,
+    acc: &Account,
+    entry: &Entry,
+    published: bool,
+    opts: &Options,
+) -> Option<String> {
+    let owned = owned_key_map(acc);
+    let team: Vec<String> = entry
+        .team
+        .iter()
+        .filter_map(|k| owned.get(k).cloned())
+        .collect();
+    let draft = if published {
+        Draft::published(acc.clone(), &team, opts.weapon_lvl90)
+    } else {
+        Draft::own(acc.clone(), opts.weapon_lvl90)
+    };
+    draft.config(gd, entry, opts.iterations)
 }
 
 fn team_dps_summary(adv: &SolverAdvice, fallback: f64) -> (f64, f64) {

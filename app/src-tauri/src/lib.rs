@@ -337,6 +337,8 @@ pub fn run() {
             gcsim_cmd::simulate::open_teyvat_me,
             gcsim_cmd::simulate::gcsim_character_config,
             gcsim_cmd::simulate::gcsim_potential_build,
+            gcsim_cmd::potential::gcsim_potential_builds,
+            gcsim_cmd::potential::gcsim_optimize,
             gcsim_cmd::advice::gcsim_weapons,
             gcsim_cmd::advice::gcsim_artifacts,
             gcsim_cmd::advice::gcsim_sets,

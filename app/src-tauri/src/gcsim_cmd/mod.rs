@@ -21,6 +21,7 @@ use tauri::Emitter;
 
 pub mod advice;
 pub mod analysis;
+pub mod potential;
 pub mod simulate;
 
 /// What went wrong, for the page to explain in the player's language.
@@ -42,6 +43,13 @@ pub enum CmdError {
         seconds: u64,
     },
     Cancelled,
+    /// Potential mode: the team has not been optimised yet, so there is no gear of
+    /// the player's to test (none is invented).
+    NotOptimized,
+    /// Potential mode: the owned weapons and artifacts cannot build this team.
+    NotOptimizable {
+        reason: miga_gcsim::optimize::NotOptimizable,
+    },
     /// This build of M.I.G.A. was made without an update feed and key.
     UpdatesNotConfigured,
     /// A newer gcsim release does not give what M.I.G.A. reads: it was removed.
