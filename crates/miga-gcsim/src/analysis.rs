@@ -425,6 +425,21 @@ pub fn entry_assumptions(entry: &Entry, by_key: &BTreeMap<String, String>) -> Kq
     }
 }
 
+/// Re-reads the assumptions of each ranked team from its published configuration, so
+/// a saved analysis written before a field existed (e.g. `start_energy`) gets it
+/// without being run again. Teams whose entry is no longer known are left as saved.
+pub fn refresh_assumptions(
+    ranked: &mut [Ranked],
+    entries: &[Entry],
+    by_key: &BTreeMap<String, String>,
+) {
+    for r in ranked {
+        if let Some(e) = entries.iter().find(|e| e.id == r.entry_id) {
+            r.assumptions = entry_assumptions(e, by_key);
+        }
+    }
+}
+
 /// `start_energy=N` the author put in a `char` line's `+params=[...]`, per GOOD key.
 /// Comments are ignored; a character without the parameter starts full.
 fn entry_start_energy(entry: &Entry, by_key: &BTreeMap<String, String>) -> BTreeMap<String, u32> {

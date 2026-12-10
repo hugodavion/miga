@@ -459,3 +459,37 @@ fn start_energy_with_other_params() {
     let a = miga_gcsim::analysis::entry_assumptions(&entry, &furina_skirk_keys());
     assert_eq!(a.start_energy.get("Furina"), Some(&20));
 }
+
+/// A saved ranking entry written before `startEnergy` existed (no such key in the JSON).
+fn old_ranked(entry_id: &str) -> miga_gcsim::analysis::Ranked {
+    serde_json::from_value(serde_json::json!({
+        "team": ["Furina"], "entryId": entry_id, "description": "", "submitter": "",
+        "created": 0, "publishedDps": 1.0, "variants": 1, "dps": 1.0, "sd": 0.0,
+        "characterDps": {}, "waits": {}, "iterations": 30,
+        "profile": {"reactions": {}, "amplified": {}, "elements": {}, "auras": {}},
+        "targets": 1,
+        "assumptions": {"targetLevel": 100}
+    }))
+    .unwrap()
+}
+
+#[test]
+fn refresh_fills_start_energy_on_old_analysis() {
+    // A custom rotation (`custom-…` id) with start_energy=0, as for KQM ones.
+    let entry = assumption_entry(
+        "custom-1",
+        "furina char lvl=90/90 cons=0 talent=9,9,9 +params=[start_energy=0];\n",
+    );
+    let mut ranked = vec![old_ranked("custom-1")];
+    assert!(ranked[0].assumptions.start_energy.is_empty());
+    miga_gcsim::analysis::refresh_assumptions(&mut ranked, &[entry], &furina_skirk_keys());
+    let a = &ranked[0].assumptions;
+    assert_eq!(a.start_energy.get("Furina"), Some(&0));
+}
+
+#[test]
+fn refresh_leaves_unknown_entries_alone() {
+    let mut ranked = vec![old_ranked("gone")];
+    miga_gcsim::analysis::refresh_assumptions(&mut ranked, &[], &furina_skirk_keys());
+    assert_eq!(ranked[0].assumptions.target_level, Some(100));
+}

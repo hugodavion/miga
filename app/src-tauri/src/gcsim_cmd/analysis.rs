@@ -196,6 +196,14 @@ pub fn gcsim_analysis(
     saved.current = guard
         .as_ref()
         .is_some_and(|a| fingerprint(a, fetched, &tag, &cids) == saved.fingerprint);
+    // Analyses saved before a field existed (start_energy) get it from the configs.
+    if let (Some(cache), Some(acc)) = (rotations(&app, &state)?, guard.as_ref()) {
+        miga_gcsim::analysis::refresh_assumptions(
+            &mut saved.analysis.ranked,
+            &cache.entries,
+            &owned_map(acc),
+        );
+    }
     Ok(Some(saved))
 }
 
