@@ -314,7 +314,22 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 /* Rotation tab: the fight gcsim played. */
 .rot { display: flex; flex-direction: column; gap: 8px; }
 .rot-seq { display: grid; gap: 6px; }
-.rot-turn { display: grid; grid-template-columns: 56px 96px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 0.85rem; }
+.rot-turn { display: grid; grid-template-columns: 52px 132px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 0.85rem; }
+.rot-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.rot-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rot-face { width: 22px; height: 22px; flex: none; }
+.rot-desc { margin: 0; padding: 6px 12px; border-left: 3px solid var(--line); color: var(--ink); font-size: 0.85rem; }
+.rot-share { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 20px; }
+.rot-share-row { display: grid; grid-template-columns: 22px 96px minmax(0, 1fr) 40px; gap: 8px; align-items: center; font-size: 0.85rem; }
+.rot-share-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rot-share-bar { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.rot-share-bar span { display: block; height: 100%; }
+.rot-share-pct { text-align: right; font-weight: 700; }
+.rot-timeline-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rot-timeline-head h4, .rot h4 { margin: 4px 0 0; }
+.rot-repeat { display: grid; gap: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.rot-repeat-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rot-repeat-times { font-weight: 700; font-size: 0.8rem; color: var(--gold); white-space: nowrap; }
 .rot-acts { display: flex; flex-wrap: wrap; gap: 4px; }
 .rot-pill { display: inline-flex; gap: 4px; align-items: baseline; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); font-size: 0.78rem; }
 .rot-pill.skill { border-color: var(--gold); color: var(--gold); }
@@ -322,7 +337,7 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .rot-param { color: var(--muted); font-family: Consolas, monospace; font-size: 0.72rem; }
 .rot-svg { width: 100%; height: auto; }
 .rot-lane { fill: var(--ink); font-size: 11px; }
-.rot-axis { stroke: var(--line); }
+.rot-axis { stroke: var(--line); stroke-opacity: 0.5; }
 .rot-tick { fill: var(--muted); font-size: 10px; }
 .rot-mark rect { fill: var(--muted); }
 .rot-mark.skill rect { fill: var(--gold); }

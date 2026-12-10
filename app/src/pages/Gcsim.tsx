@@ -1053,7 +1053,8 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
         {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} potential={potential} />}
         {tab === "rotation" && <RotationTab t={t} lang={lang} entryId={r.entryId} potential={potential} author={potential && needsOptimise}
-          startEnergy={r.assumptions?.startEnergy} name={name} />}
+          startEnergy={r.assumptions?.startEnergy} name={name} description={r.description}
+          characterDps={r.characterDps} fights={r.iterations} element={element} />}
         {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential} />}
         </>)}
       </div>
