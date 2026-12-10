@@ -172,3 +172,26 @@ describe("Potential elsewhere", () => {
     expect(await screen.findByText(t.ro_notOptimised)).toBeTruthy();
   });
 });
+
+describe("Full-energy filter", () => {
+  // `b1` (Skirk's only team) is an author rotation that starts a character at 0 energy.
+  const zero = () => ALL.map((r) => (r.entryId === "b1" ? { ...r, assumptions: { startEnergy: { Skirk: 0 } } } : r));
+
+  it("hides rotations that do not start with full energy by default, and says how many", async () => {
+    mocks.analysisFor = () => analysis(zero());
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(3)); // Furina's three best; b1 is hidden
+    const box = screen.getByLabelText(t.gc_fullEnergyOnly) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(screen.getAllByText(fill(t.gc_fullEnergyHidden, { n: 1 })).length).toBeGreaterThan(0);
+  });
+
+  it("shows them again when the box is unchecked", async () => {
+    mocks.analysisFor = () => analysis(zero());
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(3));
+    fireEvent.click(screen.getByLabelText(t.gc_fullEnergyOnly));
+    await waitFor(() => expect(rows()).toBe(4)); // b1 is back
+    expect(sessionStorage.getItem("teams-full-energy")).toBe("0");
+  });
+});

@@ -1,3 +1,4 @@
+import { keepStart } from "../energy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getCachedCharacterStats, setCachedCharacterStats } from "../advice";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type PotentialBuild, type Problem, type Ranked } from "../api";
@@ -51,7 +52,7 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
       api.gcsimAnalysis(true, true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
-      const ranked = (cur?.analysis.ranked.length ? cur : pot)?.analysis.ranked.filter((r) => (r.targets ?? 1) === 1) ?? [];
+      const ranked = keepStart((cur?.analysis.ranked.length ? cur : pot)?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
       const map = new Map<string, { dps: number; rank: number }>();
       ranked.forEach((r, i) => {
         for (const c of r.team) {
@@ -452,8 +453,8 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
       api.gcsimAnalysis(true, true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
-      const cAll = (cur?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
-      const pAll = (pot?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
+      const cAll = keepStart(cur?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
+      const pAll = keepStart(pot?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));
       const withTarget = (all: Ranked[]) => {
         const top = all.slice(0, 8);
         if (charCtx?.entryId && !top.some((r) => r.entryId === charCtx.entryId)) {

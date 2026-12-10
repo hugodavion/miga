@@ -3,6 +3,7 @@ import type { Ranked } from "../api";
 import { strings } from "../i18n";
 import { reactionName, elementName, auraName } from "../names";
 import { abyssPairs } from "../pairs";
+import { startsFull } from "../energy";
 import { errorText, num, problemText } from "../ui";
 
 const fr = strings.fr;
@@ -87,5 +88,16 @@ describe("errorText network humanization", () => {
     expect(errorText(strings.en, "downloaded file does not match gcsim v2.50.0 (size or SHA-256): removed"))
       .toContain("SHA-256");
     expect(errorText(strings.en, "custom local message")).toBe("custom local message");
+  });
+});
+
+describe("startsFull", () => {
+  it("a missing or empty startEnergy is a full start", () => {
+    expect(startsFull({ assumptions: {} } as unknown as Ranked)).toBe(true);
+    expect(startsFull({ assumptions: { startEnergy: {} } } as unknown as Ranked)).toBe(true);
+    expect(startsFull({} as unknown as Ranked)).toBe(true);
+  });
+  it("any start_energy written by the author is not a full start", () => {
+    expect(startsFull({ assumptions: { startEnergy: { Furina: 0 } } } as unknown as Ranked)).toBe(false);
   });
 });

@@ -7,6 +7,7 @@ import { Bars, Ring } from "../charts";
 import { fill, tr, type Strings } from "../i18n";
 import { auraName, elementName, reactionName } from "../names";
 import { errorText, Loading, margin, Margin, notOptimizableText, onArrows, Step } from "../ui";
+import { FULL_ENERGY_KEY, fullEnergyOnly, startsFull } from "../energy";
 import { carryOf, groupByCarry, optimizeEta, PER_CARRY } from "../potential";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { consSigLabel } from "../signatures";
@@ -87,6 +88,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const [ownedOnly, setOwnedOnlyState] = useState<boolean>(() => potential && sessionStorage.getItem("teams-owned-only") === "1");
   const setOwnedOnly = (v: boolean) => { sessionStorage.setItem("teams-owned-only", v ? "1" : "0"); setAnalysisError(null); setOwnedOnlyState(v); };
   const ownedMode = potential && ownedOnly;
+  // Rotations whose author does not start with full energy are hidden unless unchecked.
+  const [fullOnly, setFullOnlyState] = useState<boolean>(fullEnergyOnly);
+  const setFullOnly = (v: boolean) => { sessionStorage.setItem(FULL_ENERGY_KEY, v ? "1" : "0"); setFullOnlyState(v); };
   const [otherSaved, setOtherSaved] = useState<SavedAnalysis | null>(null);
   const [customs, setCustoms] = useState<CustomRotation[]>([]);
   const [customDesc, setCustomDesc] = useState("");
@@ -226,6 +230,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     const q = searchQuery.trim().toLowerCase();
     const base = ranked.filter((r) => {
       if ((r.targets ?? 1) !== activeTargets) return false;
+      if (fullOnly && !startsFull(r)) return false;
       if (withChar && !r.team.includes(withChar)) return false;
       if (excludedChars.length > 0 && excludedChars.some((ex) => r.team.includes(ex))) return false;
       if (reactionFilter && !reactionsOf(r.profile).some(([rk]) => rk === reactionFilter)) return false;
@@ -259,7 +264,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       });
     }
     return dedup;
-  }, [ranked, activeTargets, withChar, excludedChars, reactionFilter, favOnly, favorites, customOnly, noErStall, searchQuery, onePerCarry, sortBy, t, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ranked, activeTargets, withChar, excludedChars, reactionFilter, favOnly, favorites, customOnly, noErStall, searchQuery, onePerCarry, sortBy, t, view, fullOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // Potential: the best teams of each main DPS (never ten of the account's best DPS).
   const groups = useMemo(() => (potential ? groupByCarry(filtered, activeTargets, PER_CARRY) : []), [potential, filtered, activeTargets]);
   const hasCustomRanked = useMemo(() => ranked.some((r) => r.entryId.startsWith("custom-")), [ranked]);
@@ -292,6 +297,16 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
         {t.gc_ownedOnly}
       </label>
       <p className="small muted" style={{ margin: "2px 0 0" }}>{t.gc_ownedOnlyHelp}</p>
+    </div>
+  );
+  const energyHidden = ranked.filter((r) => (r.targets ?? 1) === activeTargets && !startsFull(r)).length;
+  const fullBox = ready && (
+    <div>
+      <label className="small" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+        <input type="checkbox" checked={fullOnly} disabled={locked} onChange={(e) => setFullOnly(e.target.checked)} />
+        {t.gc_fullEnergyOnly}
+      </label>
+      {fullOnly && energyHidden > 0 && <p className="small muted" style={{ margin: "2px 0 0" }}>{fill(t.gc_fullEnergyHidden, { n: energyHidden })}</p>}
     </div>
   );
   const optimizing = busy === "optimize" && optimize;
@@ -358,6 +373,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             </section>
           )}
           {ownedBox}
+          {fullBox}
           {showProgress && (
             <div className="gc-progress">
               <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
@@ -391,6 +407,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               {optimizeProgress}
               {error && <p className="small warn" style={{ margin: 0 }}>{error}</p>}
               {ownedBox}
+              {fullBox}
               {potential && (
                 <div>
                   {allPending.length > 0 && (
@@ -978,7 +995,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
                   )}
                 </span>
               )}
-              {r.assumptions && (r.assumptions.targetLevel != null || r.assumptions.energyInterval || Object.keys(r.assumptions.constellations ?? {}).length > 0) && (
+              {r.assumptions && (r.assumptions.targetLevel != null || r.assumptions.energyInterval || Object.keys(r.assumptions.startEnergy ?? {}).length > 0 || Object.keys(r.assumptions.constellations ?? {}).length > 0) && (
                 <div className="small muted" style={{ marginTop: 6 }}>
                   <strong>{t.gc_assumptions} :</strong>{" "}
                   {[
@@ -1000,6 +1017,9 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
                       : null,
                     r.assumptions.energyInterval
                       ? " · " + fill(t.gc_assumpEnergy, { iv: r.assumptions.energyInterval })
+                      : null,
+                    Object.keys(r.assumptions.startEnergy ?? {}).length > 0
+                      ? " · " + fill(t.gc_startEnergyZero, { names: Object.entries(r.assumptions.startEnergy ?? {}).map(([k, v]) => `${name(k)} ${v}`).join(", ") })
                       : null,
                   ]}
                 </div>

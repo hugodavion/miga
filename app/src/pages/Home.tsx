@@ -1,3 +1,4 @@
+import { keepStart } from "../energy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Nav } from "../App";
 import { runAnalysisAction, setPotentialMode, useAnalysisStore } from "../analysis_store";
@@ -64,7 +65,7 @@ export function Home(p: Props) {
   const saved = potential ? potSaved : curSaved;
   const otherHasRanking = potential ? !!(curSaved?.analysis.ranked.length) : !!(potSaved?.analysis.ranked.length);
   // Home speaks of single-target fights only; multi-target ones are in "My teams".
-  const ranked = (saved?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
+  const ranked = keepStart(saved?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
   const showingPotential = potential;
   const best = ranked[0];
 
