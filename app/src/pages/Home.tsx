@@ -136,9 +136,10 @@ export function Home(p: Props) {
                 <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, best.dps / Math.max(best.publishedDps, 1)) * 100}%` }} /></span>
                 <span className="small">{fill(t.hm_vsAuthor, { pct: `${Math.round((best.dps / Math.max(best.publishedDps, 1)) * 100)} %`, dps: fmt(best.publishedDps, lang) })}</span>
                 {saved && !saved.current && (
-                  <div className="row" style={{ marginTop: 4, gap: 8 }}>
+                  <div style={{ marginTop: 4, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
+                    {/* Stacked: the column is narrow, side by side the button broke over three lines. */}
                     <span className="small warn">{t.gc_analysisStale}</span>
-                    <button className="btn small" onClick={() => {
+                    <button className="btn small" style={{ whiteSpace: "nowrap" }} onClick={() => {
                       runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential, false), (e) => errorText(t, e, name), showingPotential);
                       p.nav.openTeams(null, null, showingPotential);
                     }}>{t.gc_reanalyze}</button>
