@@ -137,9 +137,36 @@ pub fn run_cancellable(
     limit: std::time::Duration,
     cancel: Option<&std::sync::atomic::AtomicBool>,
 ) -> Result<SimResult, RunError> {
+    let json = run_to_file(gcsim, config, workdir, "-out", "result.json", limit, cancel)?;
+    read_result(&json).map_err(RunError::Result)
+}
+
+/// Runs gcsim with `-sample`: the log of one fight, as gcsim's own text. The caller
+/// asks for a single fight (`with_iterations(config, 1)`); the file is removed once read.
+pub fn run_sample(
+    gcsim: &Path,
+    config: &str,
+    workdir: &Path,
+    limit: std::time::Duration,
+    cancel: Option<&std::sync::atomic::AtomicBool>,
+) -> Result<String, RunError> {
+    run_to_file(gcsim, config, workdir, "-sample", "sample.json", limit, cancel)
+}
+
+/// Runs gcsim on `config` in `workdir` with `flag out_name` (`-out` or `-sample`),
+/// stopping it after `limit` or when `cancel` is set, and returns the file it wrote.
+fn run_to_file(
+    gcsim: &Path,
+    config: &str,
+    workdir: &Path,
+    flag: &str,
+    out_name: &str,
+    limit: std::time::Duration,
+    cancel: Option<&std::sync::atomic::AtomicBool>,
+) -> Result<String, RunError> {
     std::fs::create_dir_all(workdir).map_err(|e| RunError::Io(e.to_string()))?;
     let cfg: PathBuf = workdir.join("config.txt");
-    let out: PathBuf = workdir.join("result.json");
+    let out: PathBuf = workdir.join(out_name);
     let _ = std::fs::remove_file(&out);
     std::fs::write(&cfg, config).map_err(|e| RunError::Io(e.to_string()))?;
     let mut cmd = Command::new(gcsim);
@@ -154,7 +181,7 @@ pub fn run_cancellable(
     let mut child = cmd
         .arg("-c")
         .arg(&cfg)
-        .arg("-out")
+        .arg(flag)
         .arg(&out)
         .arg("-nb")
         .current_dir(workdir)
@@ -187,8 +214,10 @@ pub fn run_cancellable(
         let msg = std::fs::read_to_string(&log).unwrap_or_default();
         return Err(RunError::Gcsim(msg.trim().to_string()));
     }
-    let json = std::fs::read_to_string(&out).map_err(|e| RunError::Io(e.to_string()))?;
-    read_result(&json).map_err(RunError::Result)
+    let text = std::fs::read_to_string(&out).map_err(|e| RunError::Io(e.to_string()))?;
+    // The raw sample is several MB of log: only the extract is kept by the caller.
+    let _ = std::fs::remove_file(&out);
+    Ok(text)
 }
 
 /// Port on which gcsim serves a result to its viewer (`-s`).

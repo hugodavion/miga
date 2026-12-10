@@ -116,8 +116,14 @@ export interface SimStat { mean: number; sd: number; min: number; max: number }
 /** What gcsim measured for a team: reactions per fight; share of damage amplified, by element; aura uptime (0–1). */
 export interface Profile { reactions: Record<string, number>; amplified: Record<string, number>; elements: Record<string, number>; auras: Record<string, number> }
 export interface SimView { result: { simVersion: string; iterations: number; duration: number; dps: SimStat; characterDps: Record<string, SimStat>; waits: Record<string, Record<string, number>>; profile: Profile } }
+/** One action gcsim executed in the sample fight (params as gcsim logged them, e.g. "hold=1"). */
+export interface SampleAction { character: string; action: string; params: string[]; at: number }
+/** One fight gcsim played with a rotation (`-sample`). */
+export interface RotationSample { seed: string; simVersion: string; duration: number; actions: SampleAction[] }
 export interface KqmAssumptions {
   constellations?: Record<string, number>;
+  /** GOOD key → start_energy the author wrote; missing/empty = everyone starts full. */
+  startEnergy?: Record<string, number>;
   targetLevel?: number | null;
   targetResist?: number | null;
   energyInterval?: string | null;
@@ -222,6 +228,7 @@ export const api = {
   gcsimCacheInfo: () => invoke<CacheInfo>("gcsim_cache_info"),
   gcsimCacheClear: () => invoke<CacheInfo>("gcsim_cache_clear"),
   gcsimConfig: (entryId: string, potential = false, maxLevels = false) => invoke<string>("gcsim_config", { entryId, potential, maxLevels }),
+  gcsimRotationSample: (entryId: string, potential: boolean, author: boolean, run: boolean) => invoke<RotationSample | null>("gcsim_rotation_sample", { entryId, potential, author, run }),
   gcsimView: (entryId: string, potential = false, maxLevels = false) => invoke<void>("gcsim_view", { entryId, potential, maxLevels }),
   kqmOpen: (entryId: string) => invoke<void>("kqm_open", { entryId }),
   openTeyvatMe: () => invoke<void>("open_teyvat_me"),

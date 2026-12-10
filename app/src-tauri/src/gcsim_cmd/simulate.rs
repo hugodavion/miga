@@ -151,6 +151,77 @@ pub async fn gcsim_simulate(
     .map_err(|e| e.to_string())?
 }
 
+/// One fight gcsim played with a rotation (`-sample`), for the Rotation tab. The
+/// configuration is the one shown in "Config gcsim" (the player's builds, or the
+/// optimised team in Potential mode) or, with `author`, the published one as is.
+/// `run == false` only returns what was kept for this exact configuration; `run`
+/// plays one fight (a second or so) and keeps the extract.
+#[tauri::command]
+pub async fn gcsim_rotation_sample(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    entry_id: String,
+    potential: Option<bool>,
+    author: Option<bool>,
+    run: bool,
+) -> CmdResult<Option<miga_gcsim::sample::RotationSample>> {
+    use miga_gcsim::sample::RotationSample;
+    let gcsim = gcsim(&app, &state)?;
+    let (cfg, by_key) = if author.unwrap_or(false) {
+        let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
+        let entry = cache
+            .entries
+            .iter()
+            .find(|e| e.id == entry_id)
+            .ok_or("configuration not found")?;
+        // Names are mapped to GOOD keys when an export is loaded; else kept as gcsim's.
+        let keys = account(&state).map(|a| owned_map(&a)).unwrap_or_default();
+        (entry.config.clone(), keys)
+    } else {
+        entry_config(&app, &state, &entry_id, RANK_ITERATIONS, potential.unwrap_or(false))?
+    };
+    let cfg = miga_gcsim::with_iterations(&cfg, 1);
+    let key = miga_gcsim::analysis::config_key(&cfg);
+    let tag = active_release(&app)?.tag.to_string();
+    let store = data_dir(&app)?
+        .join("gcsim")
+        .join(format!("rotation-samples-{tag}.json"));
+    let read_store = move |p: &std::path::Path| -> BTreeMap<String, RotationSample> {
+        std::fs::read_to_string(p)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default()
+    };
+    if let Some(kept) = read_store(&store).get(&key) {
+        return Ok(Some(kept.clone()));
+    }
+    if !run {
+        return Ok(None);
+    }
+    let work = data_dir(&app)?.join("gcsim").join("runs").join("sample");
+    let cancel = state.cancel.clone();
+    cancel.store(false, Ordering::SeqCst);
+    tauri::async_runtime::spawn_blocking(move || {
+        let json = miga_gcsim::run::run_sample(
+            &gcsim,
+            &cfg,
+            &work,
+            std::time::Duration::from_secs(60),
+            Some(&cancel),
+        )?;
+        let sample = miga_gcsim::sample::read_sample(&json, &tag, &by_key)
+            .map_err(|message| CmdError::Other { message })?;
+        let mut all = read_store(&store);
+        all.insert(key, sample.clone());
+        if let Ok(t) = serde_json::to_string(&all) {
+            let _ = std::fs::write(&store, t);
+        }
+        Ok(Some(sample))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Opens one rotation's page on the KQM Sim Database (https://db.kqm.gg/db/<id>) in
 /// the default browser. Nothing from the account is sent: only the public id.
 #[tauri::command]

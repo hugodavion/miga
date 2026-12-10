@@ -333,6 +333,7 @@ pub fn run() {
             gcsim_cmd::analysis::gcsim_cache_clear,
             gcsim_cmd::simulate::gcsim_config,
             gcsim_cmd::simulate::gcsim_view,
+            gcsim_cmd::simulate::gcsim_rotation_sample,
             gcsim_cmd::simulate::kqm_open,
             gcsim_cmd::simulate::open_teyvat_me,
             gcsim_cmd::simulate::gcsim_character_config,
