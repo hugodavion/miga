@@ -27,6 +27,10 @@ pub struct KqmAssumptions {
     /// Free energy particles line summary (e.g. `"480-720f, +1"`).
     #[serde(default)]
     pub energy_interval: Option<String>,
+    /// GOOD character key → `start_energy` the author wrote for it. Empty = every
+    /// character starts with full energy (gcsim's default, measured on v2.50.0).
+    #[serde(default)]
+    pub start_energy: BTreeMap<String, u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -380,6 +384,7 @@ pub fn entry_assumptions(entry: &Entry, by_key: &BTreeMap<String, String>) -> Kq
     let mut target_level = None;
     let mut target_resist = None;
     let mut energy_interval = None;
+    let start_energy = entry_start_energy(entry, by_key);
     for line in entry.config.lines() {
         let t = line.trim();
         if t.starts_with("target ") && target_level.is_none() {
@@ -416,7 +421,34 @@ pub fn entry_assumptions(entry: &Entry, by_key: &BTreeMap<String, String>) -> Kq
         target_level,
         target_resist,
         energy_interval,
+        start_energy,
     }
+}
+
+/// `start_energy=N` the author put in a `char` line's `+params=[...]`, per GOOD key.
+/// Comments are ignored; a character without the parameter starts full.
+fn entry_start_energy(entry: &Entry, by_key: &BTreeMap<String, String>) -> BTreeMap<String, u32> {
+    let mut out = BTreeMap::new();
+    for line in entry.config.lines() {
+        let code = crate::kqm::strip_comment(line);
+        let mut words = code.split_whitespace();
+        let (Some(key), Some("char")) = (words.next(), words.next()) else {
+            continue;
+        };
+        let Some(start) = code.find("+params=[") else {
+            continue;
+        };
+        let inner = &code[start + "+params=[".len()..];
+        let inner = inner.split(']').next().unwrap_or("");
+        for p in inner.split(',') {
+            if let Some(v) = p.trim().strip_prefix("start_energy=")
+                && let Ok(n) = v.trim().parse::<u32>()
+            {
+                out.insert(by_key.get(key).cloned().unwrap_or_else(|| key.to_string()), n);
+            }
+        }
+    }
+    out
 }
 
 /// Returns a copy of `acc` where every member of `team` is raised to level 90 /

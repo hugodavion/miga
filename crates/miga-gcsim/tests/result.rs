@@ -399,3 +399,63 @@ fn reports_why_a_variant_is_left_out_of_the_ranking() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].dps, 20_000.0);
 }
+
+/// Builds a minimal KQM entry around `config` for the assumption tests.
+fn assumption_entry(id: &str, config: &str) -> miga_gcsim::kqm::Entry {
+    miga_gcsim::kqm::Entry {
+        id: id.into(),
+        config: config.into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["furina".into(), "skirk".into()],
+        published_dps: 1.0,
+        target_count: 1,
+        valid: true,
+        sim_duration: 90.0,
+    }
+}
+
+fn furina_skirk_keys() -> std::collections::BTreeMap<String, String> {
+    std::collections::BTreeMap::from([
+        ("furina".into(), "Furina".into()),
+        ("skirk".into(), "Skirk".into()),
+    ])
+}
+
+#[test]
+fn start_energy_read_per_character() {
+    let entry = assumption_entry(
+        "a",
+        "furina char lvl=90/90 cons=0 talent=9,9,9 +params=[start_energy=0];
+         skirk char lvl=90/90 cons=0 talent=9,9,9;
+",
+    );
+    let a = miga_gcsim::analysis::entry_assumptions(&entry, &furina_skirk_keys());
+    assert_eq!(a.start_energy.get("Furina"), Some(&0));
+    assert!(!a.start_energy.contains_key("Skirk"));
+}
+
+#[test]
+fn start_energy_ignores_comments() {
+    let entry = assumption_entry(
+        "a",
+        "# furina char lvl=90/90 cons=0 talent=9,9,9 +params=[start_energy=0];
+         furina char lvl=90/90 cons=0 talent=9,9,9;
+",
+    );
+    let a = miga_gcsim::analysis::entry_assumptions(&entry, &furina_skirk_keys());
+    assert!(a.start_energy.is_empty());
+}
+
+#[test]
+fn start_energy_with_other_params() {
+    let entry = assumption_entry(
+        "a",
+        "furina char lvl=90/90 cons=0 talent=9,9,9 +params=[foo=1,start_energy=20];
+",
+    );
+    let a = miga_gcsim::analysis::entry_assumptions(&entry, &furina_skirk_keys());
+    assert_eq!(a.start_energy.get("Furina"), Some(&20));
+}
