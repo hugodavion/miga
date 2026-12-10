@@ -138,14 +138,15 @@ export function Home(p: Props) {
                 {saved && !saved.current && (
                   <div className="row" style={{ marginTop: 4, gap: 8 }}>
                     <span className="small warn">{t.gc_analysisStale}</span>
-                    <button className="btn ghost small" onClick={() => {
+                    <button className="btn small" onClick={() => {
                       runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential, false), (e) => errorText(t, e, name), showingPotential);
                       p.nav.openTeams(null, null, showingPotential);
                     }}>{t.gc_reanalyze}</button>
                   </div>
                 )}
               </div>
-              <button className="btn" onClick={() => p.nav.openTeams(null, best.entryId, showingPotential)}>{t.hm_openTeams}</button>
+              {/* An out-of-date ranking makes "recompute" the action to take: the link to the teams steps back. */}
+              <button className={saved && !saved.current ? "btn ghost" : "btn"} onClick={() => p.nav.openTeams(null, best.entryId, showingPotential)}>{t.hm_openTeams}</button>
             </div>
           </div>
 

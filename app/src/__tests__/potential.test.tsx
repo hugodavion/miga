@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImportView, PotentialBuild, Ranked, SavedAnalysis } from "../api";
 import { fill, strings } from "../i18n";
+import { num } from "../ui";
 
 const t = strings.fr;
 
@@ -159,7 +160,34 @@ describe("Potential teams", () => {
   });
 });
 
+describe("Potential detail", () => {
+  it("an optimised team shows the DPS with the player's gear as the big number", async () => {
+    mocks.builds = { a1: build("a1", 82000) };
+    render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-big")?.textContent).toBe(num(82000, "fr")));
+    const box = document.querySelector(".tm-detail-dps")?.textContent ?? "";
+    expect(box).toContain(t.gc_withGear);
+    expect(box).toContain(t.gc_pubBuild);
+    expect(box).toContain(num(100000, "fr"));
+  });
+
+  it("a team not optimised keeps the published build as the big number", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-big")?.textContent).toBe(num(100000, "fr")));
+  });
+});
+
 describe("Potential elsewhere", () => {
+  it("Home puts Recompute first when the ranking is out of date", async () => {
+    mocks.analysisFor = () => ({ ...(analysis(ALL) as SavedAnalysis), current: false });
+    setPotentialMode(true);
+    render(<Home {...({ t, lang: "fr", view, nav } as unknown as Parameters<typeof Home>[0])} />);
+    const redo = await screen.findByText(t.gc_reanalyze);
+    expect(redo.className.split(" ")).not.toContain("ghost");
+    expect(screen.getByText(t.hm_openTeams).className.split(" ")).toContain("ghost");
+    setPotentialMode(false);
+  });
+
   it("Home top 5 in Potential is labelled as the published build", async () => {
     setPotentialMode(true);
     render(<Home {...({ t, lang: "fr", view, nav } as unknown as Parameters<typeof Home>[0])} />);

@@ -870,12 +870,19 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           )}
         </div>
         <div className="tm-detail-dps">
-          {potential && <div className="small muted">{precise ? t.gc_withGear : ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</div>}
-          <div className="tm-big">{fmt(dps / tg, lang)}</div>
-          {potential && build && !build.notOptimizable && !precise && (
-            <div className="small"><strong>{fmt(build.dps / tg, lang)}</strong> <span className="muted">{t.gc_withGear}</span></div>
-          )}
-          <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(sd, fights) / tg, lang), total: fmt(dps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(sd, fights)} it={fights} /> · {fill(t.wp_fights, { n: fmt(fights, lang) })}</>}</div>
+          {(() => {
+            // Potential: once optimised, the DPS with the player's own gear is the one that
+            // matters to them, so it is the big number; the published build goes below.
+            const gear = potential && build && !build.notOptimizable && !precise ? build : null;
+            const bigDps = gear?.dps ?? dps, bigSd = gear?.sd ?? sd, bigFights = gear?.iterations ?? fights;
+            const pubLabel = ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild;
+            return (<>
+              {potential && <div className="small muted">{gear || precise ? t.gc_withGear : pubLabel}</div>}
+              <div className="tm-big">{fmt(bigDps / tg, lang)}</div>
+              {gear && <div className="small"><strong>{fmt(dps / tg, lang)}</strong> <span className="muted">{pubLabel}</span></div>}
+              <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(bigSd, bigFights) / tg, lang), total: fmt(bigDps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(bigSd, bigFights)} it={bigFights} /> · {fill(t.wp_fights, { n: fmt(bigFights, lang) })}</>}</div>
+            </>);
+          })()}
         </div>
       </div>
 
