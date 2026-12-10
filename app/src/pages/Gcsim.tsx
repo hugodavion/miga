@@ -189,7 +189,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, sortBy, targets }));
     } catch { /* ignore */ }
   }, [filterKey, withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, sortBy, targets]);
-  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || reactionFilter || onePerCarry || favOnly || customOnly || noErStall || sortBy !== "dps");
+  const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || reactionFilter || onePerCarry || favOnly || customOnly || noErStall || !fullOnly || sortBy !== "dps");
   const resetFilters = () => {
     setWithChar("");
     setExcludedChars([]);
@@ -301,14 +301,15 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     </div>
   );
   const energyHidden = ranked.filter((r) => (r.targets ?? 1) === activeTargets && !startsFull(r)).length;
-  const fullBox = ready && (
-    <div>
-      <label className="small" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+  // A filter like the others: lives in the filter block, says how many rotations it hides.
+  const fullBox = (
+    <>
+      <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
         <input type="checkbox" checked={fullOnly} disabled={locked} onChange={(e) => setFullOnly(e.target.checked)} />
         {t.gc_fullEnergyOnly}
       </label>
-      {fullOnly && energyHidden > 0 && <p className="small muted" style={{ margin: "2px 0 0" }}>{fill(t.gc_fullEnergyHidden, { n: energyHidden })}</p>}
-    </div>
+      {fullOnly && energyHidden > 0 && <p className="small muted" style={{ margin: 0, flexBasis: "100%" }}>{fill(t.gc_fullEnergyHidden, { n: energyHidden })}</p>}
+    </>
   );
   const optimizing = busy === "optimize" && optimize;
   const optEta = optimizing ? optimizeEta(optimize.seconds, optimize.teams - optimize.finished) : null;
@@ -374,7 +375,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             </section>
           )}
           {ownedBox}
-          {fullBox}
           {showProgress && (
             <div className="gc-progress">
               <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
@@ -408,7 +408,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               {optimizeProgress}
               {error && <p className="small warn" style={{ margin: 0 }}>{error}</p>}
               {ownedBox}
-              {fullBox}
               {potential && (
                 <div>
                   {allPending.length > 0 && (
@@ -476,6 +475,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   <input type="checkbox" checked={noErStall} onChange={(e) => setNoErStall(e.target.checked)} />
                   {fill(t.gc_noErStall, { s: WAIT_NOTICE_S })}
                 </label>
+                {fullBox}
                 <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as "dps" | "gap")} aria-label={t.gc_sortDps}>
                   <option value="dps">{t.gc_sortDps}</option>
                   <option value="gap">{t.gc_sortGap}</option>
@@ -699,7 +699,7 @@ function TeamRow({ r, rank, best, t, lang, name, element, inGame = false, on, on
       <span className={`tm-medal m${rank}`}>{rank}</span>
       <span className="tm-names">
         {r.team.map((k) => (
-          <span key={k} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>
+          <span key={k} title={name(k)} className={`tm-name ${k === carry ? "carry" : ""}`} style={{ borderColor: `var(--${element[k] || "ash"}, var(--ash))` }}>
             <GameIcon src={iconUrl(icons, k)} className="gm-avatar" /> {name(k)}
           </span>
         ))}
