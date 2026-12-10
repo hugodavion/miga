@@ -23,6 +23,7 @@ pub mod potential;
 pub mod profile;
 pub mod result;
 pub mod run;
+pub mod sample;
 
 pub use config::*;
 pub use result::*;
