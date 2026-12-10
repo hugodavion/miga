@@ -438,7 +438,7 @@ function Status({ t, lang, view, exportedAt }: { t: Strings; lang: Lang; view: I
   const e = view.extras;
   const locale = lang === "fr" ? "fr-FR" : "en-GB";
   const fmtDate = (s: number) => new Date(s * 1000).toLocaleDateString(locale, { day: "numeric", month: "long" });
-  const fmtTime = (s: number) => new Date(s * 1000).toLocaleString(locale, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const fmtTime = (s: number) => new Date(s * 1000).toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const builds = Object.values(view.builds);
   const lv90 = builds.filter((b) => b.level >= 90).length;
   const w90 = builds.filter((b) => (b.weapon?.level ?? 0) >= 90).length;

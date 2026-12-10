@@ -61,3 +61,13 @@ describe("elemental resonances", () => {
     expect(fr.resd_cryo).toContain("gelés ou affectés par l'élément Cryo");
   });
 });
+
+describe("French wording", () => {
+  it("speaks of the main DPS, not of a carry", () => {
+    expect(fr.gc_onePerCarry).not.toMatch(/carry/i);
+    expect(fr.ro_carryTag).not.toMatch(/carry/i);
+  });
+  it("names a missing weapon type without a gender guess", () => {
+    expect(fr.hm_unlockMissingWeapon).not.toContain("(e)");
+  });
+});

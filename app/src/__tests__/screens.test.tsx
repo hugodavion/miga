@@ -83,6 +83,12 @@ describe("screens", () => {
     expect(screen.getByText(/Amber apparaît deux fois/)).toBeTruthy();
   });
 
+  it("home: the export date says the month", () => {
+    const extras = { ...view.extras, exportedAt: Date.UTC(2026, 11, 27, 12) / 1000 };
+    render(<Home t={t} lang="fr" view={{ ...view, extras }} busy={false} error={null} onFile={() => {}} onForget={() => {}} nav={nav} />);
+    expect(screen.getByText(new RegExp(`${t.lastImport}.*déc`))).toBeTruthy();
+  });
+
   it("home: no resin, expedition or transformer tile, whose state changes after the export", () => {
     const extras = { ...view.extras, expeditions: [{ character: "Bennett", doneAt: 2 }], transformerReadyAt: 2 };
     render(<Home t={t} lang="fr" view={{ ...view, extras }} busy={false} error={null} onFile={() => {}} onForget={() => {}} nav={nav} />);
