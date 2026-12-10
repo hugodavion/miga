@@ -16,6 +16,7 @@ import { consSigLabel } from "../signatures";
 const WAIT_NOTICE_S = 3;
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { Compare, ConfigView, SourceBar } from "./gcsim/CompareTab";
+import { RotationTab } from "./gcsim/RotationTab";
 import { count, fmt, pct, reactionsOf, sorted } from "./gcsim/shared";
 
 export { WeaponTest };
@@ -676,7 +677,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
 }
 
 /** Tabs of a team's detail; the one open stays open when another team is picked. */
-const TABS = ["overview", "solver", "weapons", "artifacts", "sets", "progression", "compare", "config"] as const;
+const TABS = ["overview", "solver", "weapons", "artifacts", "sets", "progression", "compare", "rotation", "config"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Reactions shown on a list row (the detail shows them all). */
@@ -1051,6 +1052,8 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
         {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} potential={potential} />}
+        {tab === "rotation" && <RotationTab t={t} lang={lang} entryId={r.entryId} potential={potential} author={potential && needsOptimise}
+          startEnergy={r.assumptions?.startEnergy} name={name} />}
         {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential} />}
         </>)}
       </div>

@@ -310,3 +310,21 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
   .tm-sidebar { flex: none; width: 100%; max-height: 46vh; }
   .tm-detail-pane { overflow: visible; }
 }
+
+/* Rotation tab: the fight gcsim played. */
+.rot { display: flex; flex-direction: column; gap: 8px; }
+.rot-seq { display: grid; gap: 6px; }
+.rot-turn { display: grid; grid-template-columns: 56px 96px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 0.85rem; }
+.rot-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.rot-pill { display: inline-flex; gap: 4px; align-items: baseline; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); font-size: 0.78rem; }
+.rot-pill.skill { border-color: var(--gold); color: var(--gold); }
+.rot-pill.burst { border-color: var(--red-hot); color: var(--red-hot); }
+.rot-param { color: var(--muted); font-family: Consolas, monospace; font-size: 0.72rem; }
+.rot-svg { width: 100%; height: auto; }
+.rot-lane { fill: var(--ink); font-size: 11px; }
+.rot-axis { stroke: var(--line); }
+.rot-tick { fill: var(--muted); font-size: 10px; }
+.rot-mark rect { fill: var(--muted); }
+.rot-mark.skill rect { fill: var(--gold); }
+.rot-mark.burst rect { fill: var(--red-hot); }
+.rot-mark text { fill: var(--black); font-size: 10px; font-weight: 700; }
