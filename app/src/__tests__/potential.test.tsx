@@ -32,9 +32,14 @@ const ALL = [
 // With "my weapons only": the teams whose weapons are not owned are gone.
 const OWNED_ONLY = [ALL[0], ALL[4]];
 
-const build = (entryId: string, dps: number, notOptimizable: PotentialBuild["notOptimizable"] = null): PotentialBuild => ({
-  entryId, team: FURINA, dps, sd: 300, iterations: 1000, members: [], created: 10, notOptimizable,
+const build = (entryId: string, dps: number, notOptimizable: PotentialBuild["notOptimizable"] = null, gear?: PotentialBuild["gear"]): PotentialBuild => ({
+  entryId, team: FURINA, dps, sd: 300, iterations: 1000, members: [], created: 10, notOptimizable, gear,
 });
+const GEAR: PotentialBuild["gear"] = [
+  { character: "Furina", weapon: "W1", refinement: 1, sets: [{ set: "S1", pieces: 4 }] },
+  { character: "Skirk", weapon: "W2", refinement: 5, sets: [{ set: "S1", pieces: 2 }, { set: "S2", pieces: 2 }] },
+];
+const gearText = () => document.querySelector(".tm-gear")?.textContent ?? "";
 
 const mocks = vi.hoisted(() => ({
   builds: {} as Record<string, unknown>,
@@ -159,6 +164,49 @@ describe("Potential teams", () => {
     render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
     expect(await screen.findByText(t.gc_optimizeFirst)).toBeTruthy();
     expect(mocks.weapons).not.toHaveBeenCalled();
+  });
+});
+
+describe("Potential gear in the list", () => {
+  it("an optimised team lists each member's weapon and sets", async () => {
+    mocks.builds = { a1: build("a1", 82000, null, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(gearText()).toContain("W1 R1"));
+    expect(gearText()).toContain("W2 R5");
+    expect(gearText()).toContain("S1 4");
+    expect(gearText()).toContain("S1 2 + S2 2");
+  });
+
+  it("the gear lines say the same piece can serve two teams", async () => {
+    mocks.builds = { a1: build("a1", 82000, null, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-gear")?.getAttribute("title")).toBe(t.gc_sameGearNote));
+  });
+
+  it("a team not yet optimised shows no gear, only its button", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(screen.getAllByText(t.gc_optimise).length).toBeGreaterThan(0));
+    expect(document.querySelector(".tm-gear")).toBeNull();
+  });
+
+  it("an optimised team without gear data shows its DPS and no line", async () => {
+    mocks.builds = { a1: build("a1", 82000) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-pot-line")?.textContent).toContain(num(82000, "fr")));
+    expect(document.querySelector(".tm-gear")).toBeNull();
+  });
+
+  it("a not optimisable team shows its reason and no gear", async () => {
+    mocks.builds = { a1: build("a1", 0, { kind: "noBuild", character: "Furina" }, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-pot-line .warn")).not.toBeNull());
+    expect(document.querySelector(".tm-gear")).toBeNull();
+  });
+
+  it("the group button counts the teams left once one is optimised", async () => {
+    mocks.builds = { a1: build("a1", 82000, null, GEAR), a2: build("a2", 81000, null, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    expect(await screen.findByText(t.gc_optimiseRestOne)).toBeTruthy();
   });
 });
 

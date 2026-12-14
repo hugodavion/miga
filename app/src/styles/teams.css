@@ -348,3 +348,13 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .rot-mark.skill rect { fill: var(--gold); }
 .rot-mark.burst rect { fill: var(--red-hot); }
 .rot-mark text { fill: var(--black); font-size: 10px; font-weight: 700; }
+
+/* Potential list: one card per main DPS; an optimised team lists each member's gear. */
+.tm-group { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 4px; margin-bottom: 10px; }
+.tm-group-who { display: inline-flex; align-items: center; gap: 6px; }
+.tm-group-who .gm-avatar { width: 22px; height: 22px; }
+.tm-pot-gear { font-size: 1.05rem; }
+.tm-gear { display: flex; flex-direction: column; gap: 3px; padding: 4px 10px 8px 44px; }
+.tm-gear-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; }
+.tm-gear-row .gm-avatar { width: 18px; height: 18px; }
+.tm-gear-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

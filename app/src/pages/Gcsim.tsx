@@ -10,6 +10,7 @@ import { errorText, Loading, margin, Margin, notOptimizableText, onArrows, Step 
 import { FULL_ENERGY_KEY, fullEnergyOnly, startsFull } from "../energy";
 import { carryOf, groupByCarry, optimizeEta, PER_CARRY } from "../potential";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
+import { GearLines } from "./gcsim/GearLines";
 import { consSigLabel } from "../signatures";
 
 /** Seconds of waiting per fight from which a team is flagged; always written on screen. */
@@ -161,6 +162,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   useEffect(() => { refresh(potential, maxLevels); }, [view, potential, maxLevels, epoch, ownedOnly]);
 
   const name = (k: string) => view?.names[k] ?? k;
+  const icons = useIcons();
   const element = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.element ?? ""])), [view]);
   const ownedCons = useMemo(() => Object.fromEntries((view?.audit.characters ?? []).map((c) => [c.key, c.constellation])), [view]);
   const savedComps = useMemo(
@@ -341,13 +343,21 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
         </button>
         {potential && (
           <div className="tm-pot-line small">
-            <span className="muted">{ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</span>
-            {b && !b.notOptimizable && (<><strong>{fmt(b.dps / (r.targets ?? 1), lang)}</strong><span className="muted">{t.gc_withGear}</span></>)}
+            {b && !b.notOptimizable ? (
+              // Optimised: the DPS with the player's own gear first, the published build under it.
+              <>
+                <span><strong className="tm-pot-gear">{fmt(b.dps / (r.targets ?? 1), lang)}</strong> <span className="muted">{t.gc_withGear}</span></span>
+                <span className="muted">{fmt(r.dps / (r.targets ?? 1), lang)} {ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</span>
+              </>
+            ) : (
+              <span className="muted">{ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</span>
+            )}
             {b?.notOptimizable && <span className="warn">{notOptimizableText(t, b.notOptimizable, name)}</span>}
             {!b && <span className="muted">{t.gc_notOptimised}</span>}
             {!b && <button className="btn ghost small" disabled={locked} onClick={() => optimise([r.entryId])}>{t.gc_optimise}</button>}
           </div>
         )}
+        {potential && b && !b.notOptimizable && <GearLines gear={b.gear ?? []} name={name} title={t.gc_sameGearNote} />}
       </li>
     );
   };
@@ -574,10 +584,13 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 return (
                   <section key={g.carry} className="tm-group">
                     <div className="row" style={{ marginTop: 6, justifyContent: "space-between", gap: 6 }}>
-                      <strong>{g.teams.length === 1 ? fill(t.gc_carryGroupOne, { who: name(g.carry) }) : fill(t.gc_carryGroup, { who: name(g.carry), n: g.teams.length })}</strong>
+                      <strong className="tm-group-who"><GameIcon src={iconUrl(icons, g.carry)} className="gm-avatar" />{g.teams.length === 1 ? fill(t.gc_carryGroupOne, { who: name(g.carry) }) : fill(t.gc_carryGroup, { who: name(g.carry), n: g.teams.length })}</strong>
                       {todo.length > 0 && (
                         <button className="btn ghost small" disabled={locked} onClick={() => optimise(todo)}>
-                          {todo.length === 1 ? t.gc_optimiseCarryOne : fill(t.gc_optimiseCarry, { n: todo.length })}
+                          {/* Once one team of the group is done, the button says how many are left. */}
+                          {todo.length === g.teams.length
+                            ? (todo.length === 1 ? t.gc_optimiseCarryOne : fill(t.gc_optimiseCarry, { n: todo.length }))
+                            : (todo.length === 1 ? t.gc_optimiseRestOne : fill(t.gc_optimiseRest, { n: todo.length }))}
                         </button>
                       )}
                     </div>
