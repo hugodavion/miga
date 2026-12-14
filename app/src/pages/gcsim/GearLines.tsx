@@ -5,8 +5,7 @@ import type { MemberGear } from "../../api";
 import { GameIcon, iconUrl, useIcons } from "../../icons_media";
 
 /** One line per member: face, weapon with refinement, set bonuses ("S 4", "A 2 + B 2").
- *  `title` is shown on hover (the same piece can serve two teams), after the full name
- *  on the weapon and set cells since a long name may be cut. Nothing when empty. */
+ *  `title` is shown on hover (the same piece can serve two teams). Nothing when empty. */
 export function GearLines({ gear, name, title }: {
   gear: MemberGear[];
   name: (k: string) => string;
@@ -22,10 +21,11 @@ export function GearLines({ gear, name, title }: {
         return (
           <div key={g.character} className="tm-gear-row">
             <GameIcon src={iconUrl(icons, g.character)} className="gm-avatar" />
-            <span title={`${weapon}\n${title}`}><GameIcon src={iconUrl(icons, g.weapon)} /> {weapon}</span>
-            <span title={`${sets}\n${title}`}>
-              {g.sets.map((s) => <GameIcon key={s.set} src={iconUrl(icons, s.set)} />)} {sets}
-            </span>
+            {/* Weapon then sets, wrapping to a second line rather than cutting a long name. */}
+            <div className="tm-gear-items">
+              <span><GameIcon src={iconUrl(icons, g.weapon)} /> {weapon}</span>
+              <span>{g.sets.map((s) => <GameIcon key={s.set} src={iconUrl(icons, s.set)} />)} {sets}</span>
+            </div>
           </div>
         );
       })}
