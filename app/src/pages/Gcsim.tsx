@@ -199,6 +199,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     setFavOnly(false);
     setCustomOnly(false);
     setNoErStall(false);
+    setFullOnly(true); // its default is on: the reset button shows whenever it is off
     setSortBy("dps");
   };
   // Ranks within each number of targets (the ranking lists 1 target first, then 2…).

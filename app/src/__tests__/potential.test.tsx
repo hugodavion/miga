@@ -222,4 +222,15 @@ describe("Full-energy filter", () => {
     await waitFor(() => expect(rows()).toBe(4)); // b1 is back
     expect(sessionStorage.getItem("teams-full-energy")).toBe("0");
   });
+
+  it("\"Reset filters\" puts the box back to its default (checked)", async () => {
+    mocks.analysisFor = () => analysis(zero());
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(3));
+    fireEvent.click(screen.getByLabelText(t.gc_fullEnergyOnly));
+    await waitFor(() => expect(rows()).toBe(4));
+    fireEvent.click(screen.getAllByText(t.gc_resetFilters)[0]);
+    await waitFor(() => expect(rows()).toBe(3));
+    expect((screen.getByLabelText(t.gc_fullEnergyOnly) as HTMLInputElement).checked).toBe(true);
+  });
 });
