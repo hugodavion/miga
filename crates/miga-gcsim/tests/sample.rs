@@ -60,3 +60,24 @@ fn unknown_name_kept_verbatim() {
 fn bad_json_is_an_error() {
     assert!(read_sample("{", "v", &BTreeMap::new()).is_err());
 }
+
+#[test]
+fn empty_brackets_give_no_params() {
+    let json = r#"{"seed": "1", "character_details": [{"name": "skirk"}],
+      "logs": [{"char_index": 0, "event": "action", "frame": 0, "msg": "executed skill[]"}]}"#;
+    let s = read_sample(json, "v", &BTreeMap::new()).unwrap();
+    assert!(s.actions[0].params.is_empty());
+}
+
+#[test]
+fn an_action_without_character_or_frame_is_left_out_not_guessed() {
+    let json = r#"{"seed": "1", "character_details": [{"name": "skirk"}, {"name": "furina"}],
+      "logs": [
+        {"event": "action", "frame": 0, "msg": "executed burst"},
+        {"char_index": 1, "event": "action", "msg": "executed skill"},
+        {"char_index": 1, "event": "action", "frame": 60, "msg": "executed attack"}
+      ]}"#;
+    let s = read_sample(json, "v", &BTreeMap::new()).unwrap();
+    let got: Vec<_> = s.actions.iter().map(|a| (a.character.as_str(), a.action.as_str())).collect();
+    assert_eq!(got, vec![("furina", "attack")]);
+}

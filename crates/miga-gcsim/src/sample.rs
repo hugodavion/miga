@@ -62,7 +62,12 @@ pub fn read_sample(
         let (action, params) = match rest.split_once('[') {
             Some((a, p)) => (
                 a,
-                p.trim_end_matches(']').split(',').map(|s| s.trim().to_string()).collect(),
+                p.trim_end_matches(']')
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    // `skill[]` has no params, not one empty one.
+                    .filter(|s| !s.is_empty())
+                    .collect(),
             ),
             None => (rest, Vec::new()),
         };
@@ -70,13 +75,19 @@ pub fn read_sample(
         if action == "swap" {
             continue;
         }
-        let idx = l["char_index"].as_u64().unwrap_or(0) as usize;
-        let name = names.get(idx).cloned().unwrap_or_default();
+        // Who and when must be in the log: an action is left out rather than given to
+        // the first character or put at 0 s.
+        let (Some(idx), Some(frame)) = (l["char_index"].as_u64(), l["frame"].as_f64()) else {
+            continue;
+        };
+        let Some(name) = names.get(idx as usize).cloned() else {
+            continue;
+        };
         actions.push(SampleAction {
             character: by_key.get(&name).cloned().unwrap_or(name),
             action: action.to_string(),
             params,
-            at: l["frame"].as_f64().unwrap_or(0.0) / FRAMES_PER_SECOND,
+            at: frame / FRAMES_PER_SECOND,
         });
     }
     let duration = actions.last().map(|a| a.at).unwrap_or(0.0);
