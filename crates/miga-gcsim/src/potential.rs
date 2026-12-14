@@ -6,8 +6,8 @@ use crate::analysis::Ranked;
 use crate::kqm::Entry;
 use crate::optimize::{NotOptimizable, SolverAdvice};
 use crate::result::Gear;
-use miga_account::Account;
 use miga_account::model::Slot;
+use miga_account::Account;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -103,7 +103,10 @@ pub fn with_owned_weapons(
 ) -> String {
     let mut copies: BTreeMap<String, Vec<u32>> = BTreeMap::new();
     for w in &acc.weapons {
-        copies.entry(w.key.to_lowercase()).or_default().push(w.refinement);
+        copies
+            .entry(w.key.to_lowercase())
+            .or_default()
+            .push(w.refinement);
     }
     for v in copies.values_mut() {
         v.sort_unstable_by(|a, b| b.cmp(a));
@@ -136,6 +139,53 @@ pub struct MemberBuild {
     pub pieces: [usize; 5],
 }
 
+/// A set bonus a member gets: `pieces` is 4 or 2, the game's bonus thresholds.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetBonus {
+    pub set: String,
+    pub pieces: u8,
+}
+
+/// What an optimised member wears, read from the export: the weapon copy with its
+/// refinement, and the set bonuses of its five pieces.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MemberGear {
+    pub character: String,
+    pub weapon: String,
+    pub refinement: u32,
+    pub sets: Vec<SetBonus>,
+}
+
+/// Resolves a kept member build against the export. `None` when the weapon index is
+/// not in the export: better no line than a wrong weapon. An empty slot
+/// (`usize::MAX`) or an unknown piece index adds nothing.
+pub fn member_gear(acc: &Account, m: &MemberBuild) -> Option<MemberGear> {
+    let w = acc.weapons.get(m.weapon)?;
+    let mut count: BTreeMap<&str, u8> = BTreeMap::new();
+    for a in m.pieces.iter().filter_map(|&i| acc.artifacts.get(i)) {
+        *count.entry(a.set_key.as_str()).or_default() += 1;
+    }
+    // 4 pieces give the 4-piece bonus (a 5th adds nothing); 2 or 3 give the 2-piece one.
+    let mut sets: Vec<SetBonus> = count
+        .into_iter()
+        .filter(|&(_, n)| n >= 2)
+        .map(|(set, n)| SetBonus {
+            set: set.to_string(),
+            pieces: if n >= 4 { 4 } else { 2 },
+        })
+        .collect();
+    // Bigger bonus first; the map already gave key order for ties (sort is stable).
+    sets.sort_by(|a, b| b.pieces.cmp(&a.pieces));
+    Some(MemberGear {
+        character: m.character.clone(),
+        weapon: w.key.clone(),
+        refinement: w.refinement,
+        sets,
+    })
+}
+
 /// The optimised build kept for one team: every member wearing owned gear (`members`
 /// is empty only when the team is not optimisable). `dps` is gcsim's measure of the
 /// team with these builds at `iterations` fights (0 when not optimisable).
@@ -162,12 +212,18 @@ pub struct PotentialBuild {
 pub fn potential_account(acc: &Account, build: &PotentialBuild) -> Account {
     let mut a = crate::analysis::with_max_levels(acc, &build.team);
     for w in a.weapons.iter_mut() {
-        if w.equipped_by.as_ref().is_some_and(|h| build.team.contains(h)) {
+        if w.equipped_by
+            .as_ref()
+            .is_some_and(|h| build.team.contains(h))
+        {
             w.equipped_by = None;
         }
     }
     for x in a.artifacts.iter_mut() {
-        if x.equipped_by.as_ref().is_some_and(|h| build.team.contains(h)) {
+        if x.equipped_by
+            .as_ref()
+            .is_some_and(|h| build.team.contains(h))
+        {
             x.equipped_by = None;
         }
     }

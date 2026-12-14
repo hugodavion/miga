@@ -1,6 +1,6 @@
 //! Potential mode: picking teams per main DPS and checking owned weapons.
 use miga_gcsim::analysis::Ranked;
-use miga_gcsim::potential::{carry_of, top_per_carry, weapons_owned};
+use miga_gcsim::potential::{carry_of, member_gear, top_per_carry, weapons_owned, SetBonus};
 use miga_gcsim::result::Gear;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -19,7 +19,12 @@ fn ranked(id: &str, targets: u32, dps: &[(&str, f64)]) -> Ranked {
 }
 
 fn gear(weapon: &str) -> Gear {
-    Gear { weapon: weapon.into(), refine: 1, level: 90, sets: BTreeMap::new() }
+    Gear {
+        weapon: weapon.into(),
+        refine: 1,
+        level: 90,
+        sets: BTreeMap::new(),
+    }
 }
 
 fn account(weapons: &[&str]) -> miga_account::Account {
@@ -49,18 +54,31 @@ fn top_per_carry_gives_three_teams_per_carry_not_ten_of_the_best() {
     let mut all = Vec::new();
     // Six teams of carry A, from 100 down; two of carry B.
     for i in 0..6 {
-        all.push(ranked(&format!("a{i}"), 1, &[("A", 100.0 - i as f64), ("S", 10.0)]));
+        all.push(ranked(
+            &format!("a{i}"),
+            1,
+            &[("A", 100.0 - i as f64), ("S", 10.0)],
+        ));
     }
     all.push(ranked("b0", 1, &[("B", 80.0), ("S", 10.0)]));
     all.push(ranked("b1", 1, &[("B", 70.0), ("S", 10.0)]));
-    let ids: Vec<&str> = top_per_carry(&all, 1, 3).iter().map(|r| r.entry_id.as_str()).collect();
+    let ids: Vec<&str> = top_per_carry(&all, 1, 3)
+        .iter()
+        .map(|r| r.entry_id.as_str())
+        .collect();
     assert_eq!(ids, vec!["a0", "a1", "a2", "b0", "b1"]);
 }
 
 #[test]
 fn top_per_carry_ignores_other_target_counts() {
-    let all = vec![ranked("one", 1, &[("A", 50.0)]), ranked("two", 2, &[("A", 90.0)])];
-    let ids: Vec<&str> = top_per_carry(&all, 2, 3).iter().map(|r| r.entry_id.as_str()).collect();
+    let all = vec![
+        ranked("one", 1, &[("A", 50.0)]),
+        ranked("two", 2, &[("A", 90.0)]),
+    ];
+    let ids: Vec<&str> = top_per_carry(&all, 2, 3)
+        .iter()
+        .map(|r| r.entry_id.as_str())
+        .collect();
     assert_eq!(ids, vec!["two"]);
 }
 
@@ -69,7 +87,10 @@ fn weapons_owned_counts_copies() {
     let mut g = BTreeMap::new();
     g.insert("xingqiu".to_string(), gear("thecatch"));
     g.insert("furina".to_string(), gear("thecatch"));
-    assert!(!weapons_owned(&g, &account(&["TheCatch"])), "two members, one copy");
+    assert!(
+        !weapons_owned(&g, &account(&["TheCatch"])),
+        "two members, one copy"
+    );
     assert!(weapons_owned(&g, &account(&["TheCatch", "TheCatch"])));
 }
 
@@ -78,7 +99,10 @@ fn weapons_owned_is_false_for_a_weapon_not_in_the_export() {
     let mut g = BTreeMap::new();
     g.insert("xingqiu".to_string(), gear("sacrificialsword"));
     assert!(!weapons_owned(&g, &account(&["TheCatch"])));
-    assert!(weapons_owned(&BTreeMap::new(), &account(&[])), "no weapons asked, nothing missing");
+    assert!(
+        weapons_owned(&BTreeMap::new(), &account(&[])),
+        "no weapons asked, nothing missing"
+    );
 }
 
 // ---- Task 5: the first sort on the published build.
@@ -127,15 +151,30 @@ fn published_config_uses_the_players_constellations_and_keeps_the_rest() {
     use miga_gcsim::potential::published_config;
     let e = entry(PUBLISHED, &["bennett", "kaeya"]);
     let out = published_config(&e, &two_character_account(6), 30);
-    assert!(out.contains("bennett char lvl=90/90 cons=6 talent=9,9,9;"), "{out}");
-    assert!(out.contains("kaeya char lvl=90/90 cons=0 talent=9,9,9;"), "own cons, not the published 2:\n{out}");
+    assert!(
+        out.contains("bennett char lvl=90/90 cons=6 talent=9,9,9;"),
+        "{out}"
+    );
+    assert!(
+        out.contains("kaeya char lvl=90/90 cons=0 talent=9,9,9;"),
+        "own cons, not the published 2:\n{out}"
+    );
     assert!(
         out.contains("bennett add stats hp=4780 atk=311 er=0.518;"),
         "published gear untouched:\n{out}"
     );
-    assert!(out.contains("kaeya add weapon=\"favsword\" refine=3 lvl=90/90;"), "{out}");
-    assert!(out.contains("iteration=30") && out.contains("duration=60"), "{out}");
-    assert!(!out.contains("hp=100000"), "fixed-length fight, not a target-HP fight:\n{out}");
+    assert!(
+        out.contains("kaeya add weapon=\"favsword\" refine=3 lvl=90/90;"),
+        "{out}"
+    );
+    assert!(
+        out.contains("iteration=30") && out.contains("duration=60"),
+        "{out}"
+    );
+    assert!(
+        !out.contains("hp=100000"),
+        "fixed-length fight, not a target-HP fight:\n{out}"
+    );
 }
 
 #[test]
@@ -143,7 +182,10 @@ fn a_variant_is_kept_only_when_the_box_is_off_or_weapons_are_owned() {
     use miga_gcsim::potential::keep_variant;
     let mut g = BTreeMap::new();
     g.insert("xingqiu".to_string(), gear("sacrificialsword"));
-    assert!(keep_variant(false, &g, &account(&[])), "box unchecked: everything stays");
+    assert!(
+        keep_variant(false, &g, &account(&[])),
+        "box unchecked: everything stays"
+    );
     assert!(!keep_variant(true, &g, &account(&["TheCatch"])));
     assert!(keep_variant(true, &g, &account(&["SacrificialSword"])));
 }
@@ -158,20 +200,29 @@ fn owned_weapons_go_to_the_members_with_the_most_damage_best_copy_first() {
     let mut g = BTreeMap::new();
     g.insert("xingqiu".to_string(), gear("sacrificialsword"));
     g.insert("furina".to_string(), gear("sacrificialsword"));
-    let dps: BTreeMap<String, f64> = [("xingqiu".to_string(), 10.0), ("furina".to_string(), 90.0)].into();
+    let dps: BTreeMap<String, f64> =
+        [("xingqiu".to_string(), 10.0), ("furina".to_string(), 90.0)].into();
     let mut acc = account(&["SacrificialSword", "SacrificialSword"]);
     acc.weapons[0].refinement = 1;
     acc.weapons[1].refinement = 5;
     let out = with_owned_weapons(&cfg, &team, &dps, &g, &acc);
-    assert!(out.contains("furina add weapon=\"sacsword\" refine=5 lvl=90/90;"), "{out}");
-    assert!(out.contains("xingqiu add weapon=\"sacsword\" refine=1 lvl=90/90;"), "{out}");
+    assert!(
+        out.contains("furina add weapon=\"sacsword\" refine=5 lvl=90/90;"),
+        "{out}"
+    );
+    assert!(
+        out.contains("xingqiu add weapon=\"sacsword\" refine=1 lvl=90/90;"),
+        "{out}"
+    );
 }
 
 // ---- Task 7: the optimised build kept for each team.
 
 use miga_account::model::Slot;
-use miga_gcsim::optimize::{CombinedTeam, MemberSolved, NotOptimizable, SolverAdvice, with_full_build};
-use miga_gcsim::potential::{MemberBuild, PotentialBuild, build_from, potential_account};
+use miga_gcsim::optimize::{
+    with_full_build, CombinedTeam, MemberSolved, NotOptimizable, SolverAdvice,
+};
+use miga_gcsim::potential::{build_from, potential_account, MemberBuild, PotentialBuild};
 
 /// Bennett (Skyward Blade, level 80) and Kaeya (his own sword and a flower); a free
 /// Aquila Favonia (level 70, R2) and one free 5-star piece per slot, listed out of
@@ -231,16 +282,29 @@ fn potential_account_wears_the_kept_builds_at_level_90() {
         dps: 1.0,
         sd: 0.0,
         iterations: 1,
-        members: vec![MemberBuild { character: "Bennett".into(), weapon: 1, pieces: [1, 3, 4, 2, 0] }],
+        members: vec![MemberBuild {
+            character: "Bennett".into(),
+            weapon: 1,
+            pieces: [1, 3, 4, 2, 0],
+        }],
         created: 0,
         not_optimizable: None,
     };
     let out = potential_account(&acc, &build);
-    let (wi, w) = out.weapon_of("Bennett").expect("Bennett wears the kept weapon");
+    let (wi, w) = out
+        .weapon_of("Bennett")
+        .expect("Bennett wears the kept weapon");
     assert_eq!(wi, 1);
-    assert_eq!((w.level, w.ascension, w.refinement), (90, 6, 2), "level 90, refinement kept");
+    assert_eq!(
+        (w.level, w.ascension, w.refinement),
+        (90, 6, 2),
+        "level 90, refinement kept"
+    );
     assert_eq!(out.artifacts_of("Bennett").count(), 5);
-    assert!(out.weapons[0].equipped_by.is_none(), "the old weapon is free");
+    assert!(
+        out.weapons[0].equipped_by.is_none(),
+        "the old weapon is free"
+    );
     // Kaeya has no kept build: he wears nothing, no gear is invented.
     assert!(out.weapon_of("Kaeya").is_none());
     assert_eq!(out.artifacts_of("Kaeya").count(), 0);
@@ -263,8 +327,16 @@ fn build_from_keeps_the_combined_dps_and_the_pieces() {
         iterations: 1000,
         changed: vec!["Bennett".into()],
     };
-    let b = build_from("e", &advice(&["Bennett", "Kaeya"], Some(combined)), &solved, 42);
-    assert_eq!((b.dps, b.sd, b.iterations, b.created), (150.0, 4.0, 1000, 42));
+    let b = build_from(
+        "e",
+        &advice(&["Bennett", "Kaeya"], Some(combined)),
+        &solved,
+        42,
+    );
+    assert_eq!(
+        (b.dps, b.sd, b.iterations, b.created),
+        (150.0, 4.0, 1000, 42)
+    );
     assert_eq!(b.team, vec!["Bennett".to_string(), "Kaeya".to_string()]);
     assert_eq!(b.members.len(), 1, "only the member that was rebuilt");
     let m = &b.members[0];
@@ -290,4 +362,88 @@ fn a_not_optimizable_team_has_no_members_and_a_reason() {
     // Round-trips through the file the app keeps.
     let back: PotentialBuild = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
     assert_eq!(back.not_optimizable, b.not_optimizable);
+}
+
+/// Weapons A (R1) and B (R3); artifacts of sets X, X, X, X, Y, Y, Z (indexes 0 to 6).
+fn geared_account() -> miga_account::Account {
+    let w = |k: &str, r: u32| {
+        format!(
+            r#"{{"key":"{k}","level":90,"ascension":6,"refinement":{r},"location":"","lock":false}}"#
+        )
+    };
+    let slots = [
+        "flower", "plume", "sands", "goblet", "circlet", "flower", "plume",
+    ];
+    let sets = ["X", "X", "X", "X", "Y", "Y", "Z"];
+    let arts: Vec<String> = sets
+        .iter()
+        .zip(slots)
+        .map(|(s, slot)| format!(r#"{{"setKey":"{s}","slotKey":"{slot}","level":20,"rarity":5,"mainStatKey":"hp","location":"","lock":false,"substats":[]}}"#))
+        .collect();
+    let json = format!(
+        r#"{{"format":"GOOD","version":2,"source":"synthetic","characters":[],"weapons":[{},{}],"artifacts":[{}]}}"#,
+        w("A", 1),
+        w("B", 3),
+        arts.join(",")
+    );
+    miga_account::import_good_str(&json).unwrap().account
+}
+
+fn member(weapon: usize, pieces: [usize; 5]) -> MemberBuild {
+    MemberBuild {
+        character: "Furina".into(),
+        weapon,
+        pieces,
+    }
+}
+
+fn bonus(set: &str, pieces: u8) -> SetBonus {
+    SetBonus {
+        set: set.into(),
+        pieces,
+    }
+}
+
+#[test]
+fn member_gear_names_weapon_and_four_piece_set() {
+    let g = member_gear(&geared_account(), &member(1, [0, 1, 2, 3, 4])).unwrap();
+    assert_eq!(
+        (g.character.as_str(), g.weapon.as_str(), g.refinement),
+        ("Furina", "B", 3)
+    );
+    assert_eq!(g.sets, vec![bonus("X", 4)]);
+}
+
+#[test]
+fn member_gear_two_plus_two() {
+    let g = member_gear(&geared_account(), &member(0, [0, 1, 4, 5, 6])).unwrap();
+    assert_eq!(g.sets, vec![bonus("X", 2), bonus("Y", 2)]);
+}
+
+#[test]
+fn member_gear_three_pieces_give_the_two_piece_bonus() {
+    let g = member_gear(&geared_account(), &member(0, [0, 1, 2, 4, 6])).unwrap();
+    assert_eq!(g.sets, vec![bonus("X", 2)]);
+}
+
+#[test]
+fn member_gear_skips_empty_or_unknown_pieces() {
+    let acc = geared_account();
+    assert_eq!(
+        member_gear(&acc, &member(0, [0, 1, 2, 3, usize::MAX]))
+            .unwrap()
+            .sets,
+        vec![bonus("X", 4)]
+    );
+    assert_eq!(
+        member_gear(&acc, &member(0, [0, 1, 2, 3, 99]))
+            .unwrap()
+            .sets,
+        vec![bonus("X", 4)]
+    );
+}
+
+#[test]
+fn member_gear_unknown_weapon_is_none() {
+    assert!(member_gear(&geared_account(), &member(99, [0, 1, 2, 3, 4])).is_none());
 }
