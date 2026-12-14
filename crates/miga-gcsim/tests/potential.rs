@@ -1,6 +1,6 @@
 //! Potential mode: picking teams per main DPS and checking owned weapons.
 use miga_gcsim::analysis::Ranked;
-use miga_gcsim::potential::{carry_of, member_gear, top_per_carry, weapons_owned, SetBonus};
+use miga_gcsim::potential::{SetBonus, carry_of, member_gear, top_per_carry, weapons_owned};
 use miga_gcsim::result::Gear;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -195,7 +195,9 @@ fn owned_weapons_go_to_the_members_with_the_most_damage_best_copy_first() {
     use miga_gcsim::potential::with_owned_weapons;
     let cfg = "xingqiu add weapon=\"sacsword\" refine=1 lvl=90/90;\nfurina add weapon=\"sacsword\" refine=1 lvl=90/90;\n";
     // Furina's script reads "xingqiu char", so declare the characters too.
-    let cfg = format!("xingqiu char lvl=90/90 cons=0 talent=9,9,9;\nfurina char lvl=90/90 cons=0 talent=9,9,9;\n{cfg}");
+    let cfg = format!(
+        "xingqiu char lvl=90/90 cons=0 talent=9,9,9;\nfurina char lvl=90/90 cons=0 talent=9,9,9;\n{cfg}"
+    );
     let team = vec!["xingqiu".to_string(), "furina".to_string()];
     let mut g = BTreeMap::new();
     g.insert("xingqiu".to_string(), gear("sacrificialsword"));
@@ -220,9 +222,9 @@ fn owned_weapons_go_to_the_members_with_the_most_damage_best_copy_first() {
 
 use miga_account::model::Slot;
 use miga_gcsim::optimize::{
-    with_full_build, CombinedTeam, MemberSolved, NotOptimizable, SolverAdvice,
+    CombinedTeam, MemberSolved, NotOptimizable, SolverAdvice, with_full_build,
 };
-use miga_gcsim::potential::{build_from, potential_account, MemberBuild, PotentialBuild};
+use miga_gcsim::potential::{MemberBuild, PotentialBuild, build_from, potential_account};
 
 /// Bennett (Skyward Blade, level 80) and Kaeya (his own sword and a flower); a free
 /// Aquila Favonia (level 70, R2) and one free 5-star piece per slot, listed out of
@@ -446,4 +448,11 @@ fn member_gear_skips_empty_or_unknown_pieces() {
 #[test]
 fn member_gear_unknown_weapon_is_none() {
     assert!(member_gear(&geared_account(), &member(99, [0, 1, 2, 3, 4])).is_none());
+}
+
+#[test]
+fn member_gear_five_pieces_of_one_set_give_the_four_piece_bonus() {
+    let json_pieces = [0, 1, 2, 3, 3];
+    let g = member_gear(&geared_account(), &member(0, json_pieces)).unwrap();
+    assert_eq!(g.sets, vec![bonus("X", 4)]);
 }

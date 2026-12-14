@@ -6,8 +6,8 @@ use crate::analysis::Ranked;
 use crate::kqm::Entry;
 use crate::optimize::{NotOptimizable, SolverAdvice};
 use crate::result::Gear;
-use miga_account::model::Slot;
 use miga_account::Account;
+use miga_account::model::Slot;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

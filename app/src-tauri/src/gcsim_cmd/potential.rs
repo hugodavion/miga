@@ -3,7 +3,7 @@
 //! gcsim release change.
 
 use super::*;
-use miga_gcsim::potential::{build_from, member_gear, MemberGear, PotentialBuild};
+use miga_gcsim::potential::{MemberGear, PotentialBuild, build_from, member_gear};
 
 /// The file: the builds kept, with what they were computed from.
 #[derive(Serialize, Deserialize)]
