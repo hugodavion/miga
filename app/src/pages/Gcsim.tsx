@@ -778,6 +778,11 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
   const waits = Object.entries(precise?.result.waits ?? r.waits).flatMap(([k, w]) =>
     Object.entries(w).filter(([, s]) => s >= 0.5).map(([why, s]) => ({ k, why, s })));
   const tg = r.targets ?? 1;
+  // Potential: once optimised, the DPS with the player's own gear is the one that
+  // matters to them, so it is the big number, and the comparison and fight count follow it.
+  const gear = potential && build && !build.notOptimizable && !precise ? build : null;
+  const bigDps = gear?.dps ?? dps, bigSd = gear?.sd ?? sd, bigFights = gear?.iterations ?? fights;
+  const pubLabel = ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild;
   // gcsim's DPS is the total over all targets; the published one is per target.
   const reach = dps / tg / Math.max(r.publishedDps, 1);
   const reactions = reactionsOf(profile);
@@ -860,8 +865,8 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
               onClick={() => nav.openTeams(null, r.entryId, !potential)}
             >
               {(() => {
-                const diff = otherDps - dps;
-                const rel = dps > 0 ? ` · ${diff >= 0 ? "+" : "−"}${Math.abs((diff / dps) * 100).toLocaleString(lang, { maximumFractionDigits: 1 })} %` : "";
+                const diff = otherDps - bigDps;
+                const rel = bigDps > 0 ? ` · ${diff >= 0 ? "+" : "−"}${Math.abs((diff / bigDps) * 100).toLocaleString(lang, { maximumFractionDigits: 1 })} %` : "";
                 return fill(potential ? t.gc_otherModeCur : t.gc_otherModePot, {
                   dps: fmt(otherDps / tg, lang),
                   delta: `${diff >= 0 ? "+" : "−"}${fmt(Math.abs(diff) / tg, lang)}${rel}`,
@@ -871,23 +876,14 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           )}
         </div>
         <div className="tm-detail-dps">
-          {(() => {
-            // Potential: once optimised, the DPS with the player's own gear is the one that
-            // matters to them, so it is the big number; the published build goes below.
-            const gear = potential && build && !build.notOptimizable && !precise ? build : null;
-            const bigDps = gear?.dps ?? dps, bigSd = gear?.sd ?? sd, bigFights = gear?.iterations ?? fights;
-            const pubLabel = ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild;
-            return (<>
-              {potential && <div className="small muted">{gear || precise ? t.gc_withGear : pubLabel}</div>}
-              <div className="tm-big">{fmt(bigDps / tg, lang)}</div>
-              {gear && <div className="small"><strong>{fmt(dps / tg, lang)}</strong> <span className="muted">{pubLabel}</span></div>}
-              <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(bigSd, bigFights) / tg, lang), total: fmt(bigDps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(bigSd, bigFights)} it={bigFights} /> · {fill(t.wp_fights, { n: fmt(bigFights, lang) })}</>}</div>
-            </>);
-          })()}
+          {potential && <div className="small muted">{gear || precise ? t.gc_withGear : pubLabel}</div>}
+          <div className="tm-big">{fmt(bigDps / tg, lang)}</div>
+          {gear && <div className="small"><strong>{fmt(dps / tg, lang)}</strong> <span className="muted">{pubLabel}</span></div>}
+          <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(bigSd, bigFights) / tg, lang), total: fmt(bigDps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(bigSd, bigFights)} it={bigFights} /> · {fill(t.wp_fights, { n: fmt(bigFights, lang) })}</>}</div>
         </div>
       </div>
 
-      <SourceBar t={t} lang={lang} entryId={r.entryId} fights={fights}
+      <SourceBar t={t} lang={lang} entryId={r.entryId} fights={bigFights}
         tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} maxLevels={potential} />
 
       {potential && <p className="small muted">{build && !build.notOptimizable ? t.gc_potOptimisedNote : t.gc_potNote}</p>}
@@ -1062,7 +1058,8 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
         {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} potential={potential} />}
         {tab === "rotation" && <RotationTab t={t} lang={lang} entryId={r.entryId} potential={potential} author={potential && needsOptimise}
           startEnergy={r.assumptions?.startEnergy} name={name} description={r.description}
-          characterDps={r.characterDps} fights={r.iterations} element={element} />}
+          characterDps={Object.fromEntries(perChar)} fights={fights}
+          shareBuild={potential ? pubLabel : t.gc_rotShareYours} element={element} />}
         {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential} />}
         </>)}
       </div>

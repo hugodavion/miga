@@ -39,6 +39,7 @@ const build = (entryId: string, dps: number, notOptimizable: PotentialBuild["not
 const mocks = vi.hoisted(() => ({
   builds: {} as Record<string, unknown>,
   analysisFor: (_owned: boolean): unknown => null,
+  currentFor: (): unknown => null,
   optimize: undefined as unknown as ReturnType<typeof vi.fn>,
   analysisCalls: [] as unknown[][],
   weapons: undefined as unknown as ReturnType<typeof vi.fn>,
@@ -52,7 +53,7 @@ vi.mock("../api", () => {
     api: {
       gcsimAnalysis: (potential: boolean, _max: boolean, owned?: boolean) => {
         mocks.analysisCalls.push([potential, _max, owned]);
-        return Promise.resolve(potential ? mocks.analysisFor(!!owned) : null);
+        return Promise.resolve(potential ? mocks.analysisFor(!!owned) : mocks.currentFor());
       },
       gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
       gcsimSavedAdvice: () => Promise.resolve(null),
@@ -87,6 +88,7 @@ const rows = () => document.querySelectorAll(".tm-row").length;
 
 beforeEach(() => {
   mocks.builds = {};
+  mocks.currentFor = () => null;
   mocks.analysisCalls = [];
   mocks.analysisFor = (owned) => analysis(owned ? OWNED_ONLY : ALL, owned);
   mocks.optimize.mockClear();
@@ -169,6 +171,16 @@ describe("Potential detail", () => {
     expect(box).toContain(t.gc_withGear);
     expect(box).toContain(t.gc_pubBuild);
     expect(box).toContain(num(100000, "fr"));
+  });
+
+  it("the comparison with Current is against the big number", async () => {
+    mocks.builds = { a1: build("a1", 82000) };
+    // Current measures the same team at 41 000: 41 000 − 82 000 = −41 000 (−50 %).
+    mocks.currentFor = () => analysis(ALL.map((r) => (r.entryId === "a1" ? { ...r, dps: 41000 } : r)));
+    render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
+    // Compared as text: getByText would normalise the no-break spaces on one side only.
+    const want = fill(t.gc_otherModeCur, { dps: num(41000, "fr"), delta: `−${num(41000, "fr")} · −50 %` }).replace(/\s/g, " ");
+    await waitFor(() => expect(Array.from(document.querySelectorAll("button")).map((b) => (b.textContent ?? "").replace(/\s/g, " "))).toContain(want));
   });
 
   it("a team not optimised keeps the published build as the big number", async () => {

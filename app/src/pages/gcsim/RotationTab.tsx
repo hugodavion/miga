@@ -1,7 +1,7 @@
 // The Rotation tab: ONE fight gcsim played with the team's rotation, shown as logged
 // (who took the field when, which actions, with gcsim's own parameters). Nothing is
 // read from the rotation script and nothing is interpreted: no "opening", no "loop".
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { api, type RotationSample, type SampleAction } from "../../api";
 import { fill, type Strings } from "../../i18n";
 import { GameIcon, iconUrl, useIcons } from "../../icons_media";
@@ -68,7 +68,7 @@ const WIDTH = 640;
 /** Label of a gcsim action; an action without a label is shown as gcsim wrote it. */
 const actionLabel = (t: Strings, a: string) => (t as Record<string, string>)[`gc_act_${a}`] ?? a;
 
-export function RotationTab({ t, lang = "fr", entryId, potential, author, startEnergy, name, description, characterDps, fights, element = {} }: {
+export function RotationTab({ t, lang = "fr", entryId, potential, author, startEnergy, name, description, characterDps, fights, shareBuild, element = {} }: {
   t: Strings; lang?: string; entryId: string; potential: boolean;
   /** Potential before "Optimiser": the published build as the author wrote it. */
   author: boolean;
@@ -79,6 +79,8 @@ export function RotationTab({ t, lang = "fr", entryId, potential, author, startE
   /** GOOD key → DPS measured by gcsim for the ranked team, and over how many fights. */
   characterDps?: Record<string, number>;
   fights?: number;
+  /** Which build those shares were measured on (it can differ from the fight below). */
+  shareBuild?: string;
   /** GOOD key → element, for colours. */
   element?: Record<string, string>;
 }) {
@@ -89,9 +91,12 @@ export function RotationTab({ t, lang = "fr", entryId, potential, author, startE
   const [from, setFrom] = useState(0);
   const icons = useIcons();
 
+  // The team currently shown: a run started for another one must not land here.
+  const shown = useRef("");
   useEffect(() => {
     let live = true;
-    setSample(undefined); setError(null); setFrom(0);
+    shown.current = `${entryId}|${potential}|${author}`;
+    setSample(undefined); setError(null); setFrom(0); setRunning(false);
     api.gcsimRotationSample(entryId, potential, author, false)
       .then((s) => live && setSample(s))
       .catch((e) => { if (live) { setSample(null); setError(errorText(t, e, name)); } });
@@ -99,11 +104,13 @@ export function RotationTab({ t, lang = "fr", entryId, potential, author, startE
   }, [entryId, potential, author]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = () => {
+    const mine = shown.current;
+    const still = () => shown.current === mine;
     setRunning(true); setError(null);
     api.gcsimRotationSample(entryId, potential, author, true)
-      .then(setSample)
-      .catch((e) => setError(errorText(t, e, name)))
-      .finally(() => setRunning(false));
+      .then((s) => { if (still()) setSample(s); })
+      .catch((e) => { if (still()) setError(errorText(t, e, name)); })
+      .finally(() => { if (still()) setRunning(false); });
   };
 
   const sec = (s: number) => s.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -127,7 +134,7 @@ export function RotationTab({ t, lang = "fr", entryId, potential, author, startE
       )}
       {shares.length > 0 && (
         <div>
-          <h4>{fill(t.gc_rotShare, { n: (fights ?? 0).toLocaleString(lang) })}</h4>
+          <h4>{fill(t.gc_rotShare, { n: (fights ?? 0).toLocaleString(lang), build: shareBuild ?? "" })}</h4>
           <div className="rot-share">
             {shares.map(([k, v]) => (
               <div key={k} className="rot-share-row">
@@ -162,7 +169,8 @@ function Played({ t, sample, header, from, setFrom, sec, name, lang, face, color
   const lanes = [...new Set(sample.actions.map((a) => a.character))];
   const maxFrom = Math.max(0, Math.ceil((sample.duration - WINDOW) / STEP) * STEP);
   const x = (at: number) => LABEL_W + ((at - from) / WINDOW) * (WIDTH - LABEL_W - 10);
-  const inWindow = sample.actions.filter((a) => a.at >= from && a.at < from + WINDOW);
+  // Both ends included: the last action can fall exactly on the end of the last window.
+  const inWindow = sample.actions.filter((a) => a.at >= from && a.at <= from + WINDOW);
   const height = lanes.length * LANE_H + 22;
   const turnRow = (turn: Turn, key: number, at: boolean) => (
     <div key={key} className="rot-turn">

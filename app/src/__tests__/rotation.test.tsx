@@ -155,14 +155,14 @@ describe("Rotation tab", () => {
 
   it("shows each member's share of the measured damage, largest first", async () => {
     mocks.sample.mockResolvedValue(SAMPLE);
-    mount({ characterDps: { Furina: 160, Skirk: 330, Escoffier: 180, Neuvillette: 330 }, fights: 1000 });
+    mount({ characterDps: { Furina: 160, Skirk: 330, Escoffier: 180, Neuvillette: 330 }, fights: 1000, shareBuild: "build publié" });
     await waitFor(() => expect(document.querySelectorAll(".rot-share-row").length).toBe(4));
     const rows = Array.from(document.querySelectorAll(".rot-share-row")).map((e) => e.textContent ?? "");
     expect(rows[0]).toMatch(/33\s%/);
     expect(rows[3]).toContain("Furina");
     expect(rows[3]).toMatch(/16\s%/);
     // Compared as text: getByText would normalise the narrow no-break space of "1 000" on one side only.
-    expect(document.querySelector(".rot h4")?.textContent).toBe(fill(t.gc_rotShare, { n: (1000).toLocaleString("fr") }));
+    expect(document.querySelector(".rot h4")?.textContent).toBe(fill(t.gc_rotShare, { n: (1000).toLocaleString("fr"), build: "build publié" }));
   });
 
   it("frames exactly repeated turns once with how many times", async () => {
@@ -173,6 +173,25 @@ describe("Rotation tab", () => {
     expect(document.querySelectorAll(".rot-repeat .rot-turn").length).toBe(2);
     expect(screen.getByText(fill(t.gc_rotRepeat, { n: 2 }))).toBeTruthy();
     expect(screen.getByText(fill(t.gc_rotRepeatTimes, { times: 3, from: "0,0", to: "30,0" }))).toBeTruthy();
+  });
+
+  it("a fight run for one team never shows under another picked meanwhile", async () => {
+    let finish!: (s: RotationSample) => void;
+    mocks.sample.mockImplementation((_id: string, _p: boolean, _a: boolean, run: boolean) =>
+      run ? new Promise<RotationSample>((r) => { finish = r; }) : Promise.resolve(null));
+    const { rerender } = mount();
+    fireEvent.click(await screen.findByText(t.gc_rotRun));
+    rerender(<RotationTab t={t} entryId="e2" potential={false} author={false} name={name} />);
+    await waitFor(() => expect((screen.getByText(t.gc_rotRun) as HTMLButtonElement).disabled).toBe(false));
+    finish(SAMPLE);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(document.querySelector(".rot-seq")).toBeNull();
+  });
+
+  it("draws an action that falls exactly on the end of the window", async () => {
+    mocks.sample.mockResolvedValue({ ...SAMPLE, duration: 30, actions: [act("Skirk", "skill", 0), act("Furina", "burst", 30)] });
+    mount();
+    await waitFor(() => expect(document.querySelectorAll(".rot-mark").length).toBe(2));
   });
 
   it("puts the timeline above the sequence", async () => {
