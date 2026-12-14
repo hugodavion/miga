@@ -205,6 +205,12 @@ describe("Potential gear in the list", () => {
     expect(document.querySelector(".tm-gear")).toBeNull();
   });
 
+  it("the group button says how many teams are left", async () => {
+    mocks.builds = { a1: build("a1", 82000, null, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    expect(await screen.findByText(fill(t.gc_optimiseRest, { n: 2 }))).toBeTruthy();
+  });
+
   it("the group button counts the teams left once one is optimised", async () => {
     mocks.builds = { a1: build("a1", 82000, null, GEAR), a2: build("a2", 81000, null, GEAR) };
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
@@ -306,6 +312,12 @@ describe("Folded filters", () => {
   it("counts one per active setting, each excluded member counting once", () => {
     expect(activeFilterCount(defaults)).toBe(0);
     expect(activeFilterCount({ ...defaults, fullOnly: false, excludedChars: ["Bennett", "Zhongli"] })).toBe(3);
+  });
+
+  it("does not count a setting whose box is not shown", () => {
+    // "Custom only" is shown only when the ranking holds custom rotations; "one per carry" only in Current.
+    expect(activeFilterCount({ ...defaults, customOnly: true, onePerCarry: true }, { customShown: false, carryShown: false })).toBe(0);
+    expect(activeFilterCount({ ...defaults, customOnly: true, onePerCarry: true })).toBe(2);
   });
 
   it("are folded and say how many are active", async () => {

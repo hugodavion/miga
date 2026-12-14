@@ -59,13 +59,14 @@ function readFilters(key: string): Partial<StoredFilters> {
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
 /** How many folded filter settings differ from their default: one each, every excluded
- *  member counting once. The search is not counted: it stays visible above the fold. */
+ *  member counting once. The search is not counted: it stays visible above the fold.
+ *  A setting whose box is not shown (`shown`) is not counted: the user could not find it. */
 export function activeFilterCount(f: {
   withChar: string; excludedChars: string[]; reactionFilter: string; onePerCarry: boolean; favOnly: boolean;
   customOnly: boolean; noErStall: boolean; fullOnly: boolean; sortBy: string;
-}): number {
-  return [f.withChar, f.reactionFilter, f.onePerCarry, f.favOnly, f.customOnly, f.noErStall, !f.fullOnly, f.sortBy !== "dps"]
-    .filter(Boolean).length + f.excludedChars.length;
+}, shown: { customShown: boolean; carryShown: boolean } = { customShown: true, carryShown: true }): number {
+  return [f.withChar, f.reactionFilter, f.onePerCarry && shown.carryShown, f.favOnly, f.customOnly && shown.customShown,
+    f.noErStall, !f.fullOnly, f.sortBy !== "dps"].filter(Boolean).length + f.excludedChars.length;
 }
 
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false, nav }: Props) {
@@ -203,7 +204,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   }, [filterKey, withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, sortBy, targets]);
   // Filters are folded so the list starts near the top; not kept between visits.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeCount = activeFilterCount({ withChar, excludedChars, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, fullOnly, sortBy });
+
   const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || reactionFilter || onePerCarry || favOnly || customOnly || noErStall || !fullOnly || sortBy !== "dps");
   const resetFilters = () => {
     setWithChar("");
@@ -285,6 +286,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   // Potential: the best teams of each main DPS (never ten of the account's best DPS).
   const groups = useMemo(() => (potential ? groupByCarry(filtered, activeTargets, PER_CARRY) : []), [potential, filtered, activeTargets]);
   const hasCustomRanked = useMemo(() => ranked.some((r) => r.entryId.startsWith("custom-")), [ranked]);
+  const activeCount = activeFilterCount({ withChar, excludedChars, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, fullOnly, sortBy },
+    { customShown: hasCustomRanked, carryShown: !potential });
   const favCount = useMemo(() => ranked.filter((r) => (r.targets ?? 1) === activeTargets && favorites.has(r.entryId)).length, [ranked, activeTargets, favorites]);
   const list = potential ? groups.flatMap((g) => g.teams) : filtered;
   const best = list[0]?.dps ?? 1;
@@ -313,7 +316,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
         <input type="checkbox" checked={ownedOnly} disabled={locked} onChange={(e) => setOwnedOnly(e.target.checked)} />
         {t.gc_ownedOnly}
       </label>
-      <span className="tm-help muted" tabIndex={0} title={t.gc_ownedOnlyHelp} aria-label={t.gc_ownedOnlyHelp}>ⓘ</span>
+      <span className="tm-help muted" role="img" tabIndex={0} title={t.gc_ownedOnlyHelp} aria-label={t.gc_ownedOnlyHelp}>ⓘ</span>
     </span>
   );
   const energyHidden = ranked.filter((r) => (r.targets ?? 1) === activeTargets && !startsFull(r)).length;
@@ -459,10 +462,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   />
                   {searchQuery && <button className="search-clear" onClick={() => setSearchQuery("")} aria-label={t.clearSearch}>×</button>}
                 </span>
-                <button className="btn ghost small tm-filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
+                <button className="btn ghost small tm-filters-toggle" aria-expanded={filtersOpen} aria-controls="tm-filters-more" onClick={() => setFiltersOpen((o) => !o)}>
                   {activeCount === 0 ? t.gc_filters : activeCount === 1 ? t.gc_filtersOne : fill(t.gc_filtersN, { n: activeCount })}
                 </button>
-                {filtersOpen && (<>
+                {filtersOpen && (<div id="tm-filters-more" className="tm-filters-more">
                   <label className="tm-with">
                     <span className="small muted">{t.gc_with}</span>
                     <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); }}>
@@ -511,7 +514,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                       {allReactions.map((rk) => <option key={rk} value={rk}>{reactionName(t, rk)}</option>)}
                     </select>
                   )}
-                </>)}
+                </div>)}
                 {fullHiddenNote}
                 <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
                 {hasActiveFilters && (

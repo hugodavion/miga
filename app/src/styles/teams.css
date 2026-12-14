@@ -353,9 +353,11 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .tm-group { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 4px; margin-bottom: 10px; }
 .tm-group-who { display: inline-flex; align-items: center; gap: 6px; }
 .tm-group-who .gm-avatar { width: 22px; height: 22px; }
-.tm-pot-gear { font-size: 1.05rem; }
+/* As big as the published DPS of the row: it is the number that concerns the player. */
+.tm-pot-gear { font-size: 1.25rem; }
 .tm-gear { display: flex; flex-direction: column; gap: 3px; padding: 4px 6px 8px 14px; }
 .tm-gear-row { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
 .tm-gear-row .gm-avatar { width: 18px; height: 18px; }
 .tm-gear-items { display: flex; flex-wrap: wrap; gap: 1px 12px; }
 .tm-help { cursor: help; font-size: 0.85rem; }
+.tm-filters-more { display: contents; }
