@@ -138,6 +138,8 @@ describe("recent power-user features", () => {
 
     // Enabling "Sans blocage ER" hides the ER-stalled team (6.5s wait).
     // The threshold behind the filter is written in its label.
+    // The filters are folded behind their toggle, in Current too.
+    fireEvent.click(document.querySelector(".tm-filters-toggle") as HTMLElement);
     const noEr = screen.getByLabelText(/moins de 3 s/);
     fireEvent.click(noEr);
     expect(screen.queryByText(t.gc_customTag)).toBeNull();

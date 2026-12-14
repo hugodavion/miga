@@ -75,7 +75,7 @@ vi.mock("../api", () => {
 });
 
 import { setPotentialMode } from "../analysis_store";
-import { Gcsim } from "../pages/Gcsim";
+import { activeFilterCount, Gcsim } from "../pages/Gcsim";
 import { Home } from "../pages/Home";
 import { Roster } from "../pages/Roster";
 
@@ -90,6 +90,8 @@ const view = {
 
 const nav = { go: () => {}, openCharacter: () => {}, openTeams: () => {} };
 const rows = () => document.querySelectorAll(".tm-row").length;
+/** Opens (or closes) the folded filters. */
+const toggleFilters = () => fireEvent.click(document.querySelector(".tm-filters-toggle") as HTMLElement);
 
 beforeEach(() => {
   mocks.builds = {};
@@ -269,6 +271,7 @@ describe("Full-energy filter", () => {
     mocks.analysisFor = () => analysis(zero());
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
     await waitFor(() => expect(rows()).toBe(3)); // Furina's three best; b1 is hidden
+    toggleFilters();
     const box = screen.getByLabelText(t.gc_fullEnergyOnly) as HTMLInputElement;
     expect(box.checked).toBe(true);
     expect(screen.getAllByText(fill(t.gc_fullEnergyHidden, { n: 1 })).length).toBeGreaterThan(0);
@@ -278,6 +281,7 @@ describe("Full-energy filter", () => {
     mocks.analysisFor = () => analysis(zero());
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
     await waitFor(() => expect(rows()).toBe(3));
+    toggleFilters();
     fireEvent.click(screen.getByLabelText(t.gc_fullEnergyOnly));
     await waitFor(() => expect(rows()).toBe(4)); // b1 is back
     expect(sessionStorage.getItem("teams-full-energy")).toBe("0");
@@ -287,10 +291,47 @@ describe("Full-energy filter", () => {
     mocks.analysisFor = () => analysis(zero());
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
     await waitFor(() => expect(rows()).toBe(3));
+    toggleFilters();
     fireEvent.click(screen.getByLabelText(t.gc_fullEnergyOnly));
     await waitFor(() => expect(rows()).toBe(4));
     fireEvent.click(screen.getAllByText(t.gc_resetFilters)[0]);
     await waitFor(() => expect(rows()).toBe(3));
     expect((screen.getByLabelText(t.gc_fullEnergyOnly) as HTMLInputElement).checked).toBe(true);
+  });
+});
+
+describe("Folded filters", () => {
+  const defaults = { withChar: "", excludedChars: [] as string[], reactionFilter: "", onePerCarry: false, favOnly: false, customOnly: false, noErStall: false, fullOnly: true, sortBy: "dps" };
+
+  it("counts one per active setting, each excluded member counting once", () => {
+    expect(activeFilterCount(defaults)).toBe(0);
+    expect(activeFilterCount({ ...defaults, fullOnly: false, excludedChars: ["Bennett", "Zhongli"] })).toBe(3);
+  });
+
+  it("are folded and say how many are active", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBeGreaterThan(0));
+    expect(screen.queryByLabelText(t.gc_fullEnergyOnly)).toBeNull();
+    expect(document.querySelector(".tm-filters-toggle")?.textContent).toBe(t.gc_filters);
+    toggleFilters();
+    fireEvent.click(screen.getByLabelText(t.gc_fullEnergyOnly));
+    await waitFor(() => expect(document.querySelector(".tm-filters-toggle")?.textContent).toBe(t.gc_filtersOne));
+  });
+
+  it("the owned-only help is a tooltip", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBeGreaterThan(0));
+    expect(screen.queryByText(t.gc_ownedOnlyHelp)).toBeNull();
+    expect(document.querySelector(`[title="${t.gc_ownedOnlyHelp}"]`)).not.toBeNull();
+  });
+
+  it("a folded filter that hides every team still offers the reset", async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBeGreaterThan(0));
+    toggleFilters();
+    fireEvent.click(screen.getByLabelText(new RegExp(t.gc_favOnly.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))));
+    toggleFilters();
+    await waitFor(() => expect(screen.getByText(t.gc_noMatch)).toBeTruthy());
+    expect(screen.getAllByText(t.gc_resetFilters).length).toBeGreaterThan(0);
   });
 });

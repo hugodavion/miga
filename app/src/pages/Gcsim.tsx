@@ -58,6 +58,16 @@ function readFilters(key: string): Partial<StoredFilters> {
 
 /** Your best teams: every published community rotation you can field, replayed by
  *  gcsim with your own builds, ranked by your DPS (docs/PLAN.md, phase 1). */
+/** How many folded filter settings differ from their default: one each, every excluded
+ *  member counting once. The search is not counted: it stays visible above the fold. */
+export function activeFilterCount(f: {
+  withChar: string; excludedChars: string[]; reactionFilter: string; onePerCarry: boolean; favOnly: boolean;
+  customOnly: boolean; noErStall: boolean; fullOnly: boolean; sortBy: string;
+}): number {
+  return [f.withChar, f.reactionFilter, f.onePerCarry, f.favOnly, f.customOnly, f.noErStall, !f.fullOnly, f.sortBy !== "dps"]
+    .filter(Boolean).length + f.excludedChars.length;
+}
+
 export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, potential = false, nav }: Props) {
   const filterKey = potential ? "miga-filters-pot" : "miga-filters-cur";
   const initialFilters = useMemo(() => readFilters(filterKey), [filterKey]);
@@ -191,6 +201,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
       sessionStorage.setItem(filterKey, JSON.stringify({ withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, sortBy, targets }));
     } catch { /* ignore */ }
   }, [filterKey, withChar, excludedChars, searchQuery, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, sortBy, targets]);
+  // Filters are folded so the list starts near the top; not kept between visits.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeCount = activeFilterCount({ withChar, excludedChars, reactionFilter, onePerCarry, favOnly, customOnly, noErStall, fullOnly, sortBy });
   const hasActiveFilters = Boolean(withChar || excludedChars.length > 0 || searchQuery.trim() || reactionFilter || onePerCarry || favOnly || customOnly || noErStall || !fullOnly || sortBy !== "dps");
   const resetFilters = () => {
     setWithChar("");
@@ -289,31 +302,30 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} style={{ width: "100%" }} disabled={locked} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential, ownedMode))}>
+    <button className={setupDone ? "btn ghost small" : "btn"} style={setupDone ? undefined : { width: "100%" }} disabled={locked} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential, ownedMode))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
 
   const ownedBox = potential && ready && (
-    <div>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <label className="small" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
         <input type="checkbox" checked={ownedOnly} disabled={locked} onChange={(e) => setOwnedOnly(e.target.checked)} />
         {t.gc_ownedOnly}
       </label>
-      <p className="small muted" style={{ margin: "2px 0 0" }}>{t.gc_ownedOnlyHelp}</p>
-    </div>
+      <span className="tm-help muted" tabIndex={0} title={t.gc_ownedOnlyHelp} aria-label={t.gc_ownedOnlyHelp}>ⓘ</span>
+    </span>
   );
   const energyHidden = ranked.filter((r) => (r.targets ?? 1) === activeTargets && !startsFull(r)).length;
   // A filter like the others: lives in the filter block, says how many rotations it hides.
   const fullBox = (
-    <>
-      <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-        <input type="checkbox" checked={fullOnly} disabled={locked} onChange={(e) => setFullOnly(e.target.checked)} />
-        {t.gc_fullEnergyOnly}
-      </label>
-      {fullOnly && energyHidden > 0 && <p className="small muted" style={{ margin: 0, flexBasis: "100%" }}>{fill(t.gc_fullEnergyHidden, { n: energyHidden })}</p>}
-    </>
+    <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+      <input type="checkbox" checked={fullOnly} disabled={locked} onChange={(e) => setFullOnly(e.target.checked)} />
+      {t.gc_fullEnergyOnly}
+    </label>
   );
+  // Outside the fold: it says why teams are missing even with the filters closed.
+  const fullHiddenNote = fullOnly && energyHidden > 0 && <p className="small muted" style={{ margin: 0, flexBasis: "100%" }}>{fill(t.gc_fullEnergyHidden, { n: energyHidden })}</p>;
   const optimizing = busy === "optimize" && optimize;
   const optEta = optimizing ? optimizeEta(optimize.seconds, optimize.teams - optimize.finished) : null;
   const optimizeProgress = optimizing && (
@@ -400,7 +412,14 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
           {/* Left sidebar: compact controls, filters, and scrolling ranking list */}
           <aside className="tm-sidebar">
             <div className="tm-sidebar-controls">
-              {analyzeButton}
+              {/* One row: recompute, optimise all, owned weapons only (help in a tooltip). */}
+              <div className="row" style={{ marginTop: 0, gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                {analyzeButton}
+                {potential && allPending.length > 0 && (
+                  <button className="btn ghost small" disabled={locked} onClick={() => optimise(allPending)}>{t.gc_optimiseAll}</button>
+                )}
+                {ownedBox}
+              </div>
               {saved && !saved.current && !busy && <p className="small warn" style={{ margin: 0 }}>{t.gc_analysisStale}</p>}
               {status?.fetchedAt && !busy && Math.floor((Date.now() / 1000 - status.fetchedAt) / 86400) >= 30 && (
                 <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
@@ -418,15 +437,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
               )}
               {optimizeProgress}
               {error && <p className="small warn" style={{ margin: 0 }}>{error}</p>}
-              {ownedBox}
-              {potential && (
-                <div>
-                  {allPending.length > 0 && (
-                    <button className="btn small" style={{ width: "100%" }} disabled={locked} onClick={() => optimise(allPending)}>{t.gc_optimiseAll}</button>
-                  )}
-                  <p className="small muted" style={{ margin: "4px 0 0" }}>{t.gc_sameGearNote}</p>
-                </div>
-              )}
 
               <div className={`tm-filters ${hasActiveFilters ? "active" : ""}`}>
                 {targetCounts.length > 1 && (
@@ -449,54 +459,60 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                   />
                   {searchQuery && <button className="search-clear" onClick={() => setSearchQuery("")} aria-label={t.clearSearch}>×</button>}
                 </span>
-                <label className="tm-with">
-                  <span className="small muted">{t.gc_with}</span>
-                  <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); }}>
-                    <option value="">{t.gc_anyone}</option>
-                    {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
-                  </select>
-                </label>
-                <label className="tm-with">
-                  <span className="small muted">{t.gc_without}</span>
-                  <select className="select narrow" value="" onChange={(e) => {
-                    const v = e.target.value;
-                    if (v && !excludedChars.includes(v)) setExcludedChars((prev) => [...prev, v]);
-                  }}>
-                    <option value="">{t.gc_nobody}</option>
-                    {chars.filter((k) => !excludedChars.includes(k)).map((k) => <option key={k} value={k}>{name(k)}</option>)}
-                  </select>
-                </label>
-                {!potential && (
-                  <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-                    <input type="checkbox" checked={onePerCarry} onChange={(e) => setOnePerCarry(e.target.checked)} />
-                    {t.gc_onePerCarry}
+                <button className="btn ghost small tm-filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
+                  {activeCount === 0 ? t.gc_filters : activeCount === 1 ? t.gc_filtersOne : fill(t.gc_filtersN, { n: activeCount })}
+                </button>
+                {filtersOpen && (<>
+                  <label className="tm-with">
+                    <span className="small muted">{t.gc_with}</span>
+                    <select className="select narrow" value={withChar} onChange={(e) => { setWithChar(e.target.value); }}>
+                      <option value="">{t.gc_anyone}</option>
+                      {chars.map((k) => <option key={k} value={k}>{name(k)}</option>)}
+                    </select>
                   </label>
-                )}
-                <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-                  <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
-                  {t.gc_favOnly}{favCount > 0 ? ` (${favCount})` : ""}
-                </label>
-                {hasCustomRanked && (
-                  <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-                    <input type="checkbox" checked={customOnly} onChange={(e) => setCustomOnly(e.target.checked)} />
-                    {t.gc_customOnly}
+                  <label className="tm-with">
+                    <span className="small muted">{t.gc_without}</span>
+                    <select className="select narrow" value="" onChange={(e) => {
+                      const v = e.target.value;
+                      if (v && !excludedChars.includes(v)) setExcludedChars((prev) => [...prev, v]);
+                    }}>
+                      <option value="">{t.gc_nobody}</option>
+                      {chars.filter((k) => !excludedChars.includes(k)).map((k) => <option key={k} value={k}>{name(k)}</option>)}
+                    </select>
                   </label>
-                )}
-                <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
-                  <input type="checkbox" checked={noErStall} onChange={(e) => setNoErStall(e.target.checked)} />
-                  {fill(t.gc_noErStall, { s: WAIT_NOTICE_S })}
-                </label>
-                {fullBox}
-                <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as "dps" | "gap")} aria-label={t.gc_sortDps}>
-                  <option value="dps">{t.gc_sortDps}</option>
-                  <option value="gap">{t.gc_sortGap}</option>
-                </select>
-                {allReactions.length > 0 && (
-                  <select className="select narrow" value={reactionFilter} onChange={(e) => setReactionFilter(e.target.value)} aria-label={t.gc_allReactions}>
-                    <option value="">{t.gc_allReactions}</option>
-                    {allReactions.map((rk) => <option key={rk} value={rk}>{reactionName(t, rk)}</option>)}
+                  {!potential && (
+                    <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                      <input type="checkbox" checked={onePerCarry} onChange={(e) => setOnePerCarry(e.target.checked)} />
+                      {t.gc_onePerCarry}
+                    </label>
+                  )}
+                  <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                    <input type="checkbox" checked={favOnly} onChange={(e) => setFavOnly(e.target.checked)} />
+                    {t.gc_favOnly}{favCount > 0 ? ` (${favCount})` : ""}
+                  </label>
+                  {hasCustomRanked && (
+                    <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                      <input type="checkbox" checked={customOnly} onChange={(e) => setCustomOnly(e.target.checked)} />
+                      {t.gc_customOnly}
+                    </label>
+                  )}
+                  <label className="small muted" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
+                    <input type="checkbox" checked={noErStall} onChange={(e) => setNoErStall(e.target.checked)} />
+                    {fill(t.gc_noErStall, { s: WAIT_NOTICE_S })}
+                  </label>
+                  {fullBox}
+                  <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as "dps" | "gap")} aria-label={t.gc_sortDps}>
+                    <option value="dps">{t.gc_sortDps}</option>
+                    <option value="gap">{t.gc_sortGap}</option>
                   </select>
-                )}
+                  {allReactions.length > 0 && (
+                    <select className="select narrow" value={reactionFilter} onChange={(e) => setReactionFilter(e.target.value)} aria-label={t.gc_allReactions}>
+                      <option value="">{t.gc_allReactions}</option>
+                      {allReactions.map((rk) => <option key={rk} value={rk}>{reactionName(t, rk)}</option>)}
+                    </select>
+                  )}
+                </>)}
+                {fullHiddenNote}
                 <span className="small muted">{fill(t.gc_count, { n: filtered.length })}</span>
                 {hasActiveFilters && (
                   <button className="btn ghost small" onClick={resetFilters}>{t.gc_resetFilters}</button>

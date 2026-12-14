@@ -358,3 +358,4 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .tm-gear-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; }
 .tm-gear-row .gm-avatar { width: 18px; height: 18px; }
 .tm-gear-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-help { cursor: help; font-size: 0.85rem; }
