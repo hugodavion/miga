@@ -225,7 +225,8 @@ function Played({ t, sample, header, from, setFrom, sec, name, lang, face, color
           : (
             <div key={i} className="rot-repeat">
               <div className="rot-repeat-head">
-                <span className="small muted">{b.turns.length === 1 ? t.gc_rotRepeatOne : fill(t.gc_rotRepeat, { n: b.turns.length })}</span>
+                {/* A repeated block always has 2+ turns: consecutive actions of one character are already one turn. */}
+                <span className="small muted">{fill(t.gc_rotRepeat, { n: b.turns.length })}</span>
                 <span className="rot-repeat-times">{fill(t.gc_rotRepeatTimes, { times: b.times, from: sec(b.from), to: sec(b.until) })}</span>
               </div>
               {b.turns.map((turn, j) => turnRow(turn, j, false))}
