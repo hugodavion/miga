@@ -97,7 +97,11 @@ export interface PotentialBuild {
   entryId: string; team: string[]; dps: number; sd: number; iterations: number;
   members: { character: string; weapon: number; pieces: number[] }[];
   created: number; notOptimizable?: NotOptimizable | null;
+  /** Each member's weapon and set bonuses, read from the export (gcsim_potential_builds only). */
+  gear?: MemberGear[];
 }
+/** What an optimised member wears (crates/miga-gcsim, `potential::MemberGear`); `pieces` is 4 or 2. */
+export interface MemberGear { character: string; weapon: string; refinement: number; sets: { set: string; pieces: number }[] }
 /** Progress of "Optimiser" on one team (event "gcsim-optimize-progress"). */
 export interface OptimizeProgress { entryId: string; done: number; total: number; seconds: number }
 /** Error of a gcsim command (app/src-tauri/src/gcsim_cmd.rs, `CmdError`). */

@@ -3,7 +3,7 @@
 //! gcsim release change.
 
 use super::*;
-use miga_gcsim::potential::{PotentialBuild, build_from};
+use miga_gcsim::potential::{build_from, member_gear, MemberGear, PotentialBuild};
 
 /// The file: the builds kept, with what they were computed from.
 #[derive(Serialize, Deserialize)]
@@ -118,16 +118,39 @@ fn store_build(
     super::analysis::write_atomic(&path, &stored_text(fingerprint, &builds))
 }
 
-/// The builds kept for the current export, by rotation id.
+/// A kept build as the page shows it: the build, plus each member's weapon and set
+/// bonuses read from the export (computed when sent, never stored).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PotentialBuildView {
+    #[serde(flatten)]
+    pub build: PotentialBuild,
+    /// Members whose gear could not be read from the export are left out.
+    pub gear: Vec<MemberGear>,
+}
+
+fn with_gear(acc: &miga_account::Account, build: PotentialBuild) -> PotentialBuildView {
+    let gear = build
+        .members
+        .iter()
+        .filter_map(|m| member_gear(acc, m))
+        .collect();
+    PotentialBuildView { build, gear }
+}
+
+/// The builds kept for the current export, by rotation id, with their gear named.
 #[tauri::command]
 pub fn gcsim_potential_builds(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
-) -> CmdResult<BTreeMap<String, PotentialBuild>> {
+) -> CmdResult<BTreeMap<String, PotentialBuildView>> {
     let Ok(raw) = account(&state) else {
         return Ok(BTreeMap::new());
     };
-    read_builds(&app, &state, &raw)
+    Ok(read_builds(&app, &state, &raw)?
+        .into_iter()
+        .map(|(id, b)| (id, with_gear(&raw, b)))
+        .collect())
 }
 
 #[derive(Serialize, Clone)]
@@ -285,12 +308,33 @@ mod tests {
     }
 
     #[test]
+    fn builds_sent_to_the_page_name_each_members_gear() {
+        let m = miga_gcsim::potential::MemberBuild {
+            character: "Bennett".into(),
+            weapon: 0,
+            pieces: [usize::MAX; 5],
+        };
+        let v = with_gear(&account(), build("e", vec![m]));
+        assert_eq!(
+            (v.gear[0].weapon.as_str(), v.gear[0].refinement),
+            ("SkywardBlade", 1)
+        );
+        assert!(v.gear[0].sets.is_empty());
+        let json = serde_json::to_value(&v).unwrap();
+        assert_eq!(json["entryId"], "e");
+        assert_eq!(json["gear"][0]["weapon"], "SkywardBlade");
+    }
+
+    #[test]
     fn stored_builds_are_dropped_when_the_account_changes() {
         let mut builds = BTreeMap::new();
         builds.insert("e".to_string(), build("e", vec![]));
         let text = stored_text("fp-1", &builds);
         assert_eq!(stored_builds(&text, "fp-1").len(), 1, "same account: kept");
-        assert!(stored_builds(&text, "fp-2").is_empty(), "other account: dropped");
+        assert!(
+            stored_builds(&text, "fp-2").is_empty(),
+            "other account: dropped"
+        );
         assert!(stored_builds("not json", "fp-1").is_empty());
     }
 
@@ -298,7 +342,10 @@ mod tests {
     fn potential_account_errors_when_the_team_was_not_optimised() {
         let acc = account();
         let none = BTreeMap::new();
-        assert!(matches!(account_for(&acc, &none, "e"), Err(CmdError::NotOptimized)));
+        assert!(matches!(
+            account_for(&acc, &none, "e"),
+            Err(CmdError::NotOptimized)
+        ));
         let mut stuck = build("e", vec![]);
         stuck.not_optimizable = Some(miga_gcsim::optimize::NotOptimizable::NoBuild {
             character: "Bennett".into(),
