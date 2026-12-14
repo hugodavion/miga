@@ -198,7 +198,9 @@ pub async fn gcsim_rotation_sample(
     if !run {
         return Ok(None);
     }
-    let work = data_dir(&app)?.join("gcsim").join("runs").join("sample");
+    // One folder per configuration: two runs at once (another team picked meanwhile)
+    // must not overwrite each other's config.txt or sample.json. Removed after use.
+    let work = data_dir(&app)?.join("gcsim").join("runs").join(format!("sample-{key}"));
     let cancel = state.cancel.clone();
     cancel.store(false, Ordering::SeqCst);
     tauri::async_runtime::spawn_blocking(move || {
@@ -208,13 +210,22 @@ pub async fn gcsim_rotation_sample(
             &work,
             std::time::Duration::from_secs(60),
             Some(&cancel),
-        )?;
-        let sample = miga_gcsim::sample::read_sample(&json, &tag, &by_key)
+        );
+        // Also on failure: a timed-out run leaves a partial sample.json of several MB.
+        let _ = std::fs::remove_dir_all(&work);
+        let sample = miga_gcsim::sample::read_sample(&json?, &tag, &by_key)
             .map_err(|message| CmdError::Other { message })?;
+        // Read-modify-write under a lock, written to a temporary file then renamed:
+        // concurrent runs keep both entries, and a crash never leaves a cut file.
+        static STORE_LOCK: Mutex<()> = Mutex::new(());
+        let _guard = STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut all = read_store(&store);
         all.insert(key, sample.clone());
         if let Ok(t) = serde_json::to_string(&all) {
-            let _ = std::fs::write(&store, t);
+            let tmp = store.with_extension("json.tmp");
+            if std::fs::write(&tmp, t).is_ok() {
+                let _ = std::fs::rename(&tmp, &store);
+            }
         }
         Ok(Some(sample))
     })
