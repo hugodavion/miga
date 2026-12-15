@@ -15,6 +15,10 @@ pub struct CharacterStats {
     sim_version: String,
 }
 
+/// A one-second fight takes well under a second: the roster asks for every character
+/// in turn, so a stuck run must not hold the others back for the usual two minutes.
+const STATS_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+
 #[tauri::command]
 pub async fn gcsim_character_stats(
     app: tauri::AppHandle,
@@ -43,7 +47,7 @@ pub async fn gcsim_character_stats(
             &settings,
         )
         .map_err(|problems| CmdError::NotSimulable { problems })?;
-        let r = miga_gcsim::run::run(&gcsim, &cfg, &work)?;
+        let r = miga_gcsim::run::run_with_timeout(&gcsim, &cfg, &work, STATS_TIMEOUT)?;
         let stats = r
             .final_stats
             .into_values()
