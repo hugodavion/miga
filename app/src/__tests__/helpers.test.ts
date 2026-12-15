@@ -1,10 +1,48 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Ranked } from "../api";
 import { strings } from "../i18n";
 import { reactionName, elementName, auraName } from "../names";
 import { abyssPairs } from "../pairs";
 import { startsFull } from "../energy";
-import { errorText, num, problemText } from "../ui";
+import { errorText, num, problemText, revealCurrentTab, teamOptionLabel } from "../ui";
+
+describe("revealCurrentTab", () => {
+  const navWith = (current: number | null) => {
+    const nav = document.createElement("nav");
+    const buttons = [0, 1, 2].map((i) => {
+      const b = document.createElement("button");
+      if (i === current) b.setAttribute("aria-current", "page");
+      b.scrollIntoView = vi.fn();
+      nav.appendChild(b);
+      return b;
+    });
+    return { nav, buttons };
+  };
+  it("scrolls the open tab into the visible part of a narrow, scrolling menu", () => {
+    const { nav, buttons } = navWith(2);
+    revealCurrentTab(nav);
+    expect(buttons[2].scrollIntoView).toHaveBeenCalledWith({ inline: "nearest", block: "nearest" });
+    expect(buttons[0].scrollIntoView).not.toHaveBeenCalled();
+  });
+  it("does nothing when no tab is open or the menu is missing", () => {
+    const { nav, buttons } = navWith(null);
+    revealCurrentTab(nav);
+    revealCurrentTab(null);
+    expect(buttons.every((b) => !(b.scrollIntoView as ReturnType<typeof vi.fn>).mock.calls.length)).toBe(true);
+  });
+});
+
+describe("teamOptionLabel", () => {
+  const n = (k: string) => k;
+  const nb = (s: string) => s.replace(/\s/g, " ");
+  it("puts the DPS and the role first, so a menu too narrow for the team cuts the last member, not the number", () => {
+    const label = nb(teamOptionLabel(["Neuvillette", "Furina", "Skirk", "Escoffier"], 106315, "DPS principal", n, "fr"));
+    expect(label).toBe("106 315 DPS · DPS principal — Neuvillette · Furina · Skirk · Escoffier");
+  });
+  it("without a role, only the DPS comes before the team", () => {
+    expect(nb(teamOptionLabel(["A", "B"], 90000, null, n, "fr"))).toBe("90 000 DPS — A · B");
+  });
+});
 
 const fr = strings.fr;
 const en = strings.en;

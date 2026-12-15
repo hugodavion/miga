@@ -39,6 +39,19 @@ export const Dot = ({ element }: { element: string | null }) => {
  *  spaces: the display font has no glyph for them. */
 export const num = (n: number, lang: string) => Math.round(n).toLocaleString(lang).replace(/ /g, " ");
 
+/** In a narrow window the top menu scrolls sideways: bring the open tab fully into view,
+ *  so its label is not the one that stays cut ("MES PERSON…"). */
+export function revealCurrentTab(nav: HTMLElement | null): void {
+  nav?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+}
+
+/** A team in a menu: the number and the role come first, the members last. A native menu
+ *  cuts a long option at its end, and the cut must fall on the last member's name, not on
+ *  the DPS the player is comparing. */
+export function teamOptionLabel(team: string[], dps: number, role: string | null, name: (k: string) => string, lang: string): string {
+  return `${num(dps, lang)} DPS${role ? ` · ${role}` : ""} — ${team.map(name).join(" · ")}`;
+}
+
 export function problemText(t: Strings, p: Problem, name: (k: string) => string): string {
   switch (p.kind) {
     case "notOwned": return fill(t.err_notOwned, { name: name(p.character) });

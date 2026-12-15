@@ -5,7 +5,7 @@ import { getCachedCharacterStats, loadCharacterStats, useRosterStats } from "../
 import { api, type BuildView, type CharacterRow, type CharacterStats, type Element, type ImportView, type PotentialBuild, type Problem, type Ranked } from "../api";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Dot, Loading, errorText, num, onArrows, problemText } from "../ui";
+import { Dot, Loading, errorText, onArrows, problemText, teamOptionLabel } from "../ui";
 import { IconClose } from "../Icons";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { CARD_STATS, CharCard, cardStatName } from "./roster/CharCard";
@@ -544,10 +544,9 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
                 <select className="select" value={active.entryId} onChange={(e) => setPickedEntry(e.target.value)}>
                   {activeList.map((r) => {
                     const topChar = Object.entries(r.characterDps).sort((a, b) => b[1] - a[1])[0]?.[0];
-                    const carryTag = topChar === k ? ` · ${t.ro_carryTag}` : "";
                     return (
                       <option key={r.entryId} value={r.entryId}>
-                        {r.team.map(name).join(" · ")} ({num(r.dps, lang)} DPS{carryTag})
+                        {teamOptionLabel(r.team, r.dps, topChar === k ? t.ro_carryTag : null, name, lang)}
                       </option>
                     );
                   })}
