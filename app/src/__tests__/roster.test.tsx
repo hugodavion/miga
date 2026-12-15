@@ -174,5 +174,8 @@ describe("groups and order", () => {
   it("says once where the numbers come from, with the gcsim version and not its commit", async () => {
     show(full());
     expect(await screen.findByText(fill(t.ro_cardsNote, { v: "v2.50.0" }))).toBeTruthy();
+    cleanup();
+    render(<Roster t={t} lang="fr" view={full()} selected="Furina" setSelected={() => {}} nav={nav} />);
+    expect(await screen.findByText(fill(t.ro_gcsimNote, { v: "v2.50.0" }))).toBeTruthy();
   });
 });

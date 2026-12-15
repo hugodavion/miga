@@ -379,7 +379,7 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
             );
           })()}
           <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} icons={icons} charCtx={charCtx} nav={nav} />
-          <GcsimStats t={t} lang={lang} k={k} build={b} name={name} />
+          <GcsimStats t={t} lang={lang} k={k} build={b} name={name} version={view.gcsimVersion} />
           <h3>{t.ro_fromExport}</h3>
           <div className="facts">
             <Fact label={t.ro_levelLabel} value={`${b.level} (${fill(t.ro_ascension, { n: b.ascension })})`} />
@@ -632,7 +632,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
 }
 
 /** Final stats as gcsim computes them for this build (one-character fight). */
-function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: string; build: BuildView; name: (k: string) => string }) {
+function GcsimStats({ t, lang, k, build, name, version }: { t: Strings; lang: Lang; k: string; build: BuildView; name: (k: string) => string; version: string }) {
   const [res, setRes] = useState<CharacterStats | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -674,7 +674,7 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
             <div className="facts">
               {shown.map((s) => <Fact key={s} label={statName(t, s)} value={fmtValue(s, res.stats[s], lang)} />)}
             </div>
-            <p className="small muted">{fill(t.ro_gcsimNote, { v: res.simVersion })}</p>
+            <p className="small muted">{fill(t.ro_gcsimNote, { v: version })}</p>
           </>
         )}
     </section>
