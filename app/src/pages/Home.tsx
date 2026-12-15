@@ -7,7 +7,6 @@ import { api, type GcsimStatus, type ImportView, type ImportWarning, type Ranked
 import { fill, tr, type Lang, type Strings } from "../i18n";
 import { errorText, Loading, Margin, Step, margin, num, onArrows, problemText } from "../ui";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
-import { consSigLabel } from "../signatures";
 
 interface Props {
   t: Strings;
@@ -118,14 +117,7 @@ export function Home(p: Props) {
                     onClick={() => p.nav.openCharacter(k, { entryId: best.entryId, potential: showingPotential })}>
                     <GameIcon src={iconUrl(icons, k)} className="hm-best-avatar" />
                     <span className="hm-best-char-name">{name(k)}</span>
-                    {b && (() => {
-                      const cs = consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement);
-                      return (
-                        <span className="hm-best-char-sub muted" title={cs.sigKey ? fill(t.sig_tooltip, { weapon: name(cs.sigKey) }) : undefined}>
-                          {fill(t.ro_level, { n: b.level })} · {cs.text}
-                        </span>
-                      );
-                    })()}
+                    {b && <span className="hm-best-char-sub muted">{fill(t.ro_level, { n: b.level })} · C{b.constellation}</span>}
                   </button>
                 );
               })}
@@ -400,14 +392,7 @@ function SavedTeams({ t, lang, view, ranked, nav, potential = false }: { t: Stri
                       <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
                       <span className="hm-saved-char-info">
                         <span className="hm-saved-char-name">{name(k)}</span>
-                        {b && (() => {
-                          const cs = consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement);
-                          return (
-                            <span className="hm-saved-char-meta muted" title={cs.sigKey ? fill(t.sig_tooltip, { weapon: name(cs.sigKey) }) : undefined}>
-                              {fill(t.ro_level, { n: b.level })} · {cs.text}
-                            </span>
-                          );
-                        })()}
+                        {b && <span className="hm-saved-char-meta muted">{fill(t.ro_level, { n: b.level })} · C{b.constellation}</span>}
                       </span>
                     </button>
                   );

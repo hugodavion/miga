@@ -119,6 +119,18 @@ describe("recent power-user features", () => {
     expect(screen.getByText(t.ro_conventions)).toBeTruthy();
   });
 
+  it("shows the constellation alone, never a signature-weapon notation", async () => {
+    const t = strings.fr;
+    // Skirk wears Azurelight R1, Furina a 4-star weapon: both are simply C0.
+    const roster = render(<Roster t={t} lang="fr" view={view} selected="Skirk" setSelected={() => {}} nav={nav} />);
+    expect(roster.getAllByText("C0").length).toBeGreaterThanOrEqual(3);
+    expect(roster.container.textContent).not.toMatch(/C\dR\d/);
+    roster.unmount();
+    const teams = render(<Gcsim t={t} lang="fr" view={view} nav={nav} />);
+    expect((await teams.findAllByText("C0")).length).toBeGreaterThanOrEqual(2);
+    expect(teams.container.textContent).not.toMatch(/C\dR\d/);
+  });
+
   it("Teams lists what was left out of the ranking, with the measured reason", async () => {
     const t = strings.fr;
     render(<Gcsim t={t} lang="fr" view={view} nav={nav} />);

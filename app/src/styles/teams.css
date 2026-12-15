@@ -100,7 +100,6 @@
 }
 button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY(-1px); }
 .tm-member-cs { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
-.tm-member-cs.sig { color: var(--gold); }
 .tm-detail-dps { text-align: right; }
 .tm-big { font: 900 2.8rem/1 var(--ui); font-variant-numeric: tabular-nums; color: var(--gold); }
 .tm-mid { font: 800 1.45rem/1.2 var(--ui); font-variant-numeric: tabular-nums; }

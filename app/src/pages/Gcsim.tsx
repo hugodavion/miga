@@ -11,7 +11,6 @@ import { FULL_ENERGY_KEY, fullEnergyOnly, startsFull } from "../energy";
 import { carryOf, groupByCarry, optimizeEta, PER_CARRY } from "../potential";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { GearLines } from "./gcsim/GearLines";
-import { consSigLabel } from "../signatures";
 
 /** Seconds of waiting per fight from which a team is flagged; always written on screen. */
 const WAIT_NOTICE_S = 3;
@@ -850,16 +849,11 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           <div className="tm-detail-members" aria-label={r.team.map(name).join(" · ")}>
             {r.team.map((k) => {
               const b = builds[k];
-              const cs = b ? consSigLabel(k, b.constellation, b.weapon?.key, b.weapon?.refinement) : null;
               const inner = (
                 <>
                   <GameIcon src={iconUrl(icons, k)} className="gm-avatar" />
                   <span>{name(k)}</span>
-                  {cs && (
-                    <span className={`tm-member-cs ${cs.hasSig ? "sig" : ""}`} title={cs.sigKey ? fill(t.sig_tooltip, { weapon: name(cs.sigKey) }) : undefined}>
-                      {cs.text}
-                    </span>
-                  )}
+                  {b && <span className="tm-member-cs">{`C${b.constellation}`}</span>}
                 </>
               );
               return nav ? (
