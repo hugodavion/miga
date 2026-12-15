@@ -51,7 +51,7 @@ const view: ImportView = {
       level: 90, ascension: 6, constellation: 0, talents: { auto: 6, skill: 10, burst: 10 },
       weapon: { key: "FavoniusSword", level: 90, ascension: 6, refinement: 5 },
       artifacts: [{
-        set: "GoldenTroupe", slot: "flower", level: 20, rarity: 5, mainStat: "hp",
+        set: "GoldenTroupe", slot: "flower", level: 20, rarity: 5, mainStat: "hp", mainValue: 4780,
         substats: [["critRate_", 10.5], ["critDMG_", 21.0]],
       }],
     },

@@ -41,6 +41,18 @@ fn artifact_main_stats_cover_every_level() {
 }
 
 #[test]
+fn artifact_main_value_reads_the_game_table() {
+    let d = embedded();
+    // 5★ CRIT DMG circlet at +20 is 62.2 %; the table stores it as a fraction.
+    assert!((d.artifact_main_value(5, "critDMG_", 20).unwrap() - 0.622).abs() < 1e-9);
+    assert!((d.artifact_main_value(5, "hp", 0).unwrap() - 717.0).abs() < 1e-9);
+    // No such stat, level or rarity: nothing is invented.
+    assert_eq!(d.artifact_main_value(5, "critRate_", 21), None);
+    assert_eq!(d.artifact_main_value(5, "nope", 0), None);
+    assert_eq!(d.artifact_main_value(9, "hp", 0), None);
+}
+
+#[test]
 fn traveler_elements_are_split() {
     let d = embedded();
     for (key, ele) in miga_gamedata::ingest::TRAVELER_ELEMENTS {

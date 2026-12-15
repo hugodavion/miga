@@ -35,6 +35,8 @@ export interface BuildView {
     set: string; slot: "flower" | "plume" | "sands" | "goblet" | "circlet"; level: number; rarity: number;
     /** GOOD stat key; the value is not in the export. */
     mainStat: string;
+    /** The main stat's value from the game's table (percent points); null when the table has none. */
+    mainValue: number | null;
     substats: [string, number][];
   }[];
 }

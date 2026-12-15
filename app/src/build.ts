@@ -13,7 +13,7 @@ export const fmtValue = (key: string, v: number, lang: string) =>
   key.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %` : num(v, lang);
 export const statName = (t: Strings, key: string) => GCSIM_ONLY[key] ?? tr(t, `stat_${key}`);
 
-/** Substat Crit Value (2 × CRIT Rate + CRIT DMG) for quick artifact quality comparison. */
+/** Crit Value of one piece's substats: 2 × CRIT Rate + CRIT DMG. */
 export function artifactCv(a: BuildView["artifacts"][number]): number {
   let cr = 0;
   let cd = 0;
@@ -24,7 +24,18 @@ export function artifactCv(a: BuildView["artifacts"][number]): number {
   return 2 * cr + cd;
 }
 
-export const totalCv = (b: BuildView): number => b.artifacts.reduce((s, a) => s + artifactCv(a), 0);
+/** A character's total Crit Value, as Akasha counts it: the substats of every worn piece,
+ *  plus the circlet's main stat when it is CRIT Rate (twice) or CRIT DMG (once). The weapon,
+ *  the character and the sets are left out. A main stat the game table does not give adds nothing. */
+export function totalCv(b: BuildView): number {
+  let cv = b.artifacts.reduce((s, a) => s + artifactCv(a), 0);
+  for (const a of b.artifacts) {
+    if (a.slot !== "circlet" || a.mainValue == null) continue;
+    if (a.mainStat === "critRate_") cv += 2 * a.mainValue;
+    else if (a.mainStat === "critDMG_") cv += a.mainValue;
+  }
+  return cv;
+}
 export const fmtCv = (cv: number, lang: string) => cv.toLocaleString(lang, { maximumFractionDigits: 1 });
 
 /** Summarizes active 4-piece or 2-piece artifact set bonuses from the character's equipped pieces. */

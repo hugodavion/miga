@@ -304,7 +304,7 @@ pub fn gcsim_potential_build(
     let Some(ch) = acc.characters.iter().find(|c| c.key == key) else {
         return Ok(None);
     };
-    Ok(Some(crate::build_view(&acc, ch)))
+    Ok(Some(crate::build_view(embedded(), &acc, ch)))
 }
 
 /// Longest gcsim waits for its viewer to read a result before it is stopped.

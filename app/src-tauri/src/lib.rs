@@ -78,13 +78,20 @@ pub(crate) struct ArtifactView {
     slot: miga_account::model::Slot,
     level: u32,
     rarity: u32,
-    /// GOOD stat key; its value is not in the export (gcsim works it out).
+    /// GOOD stat key; its value is not in the export.
     main_stat: &'static str,
+    /// The main stat's value from the game's table (`%` stats in percent points, like
+    /// the substats); `None` when the table has no entry. Not exported, not computed.
+    main_value: Option<f64>,
     /// GOOD stat key and exported value.
     substats: Vec<(&'static str, f64)>,
 }
 
-pub(crate) fn build_view(a: &miga_account::Account, c: &miga_account::model::Character) -> BuildView {
+pub(crate) fn build_view(
+    gd: &miga_gamedata::GameData,
+    a: &miga_account::Account,
+    c: &miga_account::model::Character,
+) -> BuildView {
     BuildView {
         level: c.level,
         ascension: c.ascension,
@@ -104,6 +111,16 @@ pub(crate) fn build_view(a: &miga_account::Account, c: &miga_account::model::Cha
                 level: x.level,
                 rarity: x.rarity,
                 main_stat: x.main_stat.good_key(),
+                main_value: gd
+                    .artifact_main_value(x.rarity, x.main_stat.good_key(), x.level)
+                    .map(|v| {
+                        if x.main_stat.good_key().ends_with('_') {
+                            // Rounded: 0.622 * 100 must read 62.2, not 62.199999.
+                            (v * 1000.0).round() / 10.0
+                        } else {
+                            v
+                        }
+                    }),
                 substats: x
                     .substats
                     .iter()
@@ -167,7 +184,7 @@ fn view_of(
         source: a.source.clone(),
         summary: summary(a),
         audit: miga_audit::audit(a, gd, lang),
-        builds: known.map(|c| (c.key.clone(), build_view(a, c))).collect(),
+        builds: known.map(|c| (c.key.clone(), build_view(gd, a, c))).collect(),
         gcsim_gaps: miga_gcsim::account_gaps(gd, a),
         gcsim_version,
         actions: actions(a, gd),

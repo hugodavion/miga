@@ -60,4 +60,14 @@ impl GameData {
     pub fn artifact_set(&self, key: &str) -> Option<&ArtifactSetData> {
         self.artifact_sets.get(key)
     }
+
+    /// The game's table value of an artifact's main stat (GOOD key) at `level`, as the
+    /// table stores it: a fraction for `%` stats. `None` when the table has no such entry.
+    pub fn artifact_main_value(&self, rarity: u32, stat: &str, level: u32) -> Option<f64> {
+        self.artifact_main
+            .get(&rarity.to_string())?
+            .get(stat)?
+            .get(level as usize)
+            .copied()
+    }
 }

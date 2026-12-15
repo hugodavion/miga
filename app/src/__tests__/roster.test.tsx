@@ -28,8 +28,11 @@ const build = (weapon: string | null, artifacts: BuildView["artifacts"] = []): B
   level: 80, ascension: 6, constellation: 1, talents: { auto: 2, skill: 9, burst: 10 },
   weapon: weapon ? { key: weapon, level: 90, ascension: 6, refinement: 5 } : null, artifacts,
 });
-const piece = (slot: BuildView["artifacts"][number]["slot"], set: string, substats: [string, number][]): BuildView["artifacts"][number] =>
-  ({ set, slot, level: 20, rarity: 5, mainStat: "hp", substats });
+const piece = (
+  slot: BuildView["artifacts"][number]["slot"], set: string, substats: [string, number][],
+  main: [string, number | null] = ["hp", 4780],
+): BuildView["artifacts"][number] =>
+  ({ set, slot, level: 20, rarity: 5, mainStat: main[0], mainValue: main[1], substats });
 const makeView = (rows: CharacterRow[], builds: Record<string, BuildView>, gaps: ImportView["gcsimGaps"] = []): ImportView => ({
   source: "synthetic", summary: { characters: rows.length, weapons: 0, artifacts: 0 }, warnings: [],
   audit: { characters: rows, issues: [] }, builds, gcsimGaps: gaps, gcsimVersion: "v2.50.0", actions: [],
@@ -85,6 +88,18 @@ describe("character card", () => {
     // Read aloud, each number comes with its slot and set.
     expect(text(c.querySelector(".char-slot"))).toBe("Fleur · Troupe dorée : 42");
     expect(text([...c.querySelectorAll(".char-slot")].at(-1)!)).toBe("Diadème · Aucun artefact : –");
+  });
+
+  it("counts a CRIT circlet's main stat in the total CV, like Akasha, not in the slot's own number", async () => {
+    // Substats 42 + 12 + 0; a CRIT DMG circlet (62.2) adds 62.2, with its own substats (2 × 3,9 = 7,8).
+    const withCirclet = build("FavoniusSword", [
+      ...furina.artifacts,
+      piece("circlet", "Other", [["critRate_", 3.9]], ["critDMG_", 62.2]),
+    ]);
+    show(makeView([row("Furina", "FavoniusSword")], { Furina: withCirclet }));
+    const c = card("Furina");
+    expect(text(c.querySelector(".char-cv"))).toBe("124 CV");
+    expect(text([...c.querySelectorAll(".char-slot-v")].at(-1)!)).toBe("7,8");
   });
 
   it("says when no artifact is worn, instead of a 0 CV", () => {
