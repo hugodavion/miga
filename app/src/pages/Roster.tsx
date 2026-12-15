@@ -151,7 +151,7 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
   // A result must never hide in the folded group: filters, the "needs gear" sort and
   // an account without any weapon open it whatever the button says.
   const unarmedForced = hasActiveFilters || sortBy === "incomplete" || armed.length === 0;
-  const simVersion = [...stats.values()].flatMap((e) => ("stats" in e ? [e.stats.simVersion] : []))[0];
+  const measured = [...stats.values()].some((e) => "stats" in e);
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
 
@@ -223,7 +223,7 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
         )}
 
         <p className="small muted ro-note">
-          {simVersion && <span>{fill(t.ro_cardsNote, { v: simVersion })}</span>} <span>{t.ro_cardsCv}</span>
+          {measured && <span>{fill(t.ro_cardsNote, { v: view.gcsimVersion })}</span>} <span>{t.ro_cardsCv}</span>
         </p>
         <div onKeyDown={(e) => onArrows(e, ".char-card")}>
           {armed.length > 0 && (

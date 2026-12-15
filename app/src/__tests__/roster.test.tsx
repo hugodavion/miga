@@ -52,7 +52,7 @@ const full = () => makeView(
   [row("Furina", "FavoniusSword", { artifactCount: 3 }), row("Skirk", "Azurelight", { artifactCount: 1 }), row("Barbara", null, { rarity: 4 })],
   { Furina: furina, Skirk: skirk, Barbara: build(null) },
 );
-const answer = (stats: Record<string, number>): CharacterStats => ({ stats, simVersion: "v2.50.0" });
+const answer = (stats: Record<string, number>): CharacterStats => ({ stats, simVersion: "b107b5dc" });
 const SIX = { critRate_: 64.04, critDMG_: 171, atk: 1020, hp: 34600, eleMas: 19, enerRech_: 214 };
 
 const show = (view: ImportView) => render(<Roster t={t} lang="fr" view={view} selected={null} setSelected={() => {}} nav={nav} />);
@@ -82,6 +82,13 @@ describe("character card", () => {
     expect(text(c.querySelector(".char-cv"))).toBe("54 CV");
     // A worn piece without crit substat counts 0; an empty slot has no number.
     expect([...c.querySelectorAll(".char-slot")].map(text)).toEqual(["42", "12", "0", "–", "–"]);
+  });
+
+  it("says when no artifact is worn, instead of a 0 CV", () => {
+    show(makeView([row("Furina", "FavoniusSword")], { Furina: build("FavoniusSword") }));
+    expect(text(card("Furina"))).toContain(t.ro_noArtifact);
+    expect(text(card("Furina"))).not.toContain(t.ro_noSetBonus);
+    expect(card("Furina").querySelector(".char-cv")).toBeNull();
   });
 
   it("waits with « … », never a zero", async () => {
@@ -164,7 +171,7 @@ describe("groups and order", () => {
     await waitFor(() => expect(order()).toEqual(["Bennett", "Skirk", "Furina"]));
   });
 
-  it("says once where the numbers come from", async () => {
+  it("says once where the numbers come from, with the gcsim version and not its commit", async () => {
     show(full());
     expect(await screen.findByText(fill(t.ro_cardsNote, { v: "v2.50.0" }))).toBeTruthy();
   });

@@ -88,11 +88,12 @@ function CardStats({ t, lang, entry, name }: { t: Strings; lang: Lang; entry: St
 
 /** Set bonus and Crit Value: the total, then each worn piece. */
 function CardArtifacts({ t, lang, build, name, icons }: { t: Strings; lang: Lang; build: BuildView; name: (k: string) => string; icons: Record<string, string> }) {
+  const worn = build.artifacts.length > 0;
   return (
     <>
       <span className="char-line char-sets">
-        <span>{activeSetsLabel(build, name, t.ro_noSetBonus)}</span>
-        <span className="char-cv">{fmtCv(totalCv(build), lang)} CV</span>
+        <span>{worn ? activeSetsLabel(build, name, t.ro_noSetBonus) : t.ro_noArtifact}</span>
+        {worn && <span className="char-cv">{fmtCv(totalCv(build), lang)} CV</span>}
       </span>
       <span className="char-slots">
         {SLOTS.map((slot) => {
