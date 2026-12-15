@@ -185,6 +185,28 @@ describe("Potential gear in the list", () => {
     await waitFor(() => expect(document.querySelector(".tm-gear")?.getAttribute("title")).toBe(t.gc_sameGearNote));
   });
 
+  it("the same-piece note is reachable without a mouse: focusable block, note in the page, linked to it", async () => {
+    mocks.builds = { a1: build("a1", 82000, null, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-gear")).not.toBeNull());
+    const block = document.querySelector(".tm-gear") as HTMLElement;
+    // Tab reaches it (a title alone never shows on keyboard focus).
+    expect(block.getAttribute("tabindex")).toBe("0");
+    const noteId = block.getAttribute("aria-describedby");
+    expect(noteId).toBeTruthy();
+    const note = document.getElementById(noteId!);
+    expect(note?.textContent).toBe(t.gc_sameGearNote);
+    expect(block.contains(note)).toBe(true);
+  });
+
+  it("two optimised teams give their notes different ids", async () => {
+    mocks.builds = { a1: build("a1", 82000, null, GEAR), b1: build("b1", 61000, null, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(document.querySelectorAll(".tm-gear").length).toBe(2));
+    const ids = [...document.querySelectorAll(".tm-gear")].map((b) => b.getAttribute("aria-describedby"));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("a team not yet optimised shows no gear, only its button", async () => {
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
     await waitFor(() => expect(screen.getAllByText(t.gc_optimise).length).toBeGreaterThan(0));

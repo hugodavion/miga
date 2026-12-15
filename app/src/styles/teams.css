@@ -357,6 +357,11 @@ button.tm-member-pill:hover { background: var(--panel-hi); transform: translateY
 .tm-gear { display: flex; flex-direction: column; gap: 3px; padding: 4px 6px 8px 14px; }
 .tm-gear-row { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
 .tm-gear-row .gm-avatar { width: 18px; height: 18px; }
+/* The note is for keyboard and screen-reader users: out of sight, but still in the page. */
+.tm-gear-note { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tm-gear:focus-visible { outline: 1px solid var(--line); outline-offset: 2px; }
+/* Mouse users keep the title tooltip: showing the note on hover would shift the list. */
+.tm-gear:focus-visible .tm-gear-note { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; color: var(--muted); }
 .tm-gear-items { display: flex; flex-wrap: wrap; gap: 1px 12px; }
 .tm-help { cursor: help; font-size: 0.85rem; }
 .tm-filters-more { display: contents; }
