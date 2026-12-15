@@ -1,21 +1,22 @@
 import { keepStart } from "../energy";
+import { SLOTS, activeSetsLabel, artifactCv, fmtCv, fmtValue, statName, totalCv } from "../build";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getCachedCharacterStats, loadCharacterStats } from "../char_stats";
-import { api, type BuildView, type CharacterStats, type Element, type ImportView, type PotentialBuild, type Problem, type Ranked } from "../api";
+import { getCachedCharacterStats, loadCharacterStats, useRosterStats } from "../char_stats";
+import { api, type BuildView, type CharacterRow, type CharacterStats, type Element, type ImportView, type PotentialBuild, type Problem, type Ranked } from "../api";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
-import { Dot, Loading, Stars, errorText, num, onArrows, problemText } from "../ui";
+import { Dot, Loading, errorText, num, onArrows, problemText } from "../ui";
 import { IconClose } from "../Icons";
-import { GameIcon, iconUrl, portraitUrl, useIcons } from "../icons_media";
+import { GameIcon, iconUrl, useIcons } from "../icons_media";
+import { CARD_STATS, CharCard, cardStatName } from "./roster/CharCard";
 import type { CharacterContext, Nav } from "../App";
 
 const ELEMENTS: Element[] = ["pyro", "hydro", "anemo", "electro", "dendro", "cryo", "geo"];
 const WEAPON_TYPES = ["sword", "claymore", "polearm", "catalyst", "bow"] as const;
-const SLOTS = ["flower", "plume", "sands", "goblet", "circlet"] as const;
 /** gcsim final stats shown, in the in-game order; others only when not zero. */
 const MAIN_STATS = ["hp", "atk", "def", "eleMas", "critRate_", "critDMG_", "enerRech_", "heal_"];
-/** gcsim keys with no official in-game name: shown as gcsim names them. */
-const GCSIM_ONLY: Record<string, string> = { atkSPD_: "atkspd%", dmg_: "dmg%" };
+
+type SortKey = "default" | "dps" | "name" | "level" | "cons" | "incomplete" | "cv" | (typeof CARD_STATS)[number];
 
 interface Props {
   t: Strings;
@@ -28,11 +29,6 @@ interface Props {
   nav: Nav;
 }
 
-/** A stat value as exported or as gcsim gives it (percent stats in percent points). */
-const fmtValue = (key: string, v: number, lang: string) =>
-  key.endsWith("_") ? `${v.toLocaleString(lang, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %` : num(v, lang);
-const statName = (t: Strings, key: string) => GCSIM_ONLY[key] ?? tr(t, `stat_${key}`);
-
 /** The player's characters, exactly as exported, with gcsim's final stats. */
 export function Roster({ t, lang, view, selected, setSelected, charCtx = null, clearCharCtx, nav }: Props) {
   const icons = useIcons();
@@ -40,7 +36,8 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
   const [rarity, setRarity] = useState<5 | 4 | null>(null);
   const [weaponType, setWeaponType] = useState<string>("");
   const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"default" | "dps" | "name" | "level" | "cons" | "incomplete">("default");
+  const [sortBy, setSortBy] = useState<SortKey>("default");
+  const [showUnarmed, setShowUnarmed] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "incomplete" | "gaps">("all");
   const [bestByChar, setBestByChar] = useState<Map<string, { dps: number; rank: number }>>(new Map());
   useEffect(() => {
@@ -62,7 +59,7 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
     });
     return () => { live = false; };
   }, [view]);
-  const gapsByChar = useMemo(() => {
+  const gaps = useMemo(() => {
     const map = new Map<string, Problem[]>();
     for (const g of view?.gcsimGaps ?? []) {
       const arr = map.get(g.character);
@@ -71,7 +68,12 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
     }
     return map;
   }, [view]);
-  const gaps = gapsByChar;
+  // gcsim computes a build only when it has a weapon and gcsim knows all of it.
+  const statKeys = useMemo(
+    () => (view?.audit.characters ?? []).filter((c) => c.known && c.weapon && !gaps.has(c.key)).map((c) => c.key),
+    [view, gaps],
+  );
+  const stats = useRosterStats(statKeys, view);
   const unknownChars = useMemo(() => (view?.audit.characters ?? []).filter((c) => !c.known), [view]);
   const rarityCounts = useMemo(() => {
     let r5 = 0;
@@ -112,7 +114,14 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
         if (statusFilter === "gaps" && !gaps.has(c.key)) return false;
         return true;
       });
+    // Rarity, constellation, name: the order the account arrives in (crates/miga-audit).
     if (sortBy === "default") return base;
+    /** The number a "highest first" sort compares; none when there is nothing to compare. */
+    const valueOf = (c: CharacterRow): number | undefined => {
+      if (sortBy === "cv") return builds[c.key] && totalCv(builds[c.key]);
+      const entry = stats.get(c.key);
+      return entry && "stats" in entry ? entry.stats.stats[sortBy] : undefined;
+    };
     return [...base].sort((a, b) => {
       const rarDiff = (b.rarity ?? 0) - (a.rarity ?? 0);
       if (sortBy === "dps") {
@@ -127,14 +136,32 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
       if (sortBy === "cons") {
         return b.constellation - a.constellation || rarDiff;
       }
+      if (sortBy !== "incomplete") {
+        // A missing value goes last: it is not a zero.
+        return (valueOf(b) ?? -Infinity) - (valueOf(a) ?? -Infinity) || rarDiff;
+      }
       // "incomplete": characters missing weapon or < 5 artifacts first
       const incA = (!a.weapon ? 2 : 0) + (a.artifactCount < 5 ? 1 : 0);
       const incB = (!b.weapon ? 2 : 0) + (b.artifactCount < 5 ? 1 : 0);
       return incB - incA || rarDiff || (builds[b.key]?.level ?? 0) - (builds[a.key]?.level ?? 0);
     });
-  }, [view, element, rarity, weaponType, query, sortBy, statusFilter, gaps, bestByChar]);
+  }, [view, element, rarity, weaponType, query, sortBy, statusFilter, gaps, bestByChar, stats, lang]);
+  const armed = list.filter((c) => c.weapon);
+  const unarmed = list.filter((c) => !c.weapon);
+  // A result must never hide in the folded group: filters, the "needs gear" sort and
+  // an account without any weapon open it whatever the button says.
+  const unarmedForced = hasActiveFilters || sortBy === "incomplete" || armed.length === 0;
+  const simVersion = [...stats.values()].flatMap((e) => ("stats" in e ? [e.stats.simVersion] : []))[0];
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
+
+  const card = (c: CharacterRow) => (
+    <CharCard
+      key={c.key} t={t} lang={lang} row={c} build={view.builds[c.key]} entry={stats.get(c.key)} gaps={gaps.get(c.key) ?? []}
+      name={(k) => view.names[k] ?? k} icons={icons} selected={selected === c.key}
+      onOpen={() => { clearCharCtx?.(); setSelected(c.key); }}
+    />
+  );
 
   return (
     <div className="roster">
@@ -159,12 +186,14 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
             <option value="">{t.ro_allWeapons}</option>
             {WEAPON_TYPES.map((w) => <option key={w} value={w}>{tr(t, `wt_${w}`)}</option>)}
           </select>
-          <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.ro_sortDefault}>
+          <select className="select narrow" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.ro_sortLabel}>
             <option value="default">{t.ro_sortDefault}</option>
             {bestByChar.size > 0 && <option value="dps">{t.ro_sortDps}</option>}
             <option value="name">{t.ro_sortName}</option>
             <option value="level">{t.ro_sortLevel}</option>
             <option value="cons">{t.ro_sortCons}</option>
+            <option value="cv">{t.ro_sortCv}</option>
+            {CARD_STATS.map((s) => <option key={s} value={s}>{fill(t.ro_sortStat, { stat: cardStatName(t, s) })}</option>)}
             <option value="incomplete">{t.ro_sortIncomplete}</option>
           </select>
           <div className="segmented small-seg" role="group">
@@ -193,52 +222,28 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
           </div>
         )}
 
-        <div className="cards-grid" onKeyDown={(e) => onArrows(e, ".char-card")}>
-          {list.map((c) => {
-            const b = view.builds[c.key];
-            return (
-              <button key={c.key} className={`char-card el-${c.element ?? "none"} r${c.rarity} ${selected === c.key ? "sel" : ""}`} onClick={() => { clearCharCtx?.(); setSelected(c.key); }}>
-                <GameIcon src={portraitUrl(icons, c.key)} fallback={iconUrl(icons, c.key)} className="char-portrait" />
-                <span className="watermark" aria-hidden>{c.name.charAt(0)}</span>
-                <div className="char-top">
-                  <span className="char-name">{c.name}</span>
-                  <span className="cons">{`C${c.constellation}`}</span>
-                </div>
-                <Stars n={c.rarity} />
-                <div className="char-meta">
-                  {b && (
-                    <span>
-                      {fill(t.ro_level, { n: b.level })} · {b.talents.auto}/{b.talents.skill}/{b.talents.burst} · <span className={c.artifactCount < 5 ? "warn" : "muted"}>{fill(t.ro_artifacts, { n: c.artifactCount })}</span>
-                      {(() => {
-                        const hit = bestByChar.get(c.key);
-                        return hit && hit.rank <= 20 ? <> · <span className="st-gain">#{hit.rank}</span></> : null;
-                      })()}
-                    </span>
-                  )}
-                  {c.weapon ? (
-                    <span className="char-wp-pill">
-                      <GameIcon src={b?.weapon ? iconUrl(icons, b.weapon.key) : undefined} />
-                      <span>{c.weapon.name} R{c.weapon.refinement}</span>
-                    </span>
-                  ) : <span className="warn">{t.flag_noWeapon}</span>}
-                  {(() => {
-                    const charGaps = gapsByChar.get(c.key);
-                    if (!charGaps || charGaps.length === 0) return null;
-                    // Show the most specific reason right on the card (character > weapon > set).
-                    const label = charGaps.some((g) => g.kind === "characterUnknown")
-                      ? t.ro_gapChar
-                      : charGaps.some((g) => g.kind === "weaponUnknown")
-                        ? t.ro_gapWeapon
-                        : charGaps.some((g) => g.kind === "setUnknown")
-                          ? t.ro_gapSet
-                          : t.ro_gap;
-                    const tip = charGaps.map((g) => problemText(t, g, (id) => view.names[id] ?? id)).join(" · ");
-                    return <span className="warn" title={tip}>{label}</span>;
-                  })()}
-                </div>
-              </button>
-            );
-          })}
+        <p className="small muted ro-note">
+          {simVersion && <span>{fill(t.ro_cardsNote, { v: simVersion })}</span>} <span>{t.ro_cardsCv}</span>
+        </p>
+        <div onKeyDown={(e) => onArrows(e, ".char-card")}>
+          {armed.length > 0 && (
+            <>
+              <h3 className="ro-group-h">{fill(t.ro_groupArmed, { n: armed.length })}</h3>
+              <div className="cards-grid">{armed.map(card)}</div>
+            </>
+          )}
+          {unarmed.length > 0 && (
+            <>
+              {unarmedForced
+                ? <h3 className="ro-group-h">{t.ro_groupUnarmed} · {unarmed.length}</h3>
+                : (
+                  <button className="ro-group-h ro-group-btn" aria-expanded={showUnarmed} onClick={() => setShowUnarmed((v) => !v)}>
+                    <span aria-hidden>{showUnarmed ? "▾" : "▸"}</span> {t.ro_groupUnarmed} · {unarmed.length}
+                  </button>
+                )}
+              {(unarmedForced || showUnarmed) && <div className="cards-grid">{unarmed.map(card)}</div>}
+            </>
+          )}
         </div>
         {list.length > 20 && (
           <div className="row" style={{ justifyContent: "center", marginTop: 18 }}>
@@ -250,9 +255,11 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
       </div>
 
       {selected && (() => {
-        const idx = list.findIndex((c) => c.key === selected);
-        const prevKey = idx > 0 ? list[idx - 1].key : null;
-        const nextKey = idx >= 0 && idx + 1 < list.length ? list[idx + 1].key : null;
+        // Same order as the page: armed characters first.
+        const shown = [...armed, ...unarmed];
+        const idx = shown.findIndex((c) => c.key === selected);
+        const prevKey = idx > 0 ? shown[idx - 1].key : null;
+        const nextKey = idx >= 0 && idx + 1 < shown.length ? shown[idx + 1].key : null;
         return (
           <Drawer
             t={t} lang={lang} view={view} k={selected} icons={icons}
@@ -307,13 +314,13 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
   const copyBuild = () => {
     if (!b) return;
     const sets = activeSetsLabel(b, name, t.ro_noSetBonus);
-    const totalCv = b.artifacts.reduce((s, a) => s + artifactCv(a), 0);
+    const cvSum = totalCv(b);
     const cached = getCachedCharacterStats(k);
     const parts = [
       `**${row?.name ?? k}** ${fill(t.ro_level, { n: b.level })} C${b.constellation} (${b.talents.auto}/${b.talents.skill}/${b.talents.burst})`,
       b.weapon ? `${name(b.weapon.key)} R${b.weapon.refinement} ${fill(t.ro_level, { n: b.weapon.level })}` : t.flag_noWeapon,
       sets,
-      totalCv > 0 ? `${totalCv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV` : null,
+      cvSum > 0 ? `${fmtCv(cvSum, lang)} CV` : null,
       cached?.stats.critRate_ != null && cached?.stats.critDMG_ != null
         ? `${fmtValue("critRate_", cached.stats.critRate_, lang)} / ${fmtValue("critDMG_", cached.stats.critDMG_, lang)}`
         : null,
@@ -381,7 +388,7 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
             <Fact label={t.colWeapon} value={b.weapon ? `${name(b.weapon.key)} · ${fill(t.ro_level, { n: b.weapon.level })} · R${b.weapon.refinement}` : t.none} />
             <Fact label={t.ro_activeSets} value={activeSetsLabel(b, name, t.ro_noSetBonus)} />
             {b.artifacts.length > 0 && (
-              <Fact label={t.ro_totalCv} value={`${b.artifacts.reduce((s, a) => s + artifactCv(a), 0).toLocaleString(lang, { maximumFractionDigits: 1 })} CV`} />
+              <Fact label={t.ro_totalCv} value={`${fmtCv(totalCv(b), lang)} CV`} />
             )}
           </div>
           <p className="small muted">{t.ro_conventions}</p>
@@ -393,7 +400,7 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
                 <div key={slot} className={`ro-artifact ${a ? "" : "empty"}`}>
                   <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
                     <span className="small muted">{tr(t, `slot_${slot}`)}</span>
-                    {a && cv > 0 && <span className="small st-gain">{cv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV</span>}
+                    {a && cv > 0 && <span className="small st-gain">{fmtCv(cv, lang)} CV</span>}
                   </div>
                   {a ? (
                     <>
@@ -570,7 +577,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
                 <Fact label={t.colWeapon} value={potBuild.weapon ? `${name(potBuild.weapon.key)} · ${fill(t.ro_level, { n: potBuild.weapon.level })} · R${potBuild.weapon.refinement}` : t.none} />
                 <Fact label={t.ro_activeSets} value={activeSetsLabel(potBuild, name, t.ro_noSetBonus)} />
                 {potBuild.artifacts.length > 0 && (
-                  <Fact label={t.ro_totalCv} value={`${potBuild.artifacts.reduce((s, a) => s + artifactCv(a), 0).toLocaleString(lang, { maximumFractionDigits: 1 })} CV`} />
+                  <Fact label={t.ro_totalCv} value={`${fmtCv(totalCv(potBuild), lang)} CV`} />
                 )}
               </div>
               <p className="small muted">{t.ro_conventions}</p>
@@ -582,7 +589,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
                     <div key={slot} className={`ro-artifact ${a ? "" : "empty"}`}>
                       <div className="row" style={{ marginTop: 0, justifyContent: "space-between", gap: 6 }}>
                         <span className="small muted">{tr(t, `slot_${slot}`)}</span>
-                        {a && cv > 0 && <span className="small st-gain">{cv.toLocaleString(lang, { maximumFractionDigits: 1 })} CV</span>}
+                        {a && cv > 0 && <span className="small st-gain">{fmtCv(cv, lang)} CV</span>}
                       </div>
                       {a ? (
                         <>
@@ -672,28 +679,6 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
         )}
     </section>
   );
-}
-
-/** Substat Crit Value (2 × CRIT Rate + CRIT DMG) for quick artifact quality comparison. */
-function artifactCv(a: BuildView["artifacts"][number]): number {
-  let cr = 0;
-  let cd = 0;
-  for (const [stat, val] of a.substats) {
-    if (stat === "critRate_") cr += val;
-    if (stat === "critDMG_") cd += val;
-  }
-  return 2 * cr + cd;
-}
-
-/** Summarizes active 4-piece or 2-piece artifact set bonuses from the character's equipped pieces. */
-function activeSetsLabel(b: BuildView, name: (x: string) => string, noneLabel: string): string {
-  const counts = new Map<string, number>();
-  for (const a of b.artifacts) counts.set(a.set, (counts.get(a.set) ?? 0) + 1);
-  const parts = [...counts.entries()]
-    .filter(([, n]) => n >= 2)
-    .sort((a, b) => b[1] - a[1])
-    .map(([s, n]) => `${n >= 4 ? "4p" : "2p"} ${name(s)}`);
-  return parts.length > 0 ? parts.join(" + ") : noneLabel;
 }
 
 function Fact({ label, value }: { label: string; value: string }) {

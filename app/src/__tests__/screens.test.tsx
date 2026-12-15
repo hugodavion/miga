@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ImportView, Ranked, SavedAnalysis } from "../api";
 import { strings } from "../i18n";
@@ -111,7 +111,9 @@ describe("screens", () => {
   it("my characters: export as is, and gcsim's final stats", async () => {
     render(<Roster t={t} lang="fr" view={view} selected="Bennett" setSelected={() => {}} nav={nav} />);
     expect(await screen.findByText(t.ro_gcsimStats)).toBeTruthy();
-    expect(await screen.findByText("20 000")).toBeTruthy();
+    // The card shows it too: this is about the sheet.
+    const sheet = within(document.querySelector<HTMLElement>(".sheet")!);
+    expect(await sheet.findByText("20 000")).toBeTruthy();
     expect(screen.getByText("1 / 8 / 9")).toBeTruthy();
     expect(screen.getAllByText(t.ro_gapChar).length).toBe(1);
     expect(await screen.findByText(/Équipe de référence.*Bennett · Xiangling/)).toBeTruthy();
