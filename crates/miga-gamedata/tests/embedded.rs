@@ -53,6 +53,40 @@ fn artifact_main_value_reads_the_game_table() {
 }
 
 #[test]
+fn set_bonuses_follow_the_upstream_piece_counts() {
+    let d = embedded();
+    // Genshin Optimizer's `art.data[set].setNum`: most sets give a 2 and a 4-piece bonus,
+    // the circlet-only sets a 1-piece one.
+    assert_eq!(d.artifact_set("GladiatorsFinale").unwrap().set_num, [2, 4]);
+    assert_eq!(d.artifact_set("PrayersForWisdom").unwrap().set_num, [1]);
+    let g = "GladiatorsFinale";
+    let v = "ViridescentVenerer";
+    assert_eq!(d.set_bonuses(&[g]), vec![]);
+    assert_eq!(d.set_bonuses(&[g, g, v]), vec![(g.to_string(), 2)]);
+    assert_eq!(d.set_bonuses(&[g, g, g]), vec![(g.to_string(), 2)]);
+    assert_eq!(d.set_bonuses(&[g; 4]), vec![(g.to_string(), 4)]);
+    // A fifth piece adds nothing.
+    assert_eq!(d.set_bonuses(&[g; 5]), vec![(g.to_string(), 4)]);
+    // The bigger bonus comes first; ties keep the set key order.
+    assert_eq!(
+        d.set_bonuses(&[v, g, g, g, g]),
+        vec![(g.to_string(), 4)],
+        "one Venerer piece gives nothing"
+    );
+    assert_eq!(
+        d.set_bonuses(&[v, v, g, g]),
+        vec![(g.to_string(), 2), (v.to_string(), 2)]
+    );
+    // A one-piece set counts from its first piece.
+    assert_eq!(
+        d.set_bonuses(&["PrayersForWisdom"]),
+        vec![("PrayersForWisdom".to_string(), 1)]
+    );
+    // A set the data does not know gives nothing: no bonus is invented.
+    assert_eq!(d.set_bonuses(&["NoSuchSet", "NoSuchSet"]), vec![]);
+}
+
+#[test]
 fn traveler_elements_are_split() {
     let d = embedded();
     for (key, ele) in miga_gamedata::ingest::TRAVELER_ELEMENTS {

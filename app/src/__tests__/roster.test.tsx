@@ -24,9 +24,9 @@ const row = (key: string, weapon: string | null, over: Partial<CharacterRow> = {
   key, name: key, known: true, element: "hydro", rarity: 5, weaponType: "sword", constellation: 1,
   weapon: weapon ? { key: weapon, name: weapon, rarity: 4, refinement: 5 } : null, artifactCount: 0, ...over,
 });
-const build = (weapon: string | null, artifacts: BuildView["artifacts"] = []): BuildView => ({
+const build = (weapon: string | null, artifacts: BuildView["artifacts"] = [], activeSets: BuildView["activeSets"] = []): BuildView => ({
   level: 80, ascension: 6, constellation: 1, talents: { auto: 2, skill: 9, burst: 10 },
-  weapon: weapon ? { key: weapon, level: 90, ascension: 6, refinement: 5 } : null, artifacts,
+  weapon: weapon ? { key: weapon, level: 90, ascension: 6, refinement: 5 } : null, artifacts, activeSets,
 });
 const piece = (
   slot: BuildView["artifacts"][number]["slot"], set: string, substats: [string, number][],
@@ -49,7 +49,7 @@ const furina = build("FavoniusSword", [
   piece("flower", "GoldenTroupe", [["critRate_", 10.5], ["critDMG_", 21]]),
   piece("plume", "GoldenTroupe", [["critDMG_", 12], ["hp", 300]]),
   piece("sands", "Other", [["hp", 300]]),
-]);
+], [{ set: "GoldenTroupe", pieces: 2 }]);
 const skirk = build("Azurelight", [piece("flower", "Other", [["critDMG_", 60]])]);
 const full = () => makeView(
   [row("Furina", "FavoniusSword", { artifactCount: 3 }), row("Skirk", "Azurelight", { artifactCount: 1 }), row("Barbara", null, { rarity: 4 })],
@@ -95,7 +95,7 @@ describe("character card", () => {
     const withCirclet = build("FavoniusSword", [
       ...furina.artifacts,
       piece("circlet", "Other", [["critRate_", 3.9]], ["critDMG_", 62.2]),
-    ]);
+    ], furina.activeSets);
     show(makeView([row("Furina", "FavoniusSword")], { Furina: withCirclet }));
     const c = card("Furina");
     expect(text(c.querySelector(".char-cv"))).toBe("124 CV");

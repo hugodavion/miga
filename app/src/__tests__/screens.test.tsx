@@ -34,7 +34,7 @@ const view: ImportView = {
   },
   builds: {
     Bennett: { level: 90, ascension: 6, constellation: 6, talents: { auto: 1, skill: 8, burst: 9 },
-      weapon: { key: "DullBlade", level: 90, ascension: 6, refinement: 1 }, artifacts: [] },
+      weapon: { key: "DullBlade", level: 90, ascension: 6, refinement: 1 }, artifacts: [], activeSets: [] },
   },
   gcsimGaps: [{ kind: "characterUnknown", character: "Kaeya" }],
   gcsimVersion: "v2.50.0",

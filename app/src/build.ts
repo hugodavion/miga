@@ -38,13 +38,8 @@ export function totalCv(b: BuildView): number {
 }
 export const fmtCv = (cv: number, lang: string) => cv.toLocaleString(lang, { maximumFractionDigits: 1 });
 
-/** Summarizes active 4-piece or 2-piece artifact set bonuses from the character's equipped pieces. */
+/** The active set bonuses as the backend worked them out from the game data's piece counts. */
 export function activeSetsLabel(b: BuildView, name: (x: string) => string, noneLabel: string): string {
-  const counts = new Map<string, number>();
-  for (const a of b.artifacts) counts.set(a.set, (counts.get(a.set) ?? 0) + 1);
-  const parts = [...counts.entries()]
-    .filter(([, n]) => n >= 2)
-    .sort((a, b) => b[1] - a[1])
-    .map(([s, n]) => `${n >= 4 ? "4p" : "2p"} ${name(s)}`);
+  const parts = b.activeSets.map((s) => `${s.pieces}p ${name(s.set)}`);
   return parts.length > 0 ? parts.join(" + ") : noneLabel;
 }

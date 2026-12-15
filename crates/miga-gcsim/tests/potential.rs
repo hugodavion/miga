@@ -367,6 +367,11 @@ fn a_not_optimizable_team_has_no_members_and_a_reason() {
 }
 
 /// Weapons A (R1) and B (R3); artifacts of sets X, X, X, X, Y, Y, Z (indexes 0 to 6).
+// Real sets, whose piece counts come from the game data.
+const X: &str = "GladiatorsFinale";
+const Y: &str = "ViridescentVenerer";
+const Z: &str = "NoblesseOblige";
+
 fn geared_account() -> miga_account::Account {
     let w = |k: &str, r: u32| {
         format!(
@@ -376,7 +381,7 @@ fn geared_account() -> miga_account::Account {
     let slots = [
         "flower", "plume", "sands", "goblet", "circlet", "flower", "plume",
     ];
-    let sets = ["X", "X", "X", "X", "Y", "Y", "Z"];
+    let sets = [X, X, X, X, Y, Y, Z];
     let arts: Vec<String> = sets
         .iter()
         .zip(slots)
@@ -399,7 +404,7 @@ fn member(weapon: usize, pieces: [usize; 5]) -> MemberBuild {
     }
 }
 
-fn bonus(set: &str, pieces: u8) -> SetBonus {
+fn bonus(set: &str, pieces: u32) -> SetBonus {
     SetBonus {
         set: set.into(),
         pieces,
@@ -408,51 +413,112 @@ fn bonus(set: &str, pieces: u8) -> SetBonus {
 
 #[test]
 fn member_gear_names_weapon_and_four_piece_set() {
-    let g = member_gear(&geared_account(), &member(1, [0, 1, 2, 3, 4])).unwrap();
+    let g = member_gear(
+        miga_gamedata::embedded(),
+        &geared_account(),
+        &member(1, [0, 1, 2, 3, 4]),
+    )
+    .unwrap();
     assert_eq!(
         (g.character.as_str(), g.weapon.as_str(), g.refinement),
         ("Furina", "B", 3)
     );
-    assert_eq!(g.sets, vec![bonus("X", 4)]);
+    assert_eq!(g.sets, vec![bonus(X, 4)]);
 }
 
 #[test]
 fn member_gear_two_plus_two() {
-    let g = member_gear(&geared_account(), &member(0, [0, 1, 4, 5, 6])).unwrap();
-    assert_eq!(g.sets, vec![bonus("X", 2), bonus("Y", 2)]);
+    let g = member_gear(
+        miga_gamedata::embedded(),
+        &geared_account(),
+        &member(0, [0, 1, 4, 5, 6]),
+    )
+    .unwrap();
+    assert_eq!(g.sets, vec![bonus(X, 2), bonus(Y, 2)]);
 }
 
 #[test]
 fn member_gear_three_pieces_give_the_two_piece_bonus() {
-    let g = member_gear(&geared_account(), &member(0, [0, 1, 2, 4, 6])).unwrap();
-    assert_eq!(g.sets, vec![bonus("X", 2)]);
+    let g = member_gear(
+        miga_gamedata::embedded(),
+        &geared_account(),
+        &member(0, [0, 1, 2, 4, 6]),
+    )
+    .unwrap();
+    assert_eq!(g.sets, vec![bonus(X, 2)]);
 }
 
 #[test]
 fn member_gear_skips_empty_or_unknown_pieces() {
     let acc = geared_account();
     assert_eq!(
-        member_gear(&acc, &member(0, [0, 1, 2, 3, usize::MAX]))
-            .unwrap()
-            .sets,
-        vec![bonus("X", 4)]
+        member_gear(
+            miga_gamedata::embedded(),
+            &acc,
+            &member(0, [0, 1, 2, 3, usize::MAX])
+        )
+        .unwrap()
+        .sets,
+        vec![bonus(X, 4)]
     );
     assert_eq!(
-        member_gear(&acc, &member(0, [0, 1, 2, 3, 99]))
-            .unwrap()
-            .sets,
-        vec![bonus("X", 4)]
+        member_gear(
+            miga_gamedata::embedded(),
+            &acc,
+            &member(0, [0, 1, 2, 3, 99])
+        )
+        .unwrap()
+        .sets,
+        vec![bonus(X, 4)]
     );
 }
 
 #[test]
+fn member_gear_unknown_set_gives_no_bonus() {
+    let json = r#"{"format":"GOOD","version":2,"source":"synthetic","characters":[],"weapons":[{"key":"A","level":90,"ascension":6,"refinement":1,"location":"","lock":false}],"artifacts":[{"setKey":"NoSuchSet","slotKey":"flower","level":20,"rarity":5,"mainStatKey":"hp","location":"","lock":false,"substats":[]},{"setKey":"NoSuchSet","slotKey":"plume","level":20,"rarity":5,"mainStatKey":"hp","location":"","lock":false,"substats":[]}]}"#;
+    let acc = miga_account::import_good_str(json).unwrap().account;
+    let g = member_gear(
+        miga_gamedata::embedded(),
+        &acc,
+        &member(0, [0, 1, usize::MAX, usize::MAX, usize::MAX]),
+    )
+    .unwrap();
+    assert!(g.sets.is_empty());
+}
+
+#[test]
+fn member_gear_one_piece_set_counts_from_its_first_piece() {
+    let json = r#"{"format":"GOOD","version":2,"source":"synthetic","characters":[],"weapons":[{"key":"A","level":90,"ascension":6,"refinement":1,"location":"","lock":false}],"artifacts":[{"setKey":"PrayersForWisdom","slotKey":"circlet","level":20,"rarity":4,"mainStatKey":"hp","location":"","lock":false,"substats":[]}]}"#;
+    let acc = miga_account::import_good_str(json).unwrap().account;
+    let g = member_gear(
+        miga_gamedata::embedded(),
+        &acc,
+        &member(0, [0, usize::MAX, usize::MAX, usize::MAX, usize::MAX]),
+    )
+    .unwrap();
+    assert_eq!(g.sets, vec![bonus("PrayersForWisdom", 1)]);
+}
+
+#[test]
 fn member_gear_unknown_weapon_is_none() {
-    assert!(member_gear(&geared_account(), &member(99, [0, 1, 2, 3, 4])).is_none());
+    assert!(
+        member_gear(
+            miga_gamedata::embedded(),
+            &geared_account(),
+            &member(99, [0, 1, 2, 3, 4])
+        )
+        .is_none()
+    );
 }
 
 #[test]
 fn member_gear_five_pieces_of_one_set_give_the_four_piece_bonus() {
     let json_pieces = [0, 1, 2, 3, 3];
-    let g = member_gear(&geared_account(), &member(0, json_pieces)).unwrap();
-    assert_eq!(g.sets, vec![bonus("X", 4)]);
+    let g = member_gear(
+        miga_gamedata::embedded(),
+        &geared_account(),
+        &member(0, json_pieces),
+    )
+    .unwrap();
+    assert_eq!(g.sets, vec![bonus(X, 4)]);
 }

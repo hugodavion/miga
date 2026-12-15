@@ -39,6 +39,8 @@ export interface BuildView {
     mainValue: number | null;
     substats: [string, number][];
   }[];
+  /** The set bonuses worn, from the game data's piece counts (biggest first). */
+  activeSets: { set: string; pieces: number }[];
 }
 /** A repair the import made to the export (crates/miga-account, `ImportWarning`). */
 export type ImportWarning =
@@ -102,7 +104,7 @@ export interface PotentialBuild {
   /** Each member's weapon and set bonuses, read from the export (gcsim_potential_builds only). */
   gear?: MemberGear[];
 }
-/** What an optimised member wears (crates/miga-gcsim, `potential::MemberGear`); `pieces` is 4 or 2. */
+/** What an optimised member wears (crates/miga-gcsim, `potential::MemberGear`); `pieces` is the bonus's piece count from the game data (2 or 4 for most sets). */
 export interface MemberGear { character: string; weapon: string; refinement: number; sets: { set: string; pieces: number }[] }
 /** Progress of "Optimiser" on one team (event "gcsim-optimize-progress"). */
 export interface OptimizeProgress { entryId: string; done: number; total: number; seconds: number }

@@ -201,10 +201,26 @@ pub fn from_genshin_optimizer(
     }
 
     let mut artifact_sets = BTreeMap::new();
-    for key in obj(all, "art.data")?.keys() {
+    for (key, set) in obj(all, "art.data")? {
+        let mut set_num: Vec<u32> = set
+            .get("setNum")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|n| n.as_u64().map(|n| n as u32))
+                    .collect()
+            })
+            .unwrap_or_default();
+        set_num.sort_unstable();
+        if set_num.is_empty() {
+            report
+                .notes
+                .push(format!("artifact set {key}: no setNum upstream"));
+        }
         artifact_sets.insert(
             key.clone(),
             ArtifactSetData {
+                set_num,
                 names: Names {
                     en: name(src.names_en.artifacts, key).unwrap_or_else(|| {
                         report

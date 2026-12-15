@@ -8,6 +8,7 @@ use crate::optimize::{NotOptimizable, SolverAdvice};
 use crate::result::Gear;
 use miga_account::Account;
 use miga_account::model::Slot;
+use miga_gamedata::GameData;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -139,12 +140,13 @@ pub struct MemberBuild {
     pub pieces: [usize; 5],
 }
 
-/// A set bonus a member gets: `pieces` is 4 or 2, the game's bonus thresholds.
+/// A set bonus a member gets: `pieces` is the piece count of the bonus (2 or 4 for most
+/// sets), from the game data's `setNum`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SetBonus {
     pub set: String,
-    pub pieces: u8,
+    pub pieces: u32,
 }
 
 /// What an optimised member wears, read from the export: the weapon copy with its
@@ -161,23 +163,20 @@ pub struct MemberGear {
 /// Resolves a kept member build against the export. `None` when the weapon index is
 /// not in the export: better no line than a wrong weapon. An empty slot
 /// (`usize::MAX`) or an unknown piece index adds nothing.
-pub fn member_gear(acc: &Account, m: &MemberBuild) -> Option<MemberGear> {
+pub fn member_gear(gd: &GameData, acc: &Account, m: &MemberBuild) -> Option<MemberGear> {
     let w = acc.weapons.get(m.weapon)?;
-    let mut count: BTreeMap<&str, u8> = BTreeMap::new();
-    for a in m.pieces.iter().filter_map(|&i| acc.artifacts.get(i)) {
-        *count.entry(a.set_key.as_str()).or_default() += 1;
-    }
-    // 4 pieces give the 4-piece bonus (a 5th adds nothing); 2 or 3 give the 2-piece one.
-    let mut sets: Vec<SetBonus> = count
-        .into_iter()
-        .filter(|&(_, n)| n >= 2)
-        .map(|(set, n)| SetBonus {
-            set: set.to_string(),
-            pieces: if n >= 4 { 4 } else { 2 },
-        })
+    let worn: Vec<&str> = m
+        .pieces
+        .iter()
+        .filter_map(|&i| acc.artifacts.get(i))
+        .map(|a| a.set_key.as_str())
         .collect();
-    // Bigger bonus first; the map already gave key order for ties (sort is stable).
-    sets.sort_by(|a, b| b.pieces.cmp(&a.pieces));
+    // The piece counts that give a bonus are the game data's, not ours.
+    let sets = gd
+        .set_bonuses(&worn)
+        .into_iter()
+        .map(|(set, pieces)| SetBonus { set, pieces })
+        .collect();
     Some(MemberGear {
         character: m.character.clone(),
         weapon: w.key.clone(),

@@ -60,6 +60,14 @@ pub(crate) struct BuildView {
     talents: miga_account::model::Talents,
     weapon: Option<WeaponView>,
     artifacts: Vec<ArtifactView>,
+    /// The set bonuses worn, from the game data's piece counts (biggest first).
+    active_sets: Vec<SetView>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct SetView {
+    set: String,
+    pieces: u32,
 }
 
 #[derive(Serialize)]
@@ -92,7 +100,16 @@ pub(crate) fn build_view(
     a: &miga_account::Account,
     c: &miga_account::model::Character,
 ) -> BuildView {
+    let worn: Vec<&str> = a
+        .artifacts_of(&c.key)
+        .map(|(_, x)| x.set_key.as_str())
+        .collect();
     BuildView {
+        active_sets: gd
+            .set_bonuses(&worn)
+            .into_iter()
+            .map(|(set, pieces)| SetView { set, pieces })
+            .collect(),
         level: c.level,
         ascension: c.ascension,
         constellation: c.constellation,

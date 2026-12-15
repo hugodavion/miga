@@ -83,7 +83,7 @@ const names = Object.fromEntries(["Furina", "Skirk", "Bennett", "Xiangling", "Zh
 const view = {
   source: "synthetic", summary: { characters: 5, weapons: 0, artifacts: 0 }, warnings: [],
   audit: { characters: Object.keys(names).map((k) => ({ key: k, name: k, known: true, element: "hydro", rarity: 5, weaponType: "sword", constellation: 0, weapon: null, artifactCount: 0 })), issues: [] },
-  builds: { Furina: { key: "Furina", level: 90, ascension: 6, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 }, weapon: null, artifacts: [] } }, gcsimGaps: [], gcsimVersion: "v2.50.0", actions: [],
+  builds: { Furina: { key: "Furina", level: 90, ascension: 6, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 }, weapon: null, artifacts: [], activeSets: [] } }, gcsimGaps: [], gcsimVersion: "v2.50.0", actions: [],
   extras: { exportedAt: 1700000000, resin: null, abyss: null, theater: null, welkinDays: null, realmCurrency: null, transformerReadyAt: null, expeditions: [], savedTeams: [] },
   names, data: { gameVersion: "7.2", source: { name: "x", commit: "x", license: "MIT" } },
 } as unknown as ImportView;

@@ -133,7 +133,7 @@ fn with_gear(acc: &miga_account::Account, build: PotentialBuild) -> PotentialBui
     let gear = build
         .members
         .iter()
-        .filter_map(|m| member_gear(acc, m))
+        .filter_map(|m| member_gear(embedded(), acc, m))
         .collect();
     PotentialBuildView { build, gear }
 }

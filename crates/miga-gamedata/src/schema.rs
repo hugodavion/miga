@@ -143,6 +143,11 @@ pub struct WeaponData {
 #[serde(rename_all = "camelCase")]
 pub struct ArtifactSetData {
     pub names: Names,
+    /// The piece counts that give a set bonus, ascending (`[2, 4]` for most sets, `[1]`
+    /// for the circlet-only ones). Genshin Optimizer's `art.data[set].setNum`. Empty when
+    /// the data predates it: such a set then shows no bonus rather than a guessed one.
+    #[serde(default)]
+    pub set_num: Vec<u32>,
 }
 
 /// Released-content allowlist (`gamedata/released.json`). Nothing outside it ships.

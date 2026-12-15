@@ -54,11 +54,12 @@ const view: ImportView = {
         set: "GoldenTroupe", slot: "flower", level: 20, rarity: 5, mainStat: "hp", mainValue: 4780,
         substats: [["critRate_", 10.5], ["critDMG_", 21.0]],
       }],
+      activeSets: [],
     },
     Skirk: {
       level: 90, ascension: 6, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 },
       weapon: { key: "Azurelight", level: 90, ascension: 6, refinement: 1 },
-      artifacts: [],
+      artifacts: [], activeSets: [],
     },
   },
   gcsimGaps: [],

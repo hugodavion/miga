@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { BuildView } from "../api";
-import { artifactCv, totalCv } from "../build";
+import { activeSetsLabel, artifactCv, totalCv } from "../build";
 
 type Piece = BuildView["artifacts"][number];
 const piece = (slot: Piece["slot"], substats: [string, number][], mainStat = "hp", mainValue: number | null = 4780): Piece =>
   ({ set: "S", slot, level: 20, rarity: 5, mainStat, mainValue, substats });
 const build = (artifacts: Piece[]): BuildView => ({
-  level: 90, ascension: 6, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 }, weapon: null, artifacts,
+  level: 90, ascension: 6, constellation: 0, talents: { auto: 9, skill: 9, burst: 9 }, weapon: null, artifacts, activeSets: [],
+});
+
+describe("set bonuses", () => {
+  const name = (k: string) => k;
+  it("writes the bonuses the backend sends, from the game data, and none when there is none", () => {
+    const b = { ...build([]), activeSets: [{ set: "A", pieces: 4 }, { set: "B", pieces: 2 }, { set: "C", pieces: 1 }] };
+    expect(activeSetsLabel(b, name, "aucun")).toBe("4p A + 2p B + 1p C");
+    expect(activeSetsLabel(build([]), name, "aucun")).toBe("aucun");
+  });
 });
 
 describe("Crit Value", () => {
