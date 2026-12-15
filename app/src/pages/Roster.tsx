@@ -1,6 +1,6 @@
 import { keepStart } from "../energy";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getCachedCharacterStats, setCachedCharacterStats } from "../advice";
+import { getCachedCharacterStats, loadCharacterStats } from "../char_stats";
 import { api, type BuildView, type CharacterStats, type Element, type ImportView, type PotentialBuild, type Problem, type Ranked } from "../api";
 import { ArtifactTest, ProgressionTest, SetTest, SolverTest, WeaponTest } from "./gcsim/AdviceTabs";
 import { fill, tr, type Lang, type Strings } from "../i18n";
@@ -638,8 +638,8 @@ function GcsimStats({ t, lang, k, build, name }: { t: Strings; lang: Lang; k: st
     setBusy(true);
     // Ignore an answer for a sheet that is no longer open.
     let live = true;
-    api.gcsimCharacterStats(k)
-      .then((r) => { setCachedCharacterStats(k, r); if (live) setRes(r); })
+    loadCharacterStats(k)
+      .then((r) => { if (live) setRes(r); })
       .catch((e) => live && setErr(e ?? "?"))
       .finally(() => live && setBusy(false));
     return () => { live = false; };
