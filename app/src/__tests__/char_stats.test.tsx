@@ -91,6 +91,17 @@ describe("gcsim stats of the whole page", () => {
     expect(asked()).toEqual(["Furina"]);
   });
 
+  it("replaces a failure when the sheet gets the stats later", async () => {
+    const { result } = renderHook(() => useRosterStats(["Furina"], view));
+    await settle();
+    run(0).reject({ code: "gcsim", message: "x" });
+    await waitFor(() => expect(result.current.get("Furina")).toEqual({ error: { code: "gcsim", message: "x" } }));
+    void loadCharacterStats("Furina");
+    await settle();
+    run(1).resolve(stats(3000));
+    await waitFor(() => expect(result.current.get("Furina")).toEqual({ stats: stats(3000) }));
+  });
+
   it("stops when the page closes", async () => {
     const { unmount } = renderHook(() => useRosterStats(["Furina", "Skirk"], view));
     await settle();

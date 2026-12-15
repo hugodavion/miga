@@ -39,7 +39,7 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
   const [sortBy, setSortBy] = useState<SortKey>("default");
   const [showUnarmed, setShowUnarmed] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "incomplete" | "gaps">("all");
-  const [bestByChar, setBestByChar] = useState<Map<string, { dps: number; rank: number }>>(new Map());
+  const [bestByChar, setBestByChar] = useState<Map<string, number>>(new Map());
   useEffect(() => {
     if (!view) return;
     let live = true;
@@ -49,10 +49,10 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
     ]).then(([cur, pot]) => {
       if (!live) return;
       const ranked = keepStart((cur?.analysis.ranked.length ? cur : pot)?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
-      const map = new Map<string, { dps: number; rank: number }>();
-      ranked.forEach((r, i) => {
+      const map = new Map<string, number>();
+      ranked.forEach((r) => {
         for (const c of r.team) {
-          if (!map.has(c)) map.set(c, { dps: r.dps, rank: i + 1 });
+          if (!map.has(c)) map.set(c, r.dps);
         }
       });
       setBestByChar(map);
@@ -118,14 +118,14 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
     if (sortBy === "default") return base;
     /** The number a "highest first" sort compares; none when there is nothing to compare. */
     const valueOf = (c: CharacterRow): number | undefined => {
-      if (sortBy === "cv") return builds[c.key] && totalCv(builds[c.key]);
+      if (sortBy === "cv") return builds[c.key]?.artifacts.length ? totalCv(builds[c.key]) : undefined;
       const entry = stats.get(c.key);
       return entry && "stats" in entry ? entry.stats.stats[sortBy] : undefined;
     };
     return [...base].sort((a, b) => {
       const rarDiff = (b.rarity ?? 0) - (a.rarity ?? 0);
       if (sortBy === "dps") {
-        return (bestByChar.get(b.key)?.dps ?? 0) - (bestByChar.get(a.key)?.dps ?? 0) || rarDiff;
+        return (bestByChar.get(b.key) ?? 0) - (bestByChar.get(a.key) ?? 0) || rarDiff;
       }
       if (sortBy === "name") {
         return a.name.localeCompare(b.name, lang);
@@ -151,6 +151,8 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
   // A result must never hide in the folded group: filters, the "needs gear" sort and
   // an account without any weapon open it whatever the button says.
   const unarmedForced = hasActiveFilters || sortBy === "incomplete" || armed.length === 0;
+  const unarmedOpen = unarmedForced || showUnarmed;
+  const unarmedFirst = sortBy === "incomplete";
   const measured = [...stats.values()].some((e) => "stats" in e);
 
   if (!view) return <div className="empty-state"><p>{t.gc_noAccount}</p></div>;
@@ -161,6 +163,13 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
       name={(k) => view.names[k] ?? k} icons={icons} selected={selected === c.key}
       onOpen={() => { clearCharCtx?.(); setSelected(c.key); }}
     />
+  );
+
+  const armedGroup = armed.length > 0 && (
+    <>
+      <h3 className="ro-group-h">{fill(t.ro_groupArmed, { n: armed.length })}</h3>
+      <div className="cards-grid">{armed.map(card)}</div>
+    </>
   );
 
   return (
@@ -226,12 +235,7 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
           {measured && <span>{fill(t.ro_cardsNote, { v: view.gcsimVersion })}</span>} <span>{t.ro_cardsCv}</span>
         </p>
         <div onKeyDown={(e) => onArrows(e, ".char-card")}>
-          {armed.length > 0 && (
-            <>
-              <h3 className="ro-group-h">{fill(t.ro_groupArmed, { n: armed.length })}</h3>
-              <div className="cards-grid">{armed.map(card)}</div>
-            </>
-          )}
+          {!unarmedFirst && armedGroup}
           {unarmed.length > 0 && (
             <>
               {unarmedForced
@@ -241,9 +245,10 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
                     <span aria-hidden>{showUnarmed ? "▾" : "▸"}</span> {t.ro_groupUnarmed} · {unarmed.length}
                   </button>
                 )}
-              {(unarmedForced || showUnarmed) && <div className="cards-grid">{unarmed.map(card)}</div>}
+              {unarmedOpen && <div className="cards-grid">{unarmed.map(card)}</div>}
             </>
           )}
+          {unarmedFirst && armedGroup}
         </div>
         {list.length > 20 && (
           <div className="row" style={{ justifyContent: "center", marginTop: 18 }}>
@@ -255,8 +260,10 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
       </div>
 
       {selected && (() => {
-        // Same order as the page: armed characters first.
-        const shown = [...armed, ...unarmed];
+        // The arrows follow the cards shown; a character opened from another page may
+        // be in the folded group: everyone is then reachable.
+        const others = unarmedOpen || unarmed.some((c) => c.key === selected) ? unarmed : [];
+        const shown = unarmedFirst ? [...others, ...armed] : [...armed, ...others];
         const idx = shown.findIndex((c) => c.key === selected);
         const prevKey = idx > 0 ? shown[idx - 1].key : null;
         const nextKey = idx >= 0 && idx + 1 < shown.length ? shown[idx + 1].key : null;

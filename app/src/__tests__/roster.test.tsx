@@ -53,7 +53,7 @@ const full = () => makeView(
   { Furina: furina, Skirk: skirk, Barbara: build(null) },
 );
 const answer = (stats: Record<string, number>): CharacterStats => ({ stats, simVersion: "b107b5dc" });
-const SIX = { critRate_: 64.04, critDMG_: 171, atk: 1020, hp: 34600, eleMas: 19, enerRech_: 214 };
+const SIX = { critRate_: 64.04, critDMG_: 171, atk: 1020, hp: 34600, eleMas: 33, enerRech_: 214 };
 
 const show = (view: ImportView) => render(<Roster t={t} lang="fr" view={view} selected={null} setSelected={() => {}} nav={nav} />);
 const card = (name: string) => screen.getByText(name).closest<HTMLElement>(".char-card")!;
@@ -77,11 +77,14 @@ describe("character card", () => {
     expect(text(c)).toContain("2/9/10");
     expect(text(c)).toContain("FavoniusSword R5");
     const shown = [...c.querySelectorAll(".char-stat")].map(text);
-    expect(shown).toEqual(["Taux CRIT64,0 %", "DGT CRIT171,0 %", "ATQ1 020", "PV34 600", "Maîtrise19", "Recharge214,0 %"]);
+    expect(shown).toEqual(["Taux CRIT64,0 %", "DGT CRIT171,0 %", "ATQ1 020", "PV34 600", "Maîtrise33", "Recharge214,0 %"]);
     expect(text(c)).toContain("2p Troupe dorée");
     expect(text(c.querySelector(".char-cv"))).toBe("54 CV");
     // A worn piece without crit substat counts 0; an empty slot has no number.
-    expect([...c.querySelectorAll(".char-slot")].map(text)).toEqual(["42", "12", "0", "–", "–"]);
+    expect([...c.querySelectorAll(".char-slot-v")].map(text)).toEqual(["42", "12", "0", "–", "–"]);
+    // Read aloud, each number comes with its slot and set.
+    expect(text(c.querySelector(".char-slot"))).toBe("Fleur · Troupe dorée : 42");
+    expect(text([...c.querySelectorAll(".char-slot")].at(-1)!)).toBe("Diadème · Aucun artefact : –");
   });
 
   it("says when no artifact is worn, instead of a 0 CV", () => {
@@ -158,6 +161,33 @@ describe("groups and order", () => {
     expect(within(select).getByText("Tri : rareté, constellation, nom")).toBeTruthy();
     fireEvent.change(select, { target: { value: "cv" } });
     expect(order()).toEqual(["Skirk", "Furina"]);
+  });
+
+  it("puts a character without artifacts last in the CV sort, whatever the rarity", () => {
+    show(makeView(
+      [row("Jean", "Azurelight"), row("Bennett", "Azurelight", { rarity: 4 })],
+      { Jean: build("Azurelight"), Bennett: build("Azurelight", [piece("sands", "Other", [["hp", 300]])]) },
+    ));
+    fireEvent.change(screen.getByRole("combobox", { name: t.ro_sortLabel }), { target: { value: "cv" } });
+    expect(order()).toEqual(["Bennett", "Jean"]);
+  });
+
+  it("puts characters without a weapon first when sorting by what is missing", () => {
+    show(full());
+    fireEvent.change(screen.getByRole("combobox", { name: t.ro_sortLabel }), { target: { value: "incomplete" } });
+    expect(order()[0]).toBe("Barbara");
+  });
+
+  it("the sheet's arrows stay within the cards shown", () => {
+    const sheet = (selected: string) => render(<Roster t={t} lang="fr" view={full()} selected={selected} setSelected={() => {}} nav={nav} />);
+    // Skirk is the last card: Barbara's group is folded.
+    sheet("Skirk");
+    expect(screen.queryByRole("button", { name: t.ro_nextChar })).toBeNull();
+    expect(screen.getByRole("button", { name: t.ro_prevChar })).toBeTruthy();
+    cleanup();
+    // Opened from another page, an unarmed character still has neighbours.
+    sheet("Barbara");
+    expect(screen.getByRole("button", { name: t.ro_prevChar })).toBeTruthy();
   });
 
   it("sorts by a gcsim stat, highest first, a missing value last", async () => {

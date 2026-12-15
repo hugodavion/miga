@@ -98,10 +98,12 @@ function CardArtifacts({ t, lang, build, name, icons }: { t: Strings; lang: Lang
       <span className="char-slots">
         {SLOTS.map((slot) => {
           const a = build.artifacts.find((x) => x.slot === slot);
+          const what = `${tr(t, `slot_${slot}`)} · ${a ? name(a.set) : t.ro_noArtifact}`;
           return (
-            <span key={slot} className={`char-slot ${a ? "" : "empty"}`} title={a ? `${tr(t, `slot_${slot}`)} · ${name(a.set)}` : `${tr(t, `slot_${slot}`)} · ${t.ro_noArtifact}`}>
+            <span key={slot} className={`char-slot ${a ? "" : "empty"}`} title={what}>
               {a && <GameIcon src={iconUrl(icons, a.set)} />}
-              <span>{a ? fmtCv(artifactCv(a), lang) : "–"}</span>
+              <span className="sr-only">{what} : </span>
+              <span className="char-slot-v">{a ? fmtCv(artifactCv(a), lang) : "–"}</span>
             </span>
           );
         })}
