@@ -460,6 +460,20 @@ fn start_energy_with_other_params() {
     assert_eq!(a.start_energy.get("Furina"), Some(&20));
 }
 
+#[test]
+fn start_energy_written_with_spaces_is_read() {
+    // gcsim's lexer ignores spaces: `start_energy = 0` means the same as `start_energy=0`.
+    let entry = assumption_entry(
+        "a",
+        "furina char lvl=90/90 cons=0 talent=9,9,9 +params = [ foo = 1 , start_energy = 0 ];
+         skirk char lvl=90/90 cons=0 talent=9,9,9 +params=[start_energy = 20];
+",
+    );
+    let a = miga_gcsim::analysis::entry_assumptions(&entry, &furina_skirk_keys());
+    assert_eq!(a.start_energy.get("Furina"), Some(&0));
+    assert_eq!(a.start_energy.get("Skirk"), Some(&20));
+}
+
 /// A saved ranking entry written before `startEnergy` existed (no such key in the JSON).
 fn old_ranked(entry_id: &str) -> miga_gcsim::analysis::Ranked {
     serde_json::from_value(serde_json::json!({

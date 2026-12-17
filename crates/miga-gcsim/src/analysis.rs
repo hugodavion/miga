@@ -450,13 +450,21 @@ fn entry_start_energy(entry: &Entry, by_key: &BTreeMap<String, String>) -> BTree
         let (Some(key), Some("char")) = (words.next(), words.next()) else {
             continue;
         };
-        let Some(start) = code.find("+params=[") else {
+        // gcsim's lexer ignores spaces, so `+params = [ start_energy = 0 ]` is the same
+        // as the usual compact form.
+        let Some(inner) = code.find("+params").and_then(|start| {
+            code[start + "+params".len()..]
+                .trim_start()
+                .strip_prefix('=')?
+                .trim_start()
+                .strip_prefix('[')
+        }) else {
             continue;
         };
-        let inner = &code[start + "+params=[".len()..];
         let inner = inner.split(']').next().unwrap_or("");
         for p in inner.split(',') {
-            if let Some(v) = p.trim().strip_prefix("start_energy=")
+            if let Some((name, v)) = p.split_once('=')
+                && name.trim() == "start_energy"
                 && let Ok(n) = v.trim().parse::<u32>()
             {
                 out.insert(by_key.get(key).cloned().unwrap_or_else(|| key.to_string()), n);
