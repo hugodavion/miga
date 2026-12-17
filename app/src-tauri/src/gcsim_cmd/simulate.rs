@@ -170,7 +170,6 @@ pub async fn gcsim_rotation_sample(
     run: bool,
 ) -> CmdResult<Option<miga_gcsim::sample::RotationSample>> {
     use miga_gcsim::sample::RotationSample;
-    let gcsim = gcsim(&app, &state)?;
     let (cfg, by_key) = if author.unwrap_or(false) {
         let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
         let entry = cache
@@ -202,6 +201,8 @@ pub async fn gcsim_rotation_sample(
     if !run {
         return Ok(None);
     }
+    // Only a new fight needs the binary: a kept one is read without it.
+    let gcsim = gcsim(&app, &state)?;
     // One folder per configuration: two runs at once (another team picked meanwhile)
     // must not overwrite each other's config.txt or sample.json. Removed after use.
     let work = data_dir(&app)?.join("gcsim").join("runs").join(format!("sample-{key}"));

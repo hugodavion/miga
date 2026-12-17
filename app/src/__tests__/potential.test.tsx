@@ -305,6 +305,20 @@ describe("Full-energy filter", () => {
     expect(screen.getAllByText(fill(t.gc_fullEnergyHidden, { n: 1 })).length).toBeGreaterThan(0);
   });
 
+  it("numbers only the teams the filter keeps, as Home and My characters do", async () => {
+    // The best team of all is a hidden one: what is shown still starts at #1.
+    mocks.analysisFor = () => analysis(ALL.map((r) => (r.entryId === "a1" ? { ...r, assumptions: { startEnergy: { Furina: 0 } } } : r)));
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    const medals = () => [...document.querySelectorAll(".tm-medal")].map((m) => m.textContent);
+    await waitFor(() => expect(medals()[0]).toBe("1"));
+    toggleFilters();
+    fireEvent.click(screen.getByLabelText(t.gc_fullEnergyOnly));
+    // With the hidden team back, it takes #1 again.
+    await waitFor(() => expect(medals()).toContain("2"));
+    expect(medals()[0]).toBe("1");
+    expect(rows()).toBeGreaterThan(0);
+  });
+
   it("shows them again when the box is unchecked", async () => {
     mocks.analysisFor = () => analysis(zero());
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);

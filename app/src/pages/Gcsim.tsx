@@ -217,15 +217,18 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     setFullOnly(true); // its default is on: the reset button shows whenever it is off
     setSortBy("dps");
   };
+  // The teams that count for ranks and comparisons: the energy choice hides rotations on
+  // Home and My characters too, so numbers agree across the pages.
+  const counted = useMemo(() => (fullOnly ? ranked.filter(startsFull) : ranked), [ranked, fullOnly]);
   // Ranks within each number of targets (the ranking lists 1 target first, then 2…).
   const rankOf = useMemo(() => {
     const seen = new Map<number, number>();
-    return new Map(ranked.map((r) => {
+    return new Map(counted.map((r) => {
       const n = (seen.get(r.targets ?? 1) ?? 0) + 1;
       seen.set(r.targets ?? 1, n);
       return [r.entryId, n];
     }));
-  }, [ranked]);
+  }, [counted]);
   const targetCounts = useMemo(() => {
     const m = new Map<number, number>();
     for (const r of ranked) m.set(r.targets ?? 1, (m.get(r.targets ?? 1) ?? 0) + 1);
@@ -694,7 +697,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             {current && (
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons} builds={view.builds}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
-                others={ranked.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
+                others={counted.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
                 potential={potential} ownedMode={ownedMode} build={builds[current.entryId]} locked={locked}
                 onOptimise={() => optimise([current.entryId])}
                 otherDps={otherDpsByEntry.get(current.entryId)} nav={nav}
