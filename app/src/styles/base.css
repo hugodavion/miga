@@ -9,6 +9,8 @@
   --panel-hi: #1f222d;
   --ink: #f5f6f8;
   --muted: #9398a8;
+  /* Height of the top bar; pages and side sheets start below it. */
+  --topbar-h: 64px;
   --line: rgba(255, 255, 255, 0.09);
   --faint: rgba(255, 255, 255, 0.04);
   --red: #e03a48;
@@ -63,7 +65,7 @@ h3 { font-family: var(--ui); font-size: 0.85rem; font-weight: 800; margin: 20px 
 
 /* Sleek top navigation bar (no overlapping bottom dock). */
 .topbar {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: 64px; padding: 0 24px;
+  position: absolute; top: 0; left: 0; right: 0; z-index: 5; height: var(--topbar-h); padding: 0 24px;
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   background: rgba(13, 14, 18, 0.92);
   border-bottom: 1px solid var(--line);
@@ -102,7 +104,7 @@ h3 { font-family: var(--ui); font-size: 0.85rem; font-weight: 800; margin: 20px 
 .topbar-right .btn { white-space: nowrap; }
 
 /* Main viewport: full height cleanly below topbar. */
-.viewport { position: absolute; inset: 64px 0 0 0; z-index: 1; overflow: auto; padding: 26px 40px 48px; }
+.viewport { position: absolute; inset: var(--topbar-h) 0 0 0; z-index: 1; overflow: auto; padding: 26px 40px 48px; }
 .page-enter { animation: page-in 0.22s ease-out; }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
@@ -231,6 +233,15 @@ input[type="checkbox"] { accent-color: var(--red); width: 15px; height: 15px; ve
 @media (max-width: 960px) {
   .topnav-icon { display: none; }
   .brand-name { font-size: 1rem; letter-spacing: 0.08em; }
+}
+/* Below this the four tabs no longer fit beside the buttons (the window goes down to 760 px):
+   they take a row of their own rather than being cut off in a hidden scroll. */
+@media (max-width: 1000px) {
+  :root { --topbar-h: 96px; }
+  .topbar { flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
+  .brand, .topbar-right { height: 56px; }
+  .topnav { order: 3; flex-basis: 100%; height: 40px; }
+  .topnav-item { height: 40px; }
 }
 
 /* Full-window drag-and-drop overlay for global JSON re-import. */

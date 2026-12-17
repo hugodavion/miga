@@ -3,7 +3,7 @@ import { setPotentialMode, useAnalysisStore } from "./analysis_store";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, type AppUpdate, type GcsimRelease, type ImportView } from "./api";
 import { fill, strings, type Lang } from "./i18n";
-import { errorText, revealCurrentTab } from "./ui";
+import { errorText } from "./ui";
 import { IconHome, IconRoster, IconTeams } from "./Icons";
 import { Home } from "./pages/Home";
 import { Roster } from "./pages/Roster";
@@ -75,9 +75,6 @@ export function App() {
   const manualImport = useRef(false);
   const watchImportFile = useRef<string | null>(null);
   const dragDepth = useRef(0);
-  const navRef = useRef<HTMLElement>(null);
-  // The open tab stays fully visible when the menu has to scroll (narrow window).
-  useEffect(() => revealCurrentTab(navRef.current), [page]);
   const reimportRef = useRef<HTMLInputElement>(null);
 
   const handleJsonText = (txt: string, watchedFileName?: string) => {
@@ -234,7 +231,7 @@ export function App() {
           <span className="brand-name">M<b>.</b>I<b>.</b>G<b>.</b>A<b>.</b></span>
         </button>
 
-        <nav className="topnav" aria-label={t.navLabel} ref={navRef}>
+        <nav className="topnav" aria-label={t.navLabel}>
           {PAGES.map((p, i) => {
             const isStale = (p.id === "gcsim" && staleTabs.cur) || (p.id === "potential" && staleTabs.pot);
             return (

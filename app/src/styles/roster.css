@@ -64,11 +64,11 @@
 .gm-avatar-lg { width: 46px; height: 46px; border-radius: 6px; object-fit: cover; object-position: top; background: var(--panel-2); border: 1px solid var(--line); flex-shrink: 0; }
 
 .sheet-backdrop {
-  position: fixed; inset: 64px 0 0 0; z-index: 5;
+  position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 5;
   background: rgba(8, 9, 13, 0.45);
 }
 .sheet {
-  position: fixed; top: 64px; right: 0; bottom: 0; width: min(620px, 94vw); z-index: 6; overflow: auto; padding: 24px 26px 48px;
+  position: fixed; top: var(--topbar-h); right: 0; bottom: 0; width: min(620px, 94vw); z-index: 6; overflow: auto; padding: 24px 26px 48px;
   background: var(--char); border-left: 1px solid rgba(224, 58, 72, 0.45); box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
   animation: sheet-in 0.2s ease-out;
 }
