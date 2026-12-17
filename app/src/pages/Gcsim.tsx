@@ -1085,7 +1085,8 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
         {tab === "rotation" && <RotationTab t={t} lang={lang} entryId={r.entryId} potential={potential} author={potential && needsOptimise}
           startEnergy={r.assumptions?.startEnergy} name={name} description={r.description}
           characterDps={Object.fromEntries(perChar)} fights={fights}
-          shareBuild={potential ? pubLabel : t.gc_rotShareYours} element={element} />}
+          shareBuild={potential ? pubLabel : t.gc_rotShareYours} element={element}
+          builtAt={potential ? build?.created : undefined} />}
         {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential} />}
         </>)}
       </div>

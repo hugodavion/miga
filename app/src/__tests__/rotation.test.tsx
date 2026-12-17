@@ -33,6 +33,19 @@ const mount = (over: Partial<Parameters<typeof RotationTab>[0]> = {}) =>
 beforeEach(() => mocks.sample.mockReset());
 afterEach(cleanup);
 
+describe("a team optimised again", () => {
+  it("drops the fight of the old build and reads again what is kept for the new one", async () => {
+    mocks.sample.mockResolvedValueOnce(SAMPLE).mockResolvedValue(null);
+    const el = (builtAt: number) => <RotationTab t={t} entryId="e1" potential author={false} name={name} builtAt={builtAt} />;
+    const { rerender } = render(el(10));
+    await waitFor(() => expect(document.body.textContent).toContain("Escoffier"));
+    rerender(el(20));
+    await waitFor(() => expect(mocks.sample).toHaveBeenCalledTimes(2));
+    expect(mocks.sample).toHaveBeenLastCalledWith("e1", true, false, false);
+    await waitFor(() => expect(document.body.textContent).not.toContain("Escoffier"));
+  });
+});
+
 describe("fieldTurns", () => {
   it("groups by character and counts repeats", () => {
     expect(fieldTurns([act("Furina", "attack", 0), act("Furina", "attack", 0.5), act("Furina", "skill", 1), act("Skirk", "skill", 2)]))

@@ -68,7 +68,7 @@ const WIDTH = 640;
 /** Label of a gcsim action; an action without a label is shown as gcsim wrote it. */
 const actionLabel = (t: Strings, a: string) => (t as Record<string, string>)[`gc_act_${a}`] ?? a;
 
-export function RotationTab({ t, lang = "fr", entryId, potential, author, startEnergy, name, description, characterDps, fights, shareBuild, element = {} }: {
+export function RotationTab({ t, lang = "fr", entryId, potential, author, startEnergy, name, description, characterDps, fights, shareBuild, element = {}, builtAt }: {
   t: Strings; lang?: string; entryId: string; potential: boolean;
   /** Potential before "Optimiser": the published build as the author wrote it. */
   author: boolean;
@@ -83,6 +83,9 @@ export function RotationTab({ t, lang = "fr", entryId, potential, author, startE
   shareBuild?: string;
   /** GOOD key → element, for colours. */
   element?: Record<string, string>;
+  /** When the optimised build was computed: optimising the same team again makes the
+   *  fight on screen belong to the old build, so it is dropped and read again. */
+  builtAt?: number;
 }) {
   // undefined = still reading what was kept, null = nothing kept yet.
   const [sample, setSample] = useState<RotationSample | null | undefined>(undefined);
@@ -95,13 +98,13 @@ export function RotationTab({ t, lang = "fr", entryId, potential, author, startE
   const shown = useRef("");
   useEffect(() => {
     let live = true;
-    shown.current = `${entryId}|${potential}|${author}`;
+    shown.current = `${entryId}|${potential}|${author}|${builtAt}`;
     setSample(undefined); setError(null); setFrom(0); setRunning(false);
     api.gcsimRotationSample(entryId, potential, author, false)
       .then((s) => live && setSample(s))
       .catch((e) => { if (live) { setSample(null); setError(errorText(t, e, name)); } });
     return () => { live = false; };
-  }, [entryId, potential, author]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [entryId, potential, author, builtAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = () => {
     const mine = shown.current;
