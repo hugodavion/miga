@@ -44,8 +44,8 @@ export function Roster({ t, lang, view, selected, setSelected, charCtx = null, c
     if (!view) return;
     let live = true;
     Promise.all([
-      api.gcsimAnalysis(false, false).catch(() => null),
-      api.gcsimAnalysis(true, true).catch(() => null),
+      api.gcsimAnalysis(false).catch(() => null),
+      api.gcsimAnalysis(true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
       const ranked = keepStart((cur?.analysis.ranked.length ? cur : pot)?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1);
@@ -460,8 +460,8 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
     setPotCount(0);
     setPickedEntry(charCtx?.entryId ?? "");
     Promise.all([
-      api.gcsimAnalysis(false, false).catch(() => null),
-      api.gcsimAnalysis(true, true).catch(() => null),
+      api.gcsimAnalysis(false).catch(() => null),
+      api.gcsimAnalysis(true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
       const cAll = keepStart(cur?.analysis.ranked ?? []).filter((r) => (r.targets ?? 1) === 1 && r.team.includes(k));

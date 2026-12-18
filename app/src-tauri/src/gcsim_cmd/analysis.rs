@@ -67,17 +67,16 @@ struct Progress {
 fn analysis_file(
     app: &tauri::AppHandle,
     potential: bool,
-    max_levels: bool,
     owned_weapons_only: bool,
 ) -> Result<PathBuf, String> {
     // The "my weapons only" box changes which variants are kept: its own file, so
     // switching it never shows the other ranking.
     if potential && owned_weapons_only {
         Ok(gcsim_dir(app)?.join("analysis-potential-owned.json"))
-    } else if potential && max_levels {
-        Ok(gcsim_dir(app)?.join("analysis-potential-max.json"))
     } else if potential {
-        Ok(gcsim_dir(app)?.join("analysis-potential.json"))
+        // Potential always simulates at level 90; the name is kept so analyses saved
+        // before the "max levels" switch was removed stay readable.
+        Ok(gcsim_dir(app)?.join("analysis-potential-max.json"))
     } else {
         analysis_path(app)
     }
@@ -173,12 +172,10 @@ pub fn gcsim_analysis(
     app: tauri::AppHandle,
     state: tauri::State<AppState>,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     owned_weapons_only: Option<bool>,
 ) -> CmdResult<Option<SavedAnalysis>> {
     let pot = potential.unwrap_or(false);
-    let max_lv = pot && max_levels.unwrap_or(true);
-    let path = analysis_file(&app, pot, max_lv, pot && owned_weapons_only.unwrap_or(false))?;
+    let path = analysis_file(&app, pot, pot && owned_weapons_only.unwrap_or(false))?;
     let Ok(t) = std::fs::read_to_string(&path) else {
         return Ok(None);
     };
@@ -214,12 +211,10 @@ pub async fn gcsim_analyze(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     owned_weapons_only: Option<bool>,
 ) -> CmdResult<SavedAnalysis> {
     use tauri::Emitter;
     let potential = potential.unwrap_or(false);
-    let max_levels = potential && max_levels.unwrap_or(true);
     let owned_only = potential && owned_weapons_only.unwrap_or(false);
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
@@ -240,7 +235,7 @@ pub async fn gcsim_analyze(
     }
     let _running_guard = Guard(state.analyzing.clone());
     let work = data_dir(&app)?.join("gcsim").join("runs");
-    let out = analysis_file(&app, potential, max_levels, owned_only)?;
+    let out = analysis_file(&app, potential, owned_only)?;
     let measured_out = measured_path(&app)?;
     let tag = active_release(&app)?.tag;
     let cids = custom_ids(&app);
@@ -268,7 +263,6 @@ pub async fn gcsim_analyze(
             confirm_multi: CONFIRM_TOP_MULTI,
             confirm_iterations: PRECISE_ITERATIONS,
             potential,
-            max_levels,
             owned_weapons_only: owned_only,
         };
         let (analysis, measured) = miga_gcsim::analysis::analyze(
@@ -313,7 +307,6 @@ pub async fn gcsim_refine_top(
     app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     potential: Option<bool>,
-    max_levels: Option<bool>,
     top_n: Option<usize>,
 ) -> CmdResult<SavedAnalysis> {
     use tauri::Emitter;
@@ -323,12 +316,11 @@ pub async fn gcsim_refine_top(
     if potential {
         return Err("Refining the ranking is not available in Potential mode".into());
     }
-    let max_levels = potential && max_levels.unwrap_or(true);
     let top_n = top_n.unwrap_or(5).clamp(1, 15);
     let gcsim = gcsim(&app, &state)?;
     let cache = rotations(&app, &state)?.ok_or(CmdError::NoRotations)?;
     let raw_acc = account(&state)?;
-    let out_path = analysis_file(&app, potential, max_levels, false)?;
+    let out_path = analysis_file(&app, potential, false)?;
     let saved_text =
         std::fs::read_to_string(&out_path).map_err(|_| "No saved analysis to refine")?;
     let mut saved: SavedAnalysis = serde_json::from_str(&saved_text).map_err(|e| e.to_string())?;
@@ -388,7 +380,8 @@ pub async fn gcsim_refine_top(
                 workers: RANK_WORKERS,
                 cancel: Some(&cancel),
                 known: &known,
-                weapon_lvl90: max_levels,
+                // Refining is refused in Potential, so weapons keep their own level.
+                weapon_lvl90: false,
                 only_character: None,
                 min_er_floors: BTreeMap::new(),
             };

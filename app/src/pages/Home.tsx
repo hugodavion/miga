@@ -47,8 +47,8 @@ export function Home(p: Props) {
     if (!p.view) return;
     let live = true;
     Promise.all([
-      api.gcsimAnalysis(false, false).catch(() => null),
-      api.gcsimAnalysis(true, true, false).catch(() => null),
+      api.gcsimAnalysis(false).catch(() => null),
+      api.gcsimAnalysis(true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
       setCurSaved(cur);
@@ -132,7 +132,7 @@ export function Home(p: Props) {
                     {/* Stacked: the column is narrow, side by side the button broke over three lines. */}
                     <span className="small warn">{t.gc_analysisStale}</span>
                     <button className="btn small" style={{ whiteSpace: "nowrap" }} onClick={() => {
-                      runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential, false), (e) => errorText(t, e, name), showingPotential);
+                      runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential), (e) => errorText(t, e, name), showingPotential);
                       p.nav.openTeams(null, null, showingPotential);
                     }}>{t.gc_reanalyze}</button>
                   </div>
@@ -191,7 +191,7 @@ export function Home(p: Props) {
                   <button className={showingPotential ? "on" : ""} onClick={() => setPotentialMode(true)}>{t.gc_modePotential}</button>
                 </div>
                 <button className="btn" onClick={() => {
-                  runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential, showingPotential, false), (e) => errorText(t, e, name), showingPotential);
+                  runAnalysisAction("analyze", () => api.gcsimAnalyze(showingPotential), (e) => errorText(t, e, name), showingPotential);
                   p.nav.openTeams(null, null, showingPotential);
                 }}>
                   {fill(t.hm_modeRun, { mode: (showingPotential ? t.gc_modePotential : t.gc_modeCurrent).toLowerCase() })}

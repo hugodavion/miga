@@ -92,9 +92,6 @@ pub struct Analysis {
     /// Wall-clock seconds of the analysis.
     #[serde(default)]
     pub seconds: f64,
-    /// Whether potential mode simulated team members and weapons at lvl 90 / talents 9-9-9.
-    #[serde(default)]
-    pub max_levels: bool,
     /// Whether the "my weapons only" box was on for this analysis.
     #[serde(default)]
     pub owned_weapons_only: bool,
@@ -662,9 +659,6 @@ pub struct Options<'a> {
     /// Potential mode: every variant is simulated as published (its own gear), with
     /// the player's constellations only (see [`crate::potential`]).
     pub potential: bool,
-    /// When true (with `potential`), team members and their equipped weapons are
-    /// simulated at level 90 / ascension 6 / talents ≥ 9-9-9 (owned cons/refinements kept).
-    pub max_levels: bool,
     /// With `potential`: keep only the variants whose weapons the player owns, and
     /// simulate them with the player's weapons (level 90, own refinement).
     pub owned_weapons_only: bool,
@@ -1012,7 +1006,6 @@ pub fn analyze(
             unequipped,
             excluded,
             seconds: started.elapsed().as_secs_f64(),
-            max_levels: opts.potential && opts.max_levels,
             owned_weapons_only: opts.potential && opts.owned_weapons_only,
         },
         measured,

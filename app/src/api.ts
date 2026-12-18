@@ -147,7 +147,7 @@ export interface Ranked { team: string[]; entryId: string; description: string; 
   targets?: number;
   /** Published config assumptions (constellations, target lvl/resist, free energy). */
   assumptions?: KqmAssumptions; }
-export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; maxLevels?: boolean; ownedWeaponsOnly?: boolean } }
+export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; ownedWeaponsOnly?: boolean } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
   weapon: string; refinement: number; level: number; current: boolean; heldBy: string | null;
@@ -229,11 +229,11 @@ export const api = {
   customRotationsList: () => invoke<CustomRotation[]>("custom_rotations_list"),
   customRotationAdd: (description: string, config: string) => invoke<CustomRotation>("custom_rotation_add", { description, config }),
   customRotationRemove: (id: string) => invoke<void>("custom_rotation_remove", { id }),
-  gcsimAnalysis: (potential = false, maxLevels = false, ownedWeaponsOnly = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential, maxLevels, ownedWeaponsOnly }),
-  gcsimAnalyze: (potential = false, maxLevels = false, ownedWeaponsOnly = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, maxLevels, ownedWeaponsOnly }),
+  gcsimAnalysis: (potential = false, ownedWeaponsOnly = false) => invoke<SavedAnalysis | null>("gcsim_analysis", { potential, ownedWeaponsOnly }),
+  gcsimAnalyze: (potential = false, ownedWeaponsOnly = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, ownedWeaponsOnly }),
   gcsimOptimize: (entryIds: string[]) => invoke<PotentialBuild[]>("gcsim_optimize", { entryIds }),
   gcsimPotentialBuilds: () => invoke<Record<string, PotentialBuild>>("gcsim_potential_builds"),
-  gcsimRefineTop: (potential = false, maxLevels = false, topN = 5) => invoke<SavedAnalysis>("gcsim_refine_top", { potential, maxLevels, topN }),
+  gcsimRefineTop: (potential = false, topN = 5) => invoke<SavedAnalysis>("gcsim_refine_top", { potential, topN }),
   gcsimCancel: () => invoke<void>("gcsim_cancel"),
   gcsimCacheInfo: () => invoke<CacheInfo>("gcsim_cache_info"),
   gcsimCacheClear: () => invoke<CacheInfo>("gcsim_cache_clear"),

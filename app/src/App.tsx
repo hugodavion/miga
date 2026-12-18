@@ -167,8 +167,8 @@ export function App() {
     if (!view) { setStaleTabs({ cur: false, pot: false }); return; }
     let live = true;
     Promise.all([
-      api.gcsimAnalysis(false, false).catch(() => null),
-      api.gcsimAnalysis(true, true).catch(() => null),
+      api.gcsimAnalysis(false).catch(() => null),
+      api.gcsimAnalysis(true).catch(() => null),
     ]).then(([cur, pot]) => {
       if (!live) return;
       setStaleTabs({ cur: !!cur && !cur.current, pot: !!pot && !pot.current });

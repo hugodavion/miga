@@ -162,14 +162,14 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const shownId = selected ?? "";
   useEffect(() => { detailRef.current?.scrollTo?.(0, 0); }, [shownId, tab]);
 
-  const refresh = (pot = potential, maxLv = maxLevels) => Promise.all([
+  const refresh = (pot = potential) => Promise.all([
     api.gcsimStatus().then(setStatus),
-    api.gcsimAnalysis(pot, pot && maxLv, pot && ownedOnly).then(setSaved),
-    api.gcsimAnalysis(!pot, !pot).then(setOtherSaved).catch(() => setOtherSaved(null)),
+    api.gcsimAnalysis(pot, pot && ownedOnly).then(setSaved),
+    api.gcsimAnalysis(!pot).then(setOtherSaved).catch(() => setOtherSaved(null)),
     pot ? api.gcsimPotentialBuilds().then(setBuilds).catch(() => setBuilds({})) : Promise.resolve(setBuilds({})),
     api.customRotationsList?.().then(setCustoms).catch(() => {}),
   ]).catch((e) => setAnalysisError(errorText(t, e)));
-  useEffect(() => { refresh(potential, maxLevels); }, [view, potential, maxLevels, epoch, ownedOnly]);
+  useEffect(() => { refresh(potential); }, [view, potential, epoch, ownedOnly]);
 
   const name = (k: string) => view?.names[k] ?? k;
   const icons = useIcons();
@@ -307,7 +307,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const ready = status.installed && status.cached > 0;
   const setupDone = ready && !!saved?.current;
   const analyzeButton = ready && (
-    <button className={setupDone ? "btn ghost small" : "btn"} style={setupDone ? undefined : { width: "100%" }} disabled={locked} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, potential, ownedMode))}>
+    <button className={setupDone ? "btn ghost small" : "btn"} style={setupDone ? undefined : { width: "100%" }} disabled={locked} onClick={() => act("analyze", () => api.gcsimAnalyze(potential, ownedMode))}>
       {busy === "analyze" ? t.gc_analyzing : saved ? t.gc_reanalyze : t.gc_analyze}
     </button>
   );
@@ -543,7 +543,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 <div className="tm-box" style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
                     {ready && ranked.length > 0 && !potential && (
-                      <button className="btn ghost small" disabled={locked} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, potential, 5))}>
+                      <button className="btn ghost small" disabled={locked} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, 5))}>
                         {t.gc_refineTop}
                       </button>
                     )}

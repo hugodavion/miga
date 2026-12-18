@@ -56,8 +56,8 @@ vi.mock("../api", () => {
   mocks.weapons = vi.fn(() => Promise.resolve([]));
   return {
     api: {
-      gcsimAnalysis: (potential: boolean, _max: boolean, owned?: boolean) => {
-        mocks.analysisCalls.push([potential, _max, owned]);
+      gcsimAnalysis: (potential: boolean, owned?: boolean) => {
+        mocks.analysisCalls.push([potential, owned]);
         return Promise.resolve(potential ? mocks.analysisFor(!!owned) : mocks.currentFor());
       },
       gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
@@ -146,7 +146,7 @@ describe("Potential teams", () => {
     await waitFor(() => expect(rows()).toBe(4));
     fireEvent.click(box);
     await waitFor(() => expect(rows()).toBe(2));
-    expect(mocks.analysisCalls.some((c) => c[0] === true && c[2] === true)).toBe(true);
+    expect(mocks.analysisCalls.some((c) => c[0] === true && c[1] === true)).toBe(true);
   });
 
   it("a not-optimisable team shows its reason", async () => {
