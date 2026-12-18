@@ -423,6 +423,33 @@ mod tests {
         assert_eq!(v.names["Amber"], "Amber");
     }
 
+    /// The screens are tested (and type-checked) against a snapshot of what this code
+    /// really sends for the beginner export. When the view changes shape this fails
+    /// until the snapshot is regenerated, and the UI tests then run on the new shape:
+    ///   MIGA_VIEW_IN=<repo>/fixtures/synthetic/beginner.json \
+    ///   MIGA_VIEW_OUT=<repo>/app/src/__tests__/fixtures/view-beginner.json \
+    ///   cargo test -p miga-app dump_view -- --ignored
+    #[test]
+    fn the_view_matches_the_snapshot_the_screens_are_tested_on() {
+        let json = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../fixtures/synthetic/beginner.json"
+        ))
+        .unwrap();
+        let (view, _) = view_of(&json, "fr", miga_gcsim::run::PINNED_TAG.into()).unwrap();
+        let snapshot = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../src/__tests__/fixtures/view-beginner.json"
+        ))
+        .unwrap();
+        // Compared as values: key order and whitespace do not matter.
+        assert_eq!(
+            serde_json::to_value(&view).unwrap(),
+            serde_json::from_str::<serde_json::Value>(&snapshot).unwrap(),
+            "the view changed: regenerate app/src/__tests__/fixtures/view-beginner.json (see this test's doc)"
+        );
+    }
+
     /// Writes the view of `MIGA_VIEW_IN` to `MIGA_VIEW_OUT` (local UI preview only).
     #[test]
     #[ignore]
