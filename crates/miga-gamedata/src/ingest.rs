@@ -321,6 +321,25 @@ impl DiffReport {
     }
 }
 
+/// True when two data sets hold the same game data. Which upstream commit they were
+/// read at, and when, are provenance, not data: an ingestion that only moves those
+/// is not worth a change. The game version and every table (including the artifact
+/// main-stat values, which `diff` does not list) do count.
+pub fn same_content(a: &GameData, b: &GameData) -> bool {
+    fn data_only(d: &GameData) -> serde_json::Value {
+        let mut v = serde_json::to_value(d).expect("game data serialises");
+        if let Some(meta) = v.get_mut("meta").and_then(|m| m.as_object_mut()) {
+            meta.remove("ingestedAt");
+            if let Some(src) = meta.get_mut("source").and_then(|s| s.as_object_mut()) {
+                src.remove("commit");
+                src.remove("commitDate");
+            }
+        }
+        v
+    }
+    data_only(a) == data_only(b)
+}
+
 pub fn diff(old: &GameData, new: &GameData) -> DiffReport {
     let mut d = DiffReport::default();
     diff_map(&old.characters, &new.characters, "character", &mut d);

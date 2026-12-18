@@ -1,0 +1,93 @@
+name: Game data update
+
+# Once a week, re-reads the game data at the newest Genshin Optimizer commit. When
+# the data really changed, the result is pushed to a branch and an issue links to it,
+# so a person reviews it (new content stays held back until gamedata/released.json
+# confirms it, see crates/miga-ingest). Nothing reaches main by itself.
+#
+# A pull request is not opened by the job: this repository does not let GitHub Actions
+# create them (Settings > Actions > General). The issue carries the compare link.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      game_version:
+        description: "Game version of the data (e.g. 7.3). Empty keeps the current one."
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  update:
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Pick the upstream commit and the game version
+        id: pin
+        env:
+          INPUT_VERSION: ${{ inputs.game_version }}
+        run: |
+          sha=$(gh api repos/frzyc/genshin-optimizer/commits/master --jq .sha)
+          current=$(python3 -c "import json;print(json.load(open('gamedata/gamedata.json',encoding='utf-8'))['meta']['gameVersion'])")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=${INPUT_VERSION:-$current}" >> "$GITHUB_OUTPUT"
+
+      - name: Regenerate the game data
+        run: |
+          cargo run -p miga-ingest -- --commit "${{ steps.pin.outputs.sha }}" \
+            --game-version "${{ steps.pin.outputs.version }}" --only-if-changed | tee ingest.log
+
+      - name: Detect a change
+        id: change
+        run: |
+          if git diff --quiet -- gamedata; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+
+      # The crates that read the data; the Tauri app is not needed to check it.
+      - name: Tests on the new data
+        id: tests
+        if: steps.change.outputs.changed == 'true'
+        continue-on-error: true
+        run: cargo test -p miga-gamedata -p miga-account -p miga-audit -p miga-gcsim
+
+      - name: Push a branch and open an issue
+        if: steps.change.outputs.changed == 'true'
+        env:
+          SHA: ${{ steps.pin.outputs.sha }}
+          VERSION: ${{ steps.pin.outputs.version }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          short=${SHA:0:7}
+          branch="gamedata/$short"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "$branch already exists: nothing more to do"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add gamedata
+          git commit -m "data: game data $VERSION read at Genshin Optimizer $short"
+          git push origin "$branch"
+          {
+            echo "Game data read at Genshin Optimizer \`$SHA\` (game version \`$VERSION\`)."
+            echo
+            echo "Tests on the new data (miga-gamedata, miga-account, miga-audit, miga-gcsim): **$TESTS**."
+            echo
+            echo "Open the pull request: https://github.com/${{ github.repository }}/compare/main...$branch?expand=1"
+            echo
+            echo "Before merging: new upstream content is held back until \`gamedata/released.json\` confirms it is out in the live game; check the report below, then run the full test suites."
+            echo
+            echo '```'
+            grep -v '^fetch' ingest.log | head -c 20000
+            echo '```'
+          } > body.md
+          gh issue create --title "Game data update: $VERSION at $short" --body-file body.md

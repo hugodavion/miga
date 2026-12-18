@@ -2,7 +2,11 @@
 //! Optimizer commit (MIT).
 //!
 //! Usage (from the repository root):
-//!   cargo run -p miga-ingest -- --commit <sha> --game-version 7.2 [--bootstrap-released]
+//!   cargo run -p miga-ingest -- --commit <sha> --game-version 7.2 [--bootstrap-released] [--only-if-changed]
+//!
+//! With `--only-if-changed`, nothing is written when the data read at `<sha>` equals
+//! the data already in `gamedata/gamedata.json` (only the upstream commit and the date
+//! differ): the scheduled update uses it to open a pull request only for real changes.
 //!
 //! Without `--bootstrap-released`, only keys listed in `gamedata/released.json` are
 //! kept; anything new upstream is held back and printed for manual review.
@@ -57,6 +61,7 @@ fn main() {
         arg(&args, "--commit").expect("--commit <sha> is required (pin the upstream version)");
     let game_version = arg(&args, "--game-version").expect("--game-version is required");
     let bootstrap = args.iter().any(|a| a == "--bootstrap-released");
+    let only_if_changed = args.iter().any(|a| a == "--only-if-changed");
 
     let out_dir = Path::new("gamedata");
     let released_path = out_dir.join("released.json");
@@ -117,6 +122,11 @@ fn main() {
     if let Ok(old) = std::fs::read_to_string(&data_path).map(|t| miga_gamedata::parse(&t)) {
         match old {
             Ok(old) => {
+                if only_if_changed && !bootstrap && ingest::same_content(&old, &data) {
+                    println!("unchanged: nothing written");
+                    println!("report: {}", serde_json::to_string_pretty(&report).unwrap());
+                    return;
+                }
                 let d = ingest::diff(&old, &data);
                 println!(
                     "diff vs previous: {}",
