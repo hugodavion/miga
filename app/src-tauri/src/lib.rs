@@ -361,7 +361,6 @@ pub fn run() {
             gcsim_cmd::simulate::gcsim_simulate,
             gcsim_cmd::analysis::gcsim_analysis,
             gcsim_cmd::analysis::gcsim_analyze,
-            gcsim_cmd::analysis::gcsim_refine_top,
             gcsim_cmd::analysis::gcsim_cancel,
             gcsim_cmd::analysis::gcsim_cache_info,
             gcsim_cmd::analysis::gcsim_cache_clear,

@@ -155,10 +155,11 @@ describe("Potential teams", () => {
     expect(await screen.findByText(fill(t.gc_notOptNoWeapon, { needle: "favonius", who: "Furina" }))).toBeTruthy();
   });
 
-  it("no refine-top button in Potential", async () => {
+  it("no refine-top button: the ranking only shows gcsim's measure of the player's build", async () => {
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
     await waitFor(() => expect(rows()).toBe(4));
-    expect(screen.queryByText(t.gc_refineTop)).toBeNull();
+    expect(screen.queryByText(/Affiner le Top/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/solveur\)/);
   });
 
   it("advice tabs in Potential ask to optimise first on a non-optimised team", async () => {

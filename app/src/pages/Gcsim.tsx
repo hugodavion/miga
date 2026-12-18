@@ -542,11 +542,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 <summary>{t.gc_moreOptions}</summary>
                 <div className="tm-box" style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="row" style={{ gap: 6, marginTop: 0 }}>
-                    {ready && ranked.length > 0 && !potential && (
-                      <button className="btn ghost small" disabled={locked} onClick={() => act("analyze", () => api.gcsimRefineTop(potential, 5))}>
-                        {t.gc_refineTop}
-                      </button>
-                    )}
                     <button className="btn ghost small" disabled={locked} onClick={() => act("sync", api.kqmSync)}>
                       {busy === "sync" ? syncLabel : t.gc_resync}
                     </button>
