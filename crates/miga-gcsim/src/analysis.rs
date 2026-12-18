@@ -265,6 +265,19 @@ const STALL_WAIT_S: f64 = 3.0;
 pub enum ExclusionReason {
     ScriptStalled,
     MissingConstellation,
+    /// The rotation waits on a Favonius / Sacrificial weapon the member does not wear.
+    MissingWeapon,
+}
+
+/// A weapon family a rotation script waits on (`mods.favonius-cd`) and that the
+/// player does not have on that member.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MissingWeapon {
+    /// GOOD key of the member.
+    pub character: String,
+    /// `favonius` or `sacrificial`, as the script names it.
+    pub family: String,
 }
 
 /// A composition left out of the ranking, with what was measured and the limits
@@ -286,6 +299,10 @@ pub struct Excluded {
     pub cooldown_wait: f64,
     pub limit_pct: f64,
     pub wait_limit: f64,
+    /// Filled for [`ExclusionReason::MissingWeapon`]: nothing was measured then, so
+    /// `dps`, `iterations` and the limits above are zero.
+    #[serde(default)]
+    pub missing_weapons: Vec<MissingWeapon>,
 }
 
 fn max_cooldown_wait(m: &Measured) -> f64 {
@@ -330,6 +347,56 @@ pub fn exclusion(
         cooldown_wait: max_cooldown_wait(m),
         limit_pct,
         wait_limit: STALL_WAIT_S,
+        missing_weapons: Vec::new(),
+    })
+}
+
+/// Weapon families the rotation waits on that the member does not wear. The
+/// script loops forever without that weapon's cooldown, so such a variant is not
+/// simulated.
+fn absent_weapons(
+    entry: &Entry,
+    acc: &Account,
+    by_key: &BTreeMap<String, String>,
+) -> Vec<MissingWeapon> {
+    script_required_weapons(entry, by_key)
+        .into_iter()
+        .filter(|(c, needle)| {
+            !acc.weapon_of(c)
+                .is_some_and(|(_, w)| w.key.to_lowercase().contains(needle))
+        })
+        .map(|(character, family)| MissingWeapon { character, family: family.to_string() })
+        .collect()
+}
+
+/// The exclusion record of a variant that was not simulated because the rotation
+/// needs a weapon the player does not wear; `None` when nothing is missing.
+pub fn missing_weapon_exclusion(
+    entry: &Entry,
+    acc: &Account,
+    by_key: &BTreeMap<String, String>,
+) -> Option<Excluded> {
+    let missing_weapons = absent_weapons(entry, acc, by_key);
+    if missing_weapons.is_empty() {
+        return None;
+    }
+    Some(Excluded {
+        team: entry
+            .team
+            .iter()
+            .map(|k| by_key.get(k).cloned().unwrap_or_else(|| k.clone()))
+            .collect(),
+        entry_id: entry.id.clone(),
+        targets: entry.target_count.max(1),
+        reason: ExclusionReason::MissingWeapon,
+        dps: 0.0,
+        published_dps: entry.published_dps,
+        iterations: 0,
+        missing_constellations: missing_constellations(entry, acc, by_key),
+        cooldown_wait: 0.0,
+        limit_pct: 0.0,
+        wait_limit: 0.0,
+        missing_weapons,
     })
 }
 
@@ -748,11 +815,7 @@ pub fn analyze(
                     }
                     // KQM scripts that loop on `.mods.favonius-cd` / `.mods.sacrificial-cd`
                     // deadlock without that weapon: skipped unless the member wears it.
-                    let missing = script_required_weapons(e, by_key).iter().any(|(c, needle)| {
-                        !acc.weapon_of(c)
-                            .is_some_and(|(_, w)| w.key.to_lowercase().contains(needle))
-                    });
-                    if missing {
+                    if !absent_weapons(e, acc, by_key).is_empty() {
                         results.lock().expect("results").push((g, e, None, Err(false)));
                         emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
                         continue;
@@ -793,7 +856,15 @@ pub fn analyze(
     let count = |f: &dyn Fn(&VariantResult) -> bool| {
         results.iter().filter(|(_, _, _, r)| f(r)).count()
     };
-    let failed = count(&|r| matches!(r, Err(false)));
+    // A variant skipped for a missing weapon is listed with its reason (see below),
+    // not counted again among the refused ones.
+    let weapon_skipped = results
+        .iter()
+        .filter(|(_, e, key, r)| {
+            key.is_none() && matches!(r, Err(false)) && !absent_weapons(e, acc, &by_key).is_empty()
+        })
+        .count();
+    let failed = count(&|r| matches!(r, Err(false))) - weapon_skipped;
     let timed_out = count(&|r| matches!(r, Err(true)));
     let reused = count(&|r| matches!(r, Ok((_, true))));
     let mut measured = BTreeMap::new();
@@ -806,6 +877,9 @@ pub fn analyze(
     let mut rejected: Vec<(usize, Excluded)> = Vec::new();
     for (g, e, key, r) in results {
         let (Some(key), r) = (key, r) else {
+            if let Some(x) = missing_weapon_exclusion(e, acc, &by_key) {
+                rejected.push((g, x));
+            }
             continue;
         };
         let m = match r {

@@ -469,6 +469,49 @@ fn reports_why_a_variant_is_left_out_of_the_ranking() {
     assert_eq!(listed[0].dps, 20_000.0);
 }
 
+#[test]
+fn a_rotation_waiting_on_a_weapon_the_player_lacks_is_listed_with_that_reason() {
+    use miga_gcsim::analysis::{ExclusionReason, MissingWeapon, missing_weapon_exclusion};
+    use miga_gcsim::kqm::Entry;
+    let account = |weapon: &str| {
+        miga_account::import_good_str(&format!(
+            r#"{{"format":"GOOD","version":2,"source":"synthetic",
+            "characters":[{{"key":"Diona","level":90,"constellation":0,"ascension":6,"talent":{{"auto":1,"skill":9,"burst":9}}}}],
+            "weapons":[{{"key":"{weapon}","level":90,"ascension":6,"refinement":1,"location":"Diona","lock":false}}],
+            "artifacts":[]}}"#
+        ))
+        .unwrap()
+        .account
+    };
+    let entry = Entry {
+        id: "d1".into(),
+        config: "diona char lvl=90/90;\nwhile ( !.diona.mods.favonius-cd ) { diona attack; }\n".into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["diona".into()],
+        published_dps: 52_700.0,
+        target_count: 2,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let by_key = std::collections::BTreeMap::from([("diona".into(), "Diona".into())]);
+
+    // Wearing another bow: the rotation is left out and says which weapon it waits on.
+    let x = missing_weapon_exclusion(&entry, &account("HuntersBow"), &by_key).expect("excluded");
+    assert_eq!(x.reason, ExclusionReason::MissingWeapon);
+    assert_eq!(x.team, vec!["Diona".to_string()]);
+    assert_eq!(x.targets, 2);
+    assert_eq!(
+        x.missing_weapons,
+        vec![MissingWeapon { character: "Diona".into(), family: "favonius".into() }]
+    );
+
+    // Wearing a Favonius weapon: nothing to report.
+    assert!(missing_weapon_exclusion(&entry, &account("FavoniusWarbow"), &by_key).is_none());
+}
+
 /// Builds a minimal KQM entry around `config` for the assumption tests.
 fn assumption_entry(id: &str, config: &str) -> miga_gcsim::kqm::Entry {
     miga_gcsim::kqm::Entry {

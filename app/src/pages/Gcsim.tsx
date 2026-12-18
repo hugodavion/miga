@@ -665,6 +665,15 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                     {saved.analysis.excluded!.map((x) => (
                       <li key={x.entryId}>
                         <strong>{x.team.map(name).join(" · ")}</strong>
+                        {x.reason === "missingWeapon" ? (
+                          // Nothing was measured for this one: say what the rotation waits on.
+                          x.missingWeapons?.map((w) => (
+                            <div key={`${w.character}-${w.family}`}>{fill(t.gc_excludedWeapon, {
+                              weapon: w.family === "favonius" ? t.gc_weaponFavonius : t.gc_weaponSacrificial,
+                              who: name(w.character),
+                            })}</div>
+                          ))
+                        ) : (
                         <div>{fill(x.reason === "scriptStalled" ? t.gc_excludedStalled : t.gc_excludedCons, {
                           cons: x.missingConstellations,
                           wait: x.cooldownWait.toLocaleString(lang, { maximumFractionDigits: 1 }),
@@ -674,6 +683,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                           limit: x.limitPct,
                           published: fmt(x.publishedDps, lang),
                         })}</div>
+                        )}
                       </li>
                     ))}
                   </ul>

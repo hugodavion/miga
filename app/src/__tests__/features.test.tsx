@@ -23,6 +23,10 @@ const saved: SavedAnalysis = {
     excluded: [{
       team: ["Skirk", "Bennett"], entryId: "t-out", targets: 1, reason: "missingConstellation", dps: 20000, publishedDps: 70000,
       iterations: 30, missingConstellations: 1, cooldownWait: 5.2, limitPct: 50, waitLimit: 3,
+    }, {
+      team: ["Furina", "Bennett"], entryId: "t-weapon", targets: 1, reason: "missingWeapon", dps: 0, publishedDps: 52700,
+      iterations: 0, missingConstellations: 0, cooldownWait: 0, limitPct: 0, waitLimit: 0,
+      missingWeapons: [{ character: "Bennett", family: "favonius" }],
     }],
   },
 };
@@ -135,11 +139,13 @@ describe("recent power-user features", () => {
   it("Teams lists what was left out of the ranking, with the measured reason", async () => {
     const t = strings.fr;
     render(<Gcsim t={t} lang="fr" view={view} nav={nav} />);
-    expect(await screen.findByText(fill(t.gc_excludedTitle, { n: 1 }))).toBeTruthy();
+    expect(await screen.findByText(fill(t.gc_excludedTitle, { n: 2 }))).toBeTruthy();
     // Both the rule's thresholds and the measured values are written out.
     const line = screen.getByText(/1 constellation/).textContent ?? "";
     expect(line).toContain("50 %");
     expect(line).toContain("5,2 s");
+    // A rotation that was not simulated names the weapon it waits on and the member.
+    expect(screen.getByText(fill(t.gc_excludedWeapon, { weapon: t.gc_weaponFavonius, who: "Bennett" }))).toBeTruthy();
   });
 
   it("Teams filters out ER-stalled teams, toggles favorites, and marks custom- rotations", async () => {

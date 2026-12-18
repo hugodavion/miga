@@ -137,9 +137,11 @@ export interface KqmAssumptions {
   energyInterval?: string | null;
 }
 /** A composition measured but left out of the ranking, with the limits that were applied. */
-export interface Excluded { team: string[]; entryId: string; targets: number; reason: "scriptStalled" | "missingConstellation";
+export interface Excluded { team: string[]; entryId: string; targets: number; reason: "scriptStalled" | "missingConstellation" | "missingWeapon";
   /** Total over all targets; publishedDps is per target. */
-  dps: number; publishedDps: number; iterations: number; missingConstellations: number; cooldownWait: number; limitPct: number; waitLimit: number }
+  dps: number; publishedDps: number; iterations: number; missingConstellations: number; cooldownWait: number; limitPct: number; waitLimit: number;
+  /** Filled for "missingWeapon": the weapon family the rotation waits on, per member (GOOD key). */
+  missingWeapons?: { character: string; family: "favonius" | "sacrificial" }[] }
 export interface Ranked { team: string[]; entryId: string; description: string; submitter: string; created: number; publishedDps: number; variants: number; dps: number; sd: number; characterDps: Record<string, number>; waits: Record<string, Record<string, number>>; iterations: number; profile: Profile;
   /** Targets of the fight: dps is the total over all of them, publishedDps is per target. */
   targets?: number;
