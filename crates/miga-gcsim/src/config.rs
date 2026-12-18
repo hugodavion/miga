@@ -155,6 +155,13 @@ pub struct Keys {
     pub characters: std::collections::BTreeSet<String>,
     pub weapons: std::collections::BTreeSet<String>,
     pub sets: std::collections::BTreeSet<String>,
+    /// Names gcsim accepts for a weapon (`"homa"`) → its key (`"staffofhoma"`), read
+    /// from gcsim's shortcut table. Empty in key files saved before it was read.
+    #[serde(default)]
+    pub weapon_aliases: std::collections::BTreeMap<String, String>,
+    /// The same for artifact sets.
+    #[serde(default)]
+    pub set_aliases: std::collections::BTreeMap<String, String>,
     pub source: serde_json::Value,
 }
 

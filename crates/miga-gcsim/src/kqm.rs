@@ -96,96 +96,20 @@ pub(crate) fn strip_comment(line: &str) -> &str {
     split_comment(line).0
 }
 
-/// Maps common gcsim short set aliases found in KQM DB configs to canonical
-/// lowercase gcsim set keys. Unknown inputs are returned lowercased as-is.
+/// The canonical lowercase gcsim set key for a name written in a configuration. The
+/// names gcsim accepts come from its own shortcut table (`Keys::set_aliases`, read at
+/// the release in use); a name it does not list is returned lowercased as-is.
 pub(crate) fn canonical_set_key(raw: &str) -> String {
     let s = raw.trim().to_lowercase();
-    match s.as_str() {
-        "ap" | "petra" => "archaicpetra",
-        "aubade" => "aubadeofmorningstarandmoon",
-        "bs" | "blizzard" => "blizzardstrayer",
-        "cg" => "celestialgift",
-        "cw" | "cwof" | "crimson" => "crimsonwitchofflames",
-        "deepwood" | "dw" | "dm" => "deepwoodmemories",
-        "eosf" | "esf" | "emblem" => "emblemofseveredfate",
-        "exile" => "theexile",
-        "finale" | "fotdg" | "galleries" => "finaleofthedeepgalleries",
-        "fohw" | "whimsy" => "fragmentofharmonicwhimsy",
-        "fopl" | "flop" => "flowerofparadiselost",
-        "gd" | "gilded" => "gildeddreams",
-        "glad" | "gladiator" => "gladiatorsfinale",
-        "gt" | "troupe" => "goldentroupe",
-        "husk" | "hood" => "huskofopulentdreams",
-        "ins" | "inst" => "instructor",
-        "lno" | "oath" => "longnightsoath",
-        "mh" | "hunter" => "marechausseehunter",
-        "nighttime" | "nw" => "nighttimewhispersintheechoingwoods",
-        "no" | "noblesse" => "noblesseoblige",
-        "notsu" => "nightoftheskysunveiling",
-        "oc" | "codex" => "obsidiancodex",
-        "ohc" | "clam" => "oceanhuedclam",
-        "pf" => "paleflame",
-        "risingwinds" => "adaycarvedfromrisingwinds",
-        "scroll" | "cinder" => "scrolloftheheroofcindercity",
-        "shime" | "sr" => "shimenawasreminiscence",
-        "sms" => "silkenmoonsserenade",
-        "sodp" => "songofdayspast",
-        "tf" => "thunderingfury",
-        "tom" | "totm" | "tenacity" => "tenacityofthemillelith",
-        "ur" | "reverie" => "unfinishedreverie",
-        "vv" | "viridescent" => "viridescentvenerer",
-        "wt" | "wanderer" => "wandererstroupe",
-        _ => return s,
-    }
-    .to_string()
+    crate::config::keys().set_aliases.get(&s).cloned().unwrap_or(s)
 }
 
-/// Maps common gcsim short weapon aliases found in KQM DB configs to canonical
-/// lowercase gcsim weapon keys. Unknown inputs are returned lowercased as-is.
+/// The canonical lowercase gcsim weapon key for a name written in a configuration,
+/// from gcsim's own shortcut table (`Keys::weapon_aliases`); unknown names are
+/// returned lowercased as-is.
 pub(crate) fn canonical_weapon_key(raw: &str) -> String {
     let w = raw.trim().to_lowercase();
-    match w.as_str() {
-        "alleyflash" => "thealleyflash",
-        "aquamarine" => "makhairaaquamarine",
-        "ballad" | "fjords" => "balladofthefjords",
-        "blacksword" => "theblacksword",
-        "catch" => "thecatch",
-        "elegy" => "elegyfortheend",
-        "eshu" => "calamityofeshu",
-        "evenstar" => "wanderingevenstar",
-        "favbow" => "favoniuswarbow",
-        "favcodex" => "favoniuscodex",
-        "favgs" | "favgreatsword" => "favoniusgreatsword",
-        "favlance" | "favspear" => "favoniuslance",
-        "favsword" => "favoniussword",
-        "festering" => "festeringdesire",
-        "finale" => "finaleofthedeep",
-        "hakushin" => "hakushinring",
-        "harbinger" | "hod" => "harbingerofdawn",
-        "key" => "keyofkhajnisut",
-        "kitain" => "kitaincrossspear",
-        "oathsworn" => "oathsworneye",
-        "pamber" | "protoamber" => "prototypeamber",
-        "sacbow" => "sacrificialbow",
-        "sacfrags" => "sacrificialfragments",
-        "sacgs" => "sacrificialgreatsword",
-        "sacjade" => "sacrificialjade",
-        "sacsword" => "sacrificialsword",
-        "sapwood" => "sapwoodblade",
-        "serpent" => "serpentspine",
-        "splendor" => "splendoroftranquilwaters",
-        "stringless" => "thestringless",
-        "tfd" => "athousandfloatingdreams",
-        "ttds" => "thrillingtalesofdragonslayers",
-        "twilight" => "fadingtwilight",
-        "umbrella" => "toukaboushigure",
-        "uomms" => "ultimateoverlordsmegamagicsword",
-        "vhunt" => "theviridescenthunt",
-        "widsith" => "thewidsith",
-        "xiphos" => "xiphosmoonlight",
-        _ => return w,
-    }
-    .to_string()
+    crate::config::keys().weapon_aliases.get(&w).cloned().unwrap_or(w)
 }
 
 /// Extracts the `+params=[...]` clause from the non-comment part of a gcsim line.

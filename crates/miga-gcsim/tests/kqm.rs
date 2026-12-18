@@ -230,3 +230,27 @@ xingqiu add weapon = "sacsword" refine=5 lvl=70/80;
     let out = with_member_weapon(cfg, &team, "xingqiu", None, 3);
     assert!(out.contains(r#"weapon = "sacsword" refine=3 lvl=90/90;"#), "{out}");
 }
+
+#[test]
+fn swap_builds_recognises_every_name_gcsim_accepts_for_the_same_weapon_or_set() {
+    // "homa" and "vg" are names gcsim's own shortcut table maps to Staff of Homa and
+    // Vourukasha's Glow; a hand-kept list used to miss them, dropping their params.
+    let cfg = r#"hutao char lvl=90/90 cons=1 talent=10,10,10;
+hutao add weapon="homa" refine=1 lvl=90/90 +params=[stacks=3];
+hutao add set="vg" count=4 +params=[stacks=5];
+target lvl=100 resist=0.1;
+"#;
+    let team = vec!["hutao".to_string()];
+    let mut replace = BTreeMap::new();
+    replace.insert(
+        "hutao".to_string(),
+        format!(
+            "{NAME} char lvl=90/90 cons=1 talent=10,10,10;\n\
+             {NAME} add weapon=\"staffofhoma\" refine=1 lvl=90/90;\n\
+             {NAME} add set=\"vourukashasglow\" count=4;\n"
+        ),
+    );
+    let out = swap_builds(cfg, &team, &replace).unwrap();
+    assert!(out.contains("add weapon=\"staffofhoma\" refine=1 lvl=90/90 +params=[stacks=3];"), "{out}");
+    assert!(out.contains("add set=\"vourukashasglow\" count=4 +params=[stacks=5];"), "{out}");
+}

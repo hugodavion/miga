@@ -226,6 +226,29 @@ pub fn parse_catalog_keys(source: &str) -> std::collections::BTreeSet<String> {
     out
 }
 
+/// Reads the names gcsim accepts for a weapon or an artifact set from its shortcut
+/// table (`pkg/shortcut/*.dm.go`, lines like `"homa": keys.StaffOfHoma,`): name →
+/// canonical key. Only names are read (no gcsim code is executed or copied). A target
+/// that is not in `known` (the catalogue's keys) is left out rather than guessed.
+pub fn parse_shortcut_names(
+    source: &str,
+    known: &std::collections::BTreeSet<String>,
+) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    for line in source.lines() {
+        let Some(rest) = line.trim().strip_prefix('"') else { continue };
+        let Some((name, after)) = rest.split_once('"') else { continue };
+        let Some(target) = after.split_once("keys.").map(|(_, t)| t) else { continue };
+        let ident: String = target.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+        let canonical = ident.to_ascii_lowercase();
+        let valid_name = !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric());
+        if valid_name && known.contains(&canonical) {
+            out.insert(name.to_string(), canonical);
+        }
+    }
+    out
+}
+
 /// Fetches the character, weapon and artifact-set keys known to gcsim release `tag`
 /// from its public GitHub catalog (`pkg/catalog/*.dm.go`).
 pub fn fetch_catalog_keys(tag: &str) -> Result<crate::Keys, String> {
@@ -233,11 +256,11 @@ pub fn fetch_catalog_keys(tag: &str) -> Result<crate::Keys, String> {
         return Err(format!("invalid release tag: {tag}"));
     }
     let agent = http_agent(30);
-    let fetch = |file: &str| -> Result<std::collections::BTreeSet<String>, String> {
+    let get = |dir: &str, file: &str| -> Result<String, String> {
         let url = format!(
-            "https://raw.githubusercontent.com/genshinsim/gcsim/{tag}/pkg/catalog/{file}"
+            "https://raw.githubusercontent.com/genshinsim/gcsim/{tag}/pkg/{dir}/{file}"
         );
-        let body = agent
+        agent
             .get(&url)
             .call()
             .map_err(|e| format!("{file}: {e}"))?
@@ -245,7 +268,10 @@ pub fn fetch_catalog_keys(tag: &str) -> Result<crate::Keys, String> {
             .with_config()
             .limit(5 * 1024 * 1024)
             .read_to_string()
-            .map_err(|e| format!("{file}: {e}"))?;
+            .map_err(|e| format!("{file}: {e}"))
+    };
+    let fetch = |file: &str| -> Result<std::collections::BTreeSet<String>, String> {
+        let body = get("catalog", file)?;
         let keys = parse_catalog_keys(&body);
         if keys.is_empty() {
             return Err(format!("{file}: no catalog keys found"));
@@ -255,10 +281,21 @@ pub fn fetch_catalog_keys(tag: &str) -> Result<crate::Keys, String> {
     let characters = fetch("character.dm.go")?;
     let weapons = fetch("weapon.dm.go")?;
     let sets = fetch("artifact.dm.go")?;
+    let aliases = |file: &str, known: &std::collections::BTreeSet<String>| {
+        let names = parse_shortcut_names(&get("shortcut", file)?, known);
+        if names.is_empty() {
+            return Err(format!("{file}: no shortcut names found"));
+        }
+        Ok(names)
+    };
+    let weapon_aliases = aliases("weapon.dm.go", &weapons)?;
+    let set_aliases = aliases("artifact.dm.go", &sets)?;
     Ok(crate::Keys {
         characters,
         weapons,
         sets,
+        weapon_aliases,
+        set_aliases,
         source: serde_json::json!({
             "name": "gcsim",
             "release": tag,

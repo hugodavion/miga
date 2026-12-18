@@ -98,3 +98,20 @@ fn refuses_a_release_tag_that_could_not_be_a_file_name() {
         assert!(parse_release(&json).unwrap_err().contains("tag"), "{tag:?}");
     }
 }
+
+#[test]
+fn reads_the_names_gcsim_accepts_from_its_shortcut_table() {
+    use std::collections::BTreeSet;
+    let go = r#"var WeaponNameToKey = map[string]keys.Weapon{
+	"staffofhoma":                    keys.StaffOfHoma,
+	"homa":                           keys.StaffOfHoma,
+	"homa2":                          keys.NotInTheCatalogue,
+}
+"#;
+    let known: BTreeSet<String> = ["staffofhoma".to_string()].into();
+    let aliases = miga_gcsim::net::parse_shortcut_names(go, &known);
+    assert_eq!(aliases.get("homa").map(String::as_str), Some("staffofhoma"));
+    assert_eq!(aliases.get("staffofhoma").map(String::as_str), Some("staffofhoma"));
+    // A target the catalogue does not list is not trusted.
+    assert!(!aliases.contains_key("homa2"));
+}
