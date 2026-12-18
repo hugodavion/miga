@@ -90,12 +90,26 @@ pub const ASSET: &str = "gcsim_linux_amd64";
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
 pub const ASSET: &str = "gcsim_linux_arm64";
 
+/// A release tag is safe to put in a file name or an address: letters, digits,
+/// `.`, `-` and `_` only (no path separator), not empty and not `.` / `..`.
+fn valid_tag(tag: &str) -> bool {
+    !tag.is_empty()
+        && tag != "."
+        && !tag.contains("..")
+        && tag
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
 /// Reads GitHub's description of a gcsim release (`/repos/genshinsim/gcsim/releases/latest`):
 /// its tag and this platform's program address, size and SHA-256 as GitHub
 /// publishes them. A release without a published SHA-256 is refused.
 pub fn parse_release(json: &str) -> Result<Release, String> {
     let v: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let tag = v["tag_name"].as_str().ok_or("no tag_name")?;
+    if !valid_tag(tag) {
+        return Err(format!("invalid release tag: {tag}"));
+    }
     if v["draft"].as_bool() == Some(true) || v["prerelease"].as_bool() == Some(true) {
         return Err(format!("{tag} is not a final release"));
     }
@@ -215,11 +229,7 @@ pub fn parse_catalog_keys(source: &str) -> std::collections::BTreeSet<String> {
 /// Fetches the character, weapon and artifact-set keys known to gcsim release `tag`
 /// from its public GitHub catalog (`pkg/catalog/*.dm.go`).
 pub fn fetch_catalog_keys(tag: &str) -> Result<crate::Keys, String> {
-    if tag.is_empty()
-        || !tag
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
-    {
+    if !valid_tag(tag) {
         return Err(format!("invalid release tag: {tag}"));
     }
     let agent = http_agent(30);

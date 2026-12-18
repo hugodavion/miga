@@ -345,7 +345,7 @@ pub async fn gcsim_update(
                 }
             }
             let text = serde_json::to_string(&latest).map_err(|e| e.to_string())?;
-            std::fs::write(&adopted, text).map_err(|e| e.to_string())?;
+            analysis::write_atomic(&adopted, &text)?;
         }
         Ok(latest)
     })

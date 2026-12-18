@@ -520,11 +520,10 @@ pub async fn gcsim_solve_pair(
         )
         .ok_or(CmdError::Cancelled)?;
         saved.extend(measured);
-        std::fs::write(
+        super::analysis::write_atomic(
             &saved_path,
-            serde_json::to_string(&saved).map_err(|e| e.to_string())?,
-        )
-        .map_err(|e| e.to_string())?;
+            &serde_json::to_string(&saved).map_err(|e| e.to_string())?,
+        )?;
         Ok(out)
     })
     .await

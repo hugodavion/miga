@@ -89,3 +89,12 @@ fn active_keys_can_be_overridden_and_reset() {
     miga_gcsim::reset_keys();
     assert!(!miga_gcsim::keys().characters.contains("future_char"));
 }
+
+#[test]
+fn refuses_a_release_tag_that_could_not_be_a_file_name() {
+    // The tag becomes part of file names on disk: a path separator or `..` is refused.
+    for tag in ["../evil", "v1/2", "v2.50.0\\\\x", "", "v 1"] {
+        let json = github(tag, ASSET, PINNED.size, &PINNED.url, Some(&format!("sha256:{}", PINNED.sha256)), false);
+        assert!(parse_release(&json).unwrap_err().contains("tag"), "{tag:?}");
+    }
+}
