@@ -350,11 +350,18 @@ pub fn excluded_compositions(
     out
 }
 
+/// Measured DPS per target. `Measured` holds the total over all targets while the
+/// published figure is per target, so both limits below compare this value.
+fn measured_per_target(entry: &Entry, m: &Measured) -> f64 {
+    m.dps.mean / f64::from(entry.target_count.max(1))
+}
+
 /// Returns true if a simulation clearly deadlocked inside a KQM script condition
-/// (e.g. infinite `while` loop on an unequipped weapon proc): DPS collapsed below
-/// 5% of the published DPS.
+/// (e.g. infinite `while` loop on an unequipped weapon proc): DPS per target
+/// collapsed below 5% of the published DPS.
 pub fn is_script_deadlock(entry: &Entry, m: &Measured) -> bool {
-    entry.published_dps > 1_000.0 && m.dps.mean < entry.published_dps * DEADLOCK_PCT / 100.0
+    entry.published_dps > 1_000.0
+        && measured_per_target(entry, m) < entry.published_dps * DEADLOCK_PCT / 100.0
 }
 
 /// Returns true if a KQM script assumed higher constellations than the player owns
@@ -370,7 +377,7 @@ pub fn is_constellation_stall(
     }
     max_cooldown_wait(m) >= STALL_WAIT_S
         && entry.published_dps > 1_000.0
-        && m.dps.mean < entry.published_dps * STALL_PCT / 100.0
+        && measured_per_target(entry, m) < entry.published_dps * STALL_PCT / 100.0
 }
 
 /// Extracts published KQM assumptions (constellations, target lvl/resist, free energy)

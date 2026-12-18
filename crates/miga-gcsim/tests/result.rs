@@ -138,6 +138,75 @@ fn detects_favonius_script_loops_and_deadlocks() {
 }
 
 #[test]
+fn deadlock_threshold_is_per_target_on_multi_target_entries() {
+    use miga_gcsim::analysis::{Measured, is_script_deadlock};
+    use miga_gcsim::kqm::Entry;
+    // Published 52 700 DPS per target on 2 targets: 5 % is 2 635 per target.
+    let entry = Entry {
+        id: "e2".into(),
+        config: String::new(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["diona".into()],
+        published_dps: 52_700.0,
+        target_count: 2,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let mut m = Measured::timeout();
+    m.timed_out = false;
+    // Total 4 000 over 2 targets = 2 000 per target: under the limit.
+    m.dps.mean = 4_000.0;
+    assert!(is_script_deadlock(&entry, &m));
+    // Total 6 000 = 3 000 per target: above the limit.
+    m.dps.mean = 6_000.0;
+    assert!(!is_script_deadlock(&entry, &m));
+}
+
+#[test]
+fn constellation_stall_threshold_is_per_target_on_multi_target_entries() {
+    use miga_gcsim::analysis::{Measured, is_constellation_stall};
+    use miga_gcsim::kqm::Entry;
+    let acc = miga_account::import_good_str(
+        r#"{"format":"GOOD","version":2,"source":"synthetic",
+        "characters":[
+            {"key":"Yelan","level":90,"constellation":0,"ascension":6,"talent":{"auto":1,"skill":9,"burst":9}}
+        ],"weapons":[],"artifacts":[]}"#,
+    )
+    .unwrap()
+    .account;
+    // The script assumes C1 and the player owns C0; published 70 000 per target on 2 targets.
+    let entry = Entry {
+        id: "y2".into(),
+        config: "yelan char lvl=90/90 cons=1 talent=9,9,9;\n".into(),
+        description: String::new(),
+        submitter: String::new(),
+        created: 0,
+        share_key: String::new(),
+        team: vec!["yelan".into()],
+        published_dps: 70_000.0,
+        target_count: 2,
+        valid: true,
+        sim_duration: 90.0,
+    };
+    let by_key = std::collections::BTreeMap::from([("yelan".into(), "Yelan".into())]);
+    let mut m = Measured::timeout();
+    m.timed_out = false;
+    m.waits.insert(
+        "yelan".into(),
+        std::collections::BTreeMap::from([("skill_cd".into(), 5.2)]),
+    );
+    // Total 60 000 = 30 000 per target: under 50 % of 70 000.
+    m.dps.mean = 60_000.0;
+    assert!(is_constellation_stall(&entry, &acc, &by_key, &m));
+    // Total 80 000 = 40 000 per target: above the limit.
+    m.dps.mean = 80_000.0;
+    assert!(!is_constellation_stall(&entry, &acc, &by_key, &m));
+}
+
+#[test]
 fn potential_prefers_owned_constellations_and_max_levels() {
     use miga_gcsim::analysis::{candidates_all, entry_constellations, with_max_levels};
     use miga_gcsim::kqm::Entry;
