@@ -215,6 +215,7 @@ export const api = {
   about: () => invoke<AboutInfo>("about"),
   iconCatalog: () => invoke<Record<string, string>>("icon_catalog"),
   openLogFolder: () => invoke<void>("open_log_folder"),
+  logUiError: (detail: string) => invoke<void>("log_ui_error", { detail }),
   saveAccount: (json: string) => invoke<void>("save_account", { json }),
   loadAccount: () => invoke<string | null>("load_account"),
   forgetAccount: () => invoke<void>("forget_account"),

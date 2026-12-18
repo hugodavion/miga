@@ -279,6 +279,14 @@ pub(crate) fn open_external(target: impl AsRef<std::ffi::OsStr>) -> Result<(), S
         .map_err(|e| e.to_string())
 }
 
+/// Writes an error caught by the interface (a screen that crashed) to the log.
+#[tauri::command]
+fn log_ui_error(detail: String) {
+    // Bounded: the text comes from the page and the log file is meant to stay small.
+    let detail: String = detail.chars().take(2000).collect();
+    log::error("ui", &detail);
+}
+
 /// Opens the folder holding the error log (and the account and gcsim data).
 #[tauri::command]
 fn open_log_folder() -> Result<(), String> {
@@ -347,6 +355,7 @@ pub fn run() {
             about,
             icons::icon_catalog,
             open_log_folder,
+            log_ui_error,
             gcsim_cmd::gcsim_status,
             gcsim_cmd::gcsim_install,
             gcsim_cmd::gcsim_latest,
