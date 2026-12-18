@@ -154,7 +154,11 @@ export function RotationTab({ t, lang = "fr", entryId, potential, author, startE
       {error && <p className="small warn rot-error">{error}</p>}
       {sample === undefined && <p className="muted">…</p>}
       {sample === null && (
-        <button className="btn" disabled={running} onClick={run}>{running ? t.gc_running : t.gc_rotRun}</button>
+        <div className="row" style={{ gap: 6, marginTop: 0 }}>
+          <button className="btn" disabled={running} onClick={run}>{running ? t.gc_running : t.gc_rotRun}</button>
+          {/* Stops this fight only: the other calculations keep their own flag. */}
+          {running && <button className="btn ghost small" onClick={() => api.gcsimCancel("rotation")}>{t.gc_cancel}</button>}
+        </div>
       )}
       {sample && <Played t={t} sample={sample} header={fill(t.gc_rotHeader, { version: sample.simVersion, seed: sample.seed, build })}
         from={from} setFrom={setFrom} sec={sec} name={name} lang={lang} face={face} color={color} />}

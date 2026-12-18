@@ -1,4 +1,5 @@
 pub(crate) mod gcsim_cmd;
+mod cancel;
 mod icons;
 mod log;
 mod updates;
@@ -22,8 +23,8 @@ struct AppState {
     gcsim_checked: Mutex<Option<(std::path::PathBuf, u64, std::time::SystemTime)>>,
     /// Community configurations, read once (33 MB) and replaced after a sync.
     rotations: Mutex<Option<std::sync::Arc<gcsim_cmd::Cache>>>,
-    /// Set to stop the running analysis.
-    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// One stop flag per kind of calculation (analysis, advice, potential, rotation).
+    cancels: cancel::Cancels,
     /// True while an account analysis is running, preventing overlapping runs.
     analyzing: std::sync::Arc<std::sync::atomic::AtomicBool>,
     /// gcsim serving a result to its viewer, if one is running.
@@ -341,7 +342,7 @@ pub fn run() {
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 window.state::<watch::WatchState>().stop();
                 let state = window.state::<AppState>();
-                state.cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+                state.cancels.cancel(None);
                 if let Ok(mut slot) = state.viewer.lock()
                     && let Some(mut child) = slot.take()
                 {

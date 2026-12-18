@@ -340,7 +340,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
         {fill(t.gc_optimising, { i: Math.min(optimize.finished + 1, optimize.teams), n: optimize.teams })}
         {optEta != null && " · " + fill(t.gc_optEta, { eta: optEta >= 60 ? fill(t.gc_etaMin, { m: Math.floor(optEta / 60), s: optEta % 60 }) : fill(t.gc_etaSec, { s: optEta }) })}
       </span>
-      <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+      <button className="btn ghost small" onClick={() => api.gcsimCancel("potential")}>{t.gc_cancel}</button>
     </div>
   );
   const allPending = pendingOf(list);
@@ -407,7 +407,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             <div className="gc-progress">
               <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
               <span className="small">{Math.round((progress.done / Math.max(progress.total, 1)) * 100)} % · {fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
-              <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+              <button className="btn ghost small" onClick={() => api.gcsimCancel("analysis")}>{t.gc_cancel}</button>
             </div>
           )}
           {error && <p className="small warn">{error}</p>}
@@ -437,7 +437,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                 <div className="gc-progress">
                   <div className="tm-track"><div className="tm-fill" style={{ width: `${(progress.done / Math.max(progress.total, 1)) * 100}%` }} /></div>
                   <span className="small">{Math.round((progress.done / Math.max(progress.total, 1)) * 100)} % · {fill(t.gc_progress, { done: progress.done, total: progress.total })}{etaText}</span>
-                  <button className="btn ghost small" onClick={() => api.gcsimCancel()}>{t.gc_cancel}</button>
+                  <button className="btn ghost small" onClick={() => api.gcsimCancel("analysis")}>{t.gc_cancel}</button>
                 </div>
               )}
               {optimizeProgress}

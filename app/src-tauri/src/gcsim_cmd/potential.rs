@@ -207,8 +207,7 @@ pub async fn gcsim_optimize(
         measured_path(&app)?,
         super::advice::advice_measured_path(&app, "solver")?,
     );
-    let cancel = state.cancel.clone();
-    cancel.store(false, Ordering::SeqCst);
+    let cancel = state.cancels.begin("potential");
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<Vec<PotentialBuild>> {
         let mut known = read_measured(&analysis_measured);

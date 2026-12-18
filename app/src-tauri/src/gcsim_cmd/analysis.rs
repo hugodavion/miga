@@ -3,11 +3,12 @@
 
 use super::*;
 
-/// Stops the running analysis: its gcsim processes are killed and the previous
-/// analysis is kept.
+/// Stops the running calculation of `kind` ("analysis", "advice", "potential" or
+/// "rotation"; every one without a kind): its gcsim processes are killed and what was
+/// saved before is kept.
 #[tauri::command]
-pub fn gcsim_cancel(state: tauri::State<AppState>) {
-    state.cancel.store(true, Ordering::SeqCst);
+pub fn gcsim_cancel(state: tauri::State<AppState>, kind: Option<String>) {
+    state.cancels.cancel(kind.as_deref());
 }
 
 /// A short fingerprint of what the analysis depends on: the builds, the
@@ -239,8 +240,7 @@ pub async fn gcsim_analyze(
     let measured_out = measured_path(&app)?;
     let tag = active_release(&app)?.tag;
     let cids = custom_ids(&app);
-    let cancel = state.cancel.clone();
-    cancel.store(false, Ordering::SeqCst);
+    let cancel = state.cancels.begin("analysis");
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<SavedAnalysis> {
         let mut known = read_measured(&measured_out);

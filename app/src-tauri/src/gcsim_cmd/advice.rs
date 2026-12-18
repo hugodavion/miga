@@ -223,8 +223,7 @@ async fn advice<T: Send + Serialize + 'static>(
         only_character.as_deref(),
         &min_er_floors,
     );
-    let cancel = state.cancel.clone();
-    cancel.store(false, Ordering::SeqCst);
+    let cancel = state.cancels.begin("advice");
     let app2 = app.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let mut known = read_measured(&analysis_measured);
@@ -479,8 +478,7 @@ pub async fn gcsim_solve_pair(
     let work = data_dir(&app)?.join("gcsim").join("runs").join("pair");
     let (analysis_measured, saved_path) =
         (measured_path(&app)?, advice_measured_path(&app, "solver")?);
-    let cancel = state.cancel.clone();
-    cancel.store(false, Ordering::SeqCst);
+    let cancel = state.cancels.begin("advice");
     let app2 = app.clone();
     let pair_key = format!("{entry_a}+{entry_b}");
     tauri::async_runtime::spawn_blocking(move || {

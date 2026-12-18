@@ -234,7 +234,8 @@ export const api = {
   gcsimAnalyze: (potential = false, ownedWeaponsOnly = false) => invoke<SavedAnalysis>("gcsim_analyze", { potential, ownedWeaponsOnly }),
   gcsimOptimize: (entryIds: string[]) => invoke<PotentialBuild[]>("gcsim_optimize", { entryIds }),
   gcsimPotentialBuilds: () => invoke<Record<string, PotentialBuild>>("gcsim_potential_builds"),
-  gcsimCancel: () => invoke<void>("gcsim_cancel"),
+  /** `kind`: "analysis" | "advice" | "potential" | "rotation"; none stops every calculation. */
+  gcsimCancel: (kind?: "analysis" | "advice" | "potential" | "rotation") => invoke<void>("gcsim_cancel", { kind }),
   gcsimCacheInfo: () => invoke<CacheInfo>("gcsim_cache_info"),
   gcsimCacheClear: () => invoke<CacheInfo>("gcsim_cache_clear"),
   gcsimConfig: (entryId: string, potential = false, maxLevels = false) => invoke<string>("gcsim_config", { entryId, potential, maxLevels }),

@@ -206,8 +206,7 @@ pub async fn gcsim_rotation_sample(
     // One folder per configuration: two runs at once (another team picked meanwhile)
     // must not overwrite each other's config.txt or sample.json. Removed after use.
     let work = data_dir(&app)?.join("gcsim").join("runs").join(format!("sample-{key}"));
-    let cancel = state.cancel.clone();
-    cancel.store(false, Ordering::SeqCst);
+    let cancel = state.cancels.begin("rotation");
     tauri::async_runtime::spawn_blocking(move || {
         let json = miga_gcsim::run::run_sample(
             &gcsim,

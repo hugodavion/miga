@@ -7,11 +7,11 @@ import { fill, strings } from "../i18n";
 
 const t = strings.fr;
 
-const mocks = vi.hoisted(() => ({ sample: vi.fn() }));
+const mocks = vi.hoisted(() => ({ sample: vi.fn(), cancel: vi.fn() }));
 vi.mock("../api", () => ({
   api: {
     gcsimRotationSample: (...a: unknown[]) => mocks.sample(...a),
-    gcsimCancel: () => Promise.resolve(),
+    gcsimCancel: (...a: unknown[]) => { mocks.cancel(...a); return Promise.resolve(); },
   },
 }));
 
@@ -30,7 +30,7 @@ const name = (k: string) => k;
 const mount = (over: Partial<Parameters<typeof RotationTab>[0]> = {}) =>
   render(<RotationTab t={t} entryId="e1" potential={false} author={false} name={name} {...over} />);
 
-beforeEach(() => mocks.sample.mockReset());
+beforeEach(() => { mocks.sample.mockReset(); mocks.cancel.mockReset(); });
 afterEach(cleanup);
 
 describe("a team optimised again", () => {
@@ -115,6 +115,15 @@ describe("Rotation tab", () => {
     fireEvent.click(button);
     await waitFor(() => expect(document.querySelectorAll(".rot-turn").length).toBe(3));
     expect(mocks.sample).toHaveBeenLastCalledWith("e1", false, false, true);
+  });
+
+  it("stops a running fight without stopping the other calculations", async () => {
+    // The fight never ends on its own: only the Cancel button can stop it.
+    mocks.sample.mockImplementation((_e, _p, _a, run: boolean) => (run ? new Promise(() => {}) : Promise.resolve(null)));
+    mount();
+    fireEvent.click(await screen.findByText(t.gc_rotRun));
+    fireEvent.click(await screen.findByText(t.gc_cancel));
+    expect(mocks.cancel).toHaveBeenCalledWith("rotation");
   });
 
   it("shows an unknown action verbatim, and params with their help", async () => {
