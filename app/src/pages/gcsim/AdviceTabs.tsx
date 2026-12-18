@@ -300,10 +300,10 @@ export function SolverTest({ t, lang, entryId, team, name, mode, only, caption }
   t: Strings; lang: string; entryId: string; team?: string[]; name: (k: string) => string; mode?: AdviceMode; only?: string; caption?: string;
 }) {
   const icons = useIcons();
-  const [weaponLvl90, setWeaponLvl90] = useState(!!mode?.maxLevels);
+  const [weaponLvl90, setWeaponLvl90] = useState(!!mode?.potential);
   const [erInputs, setErInputs] = useState<Record<string, string>>({});
   const [copiedPlan, setCopiedPlan] = useState(false);
-  useEffect(() => { if (mode?.maxLevels) setWeaponLvl90(true); }, [mode?.maxLevels]);
+  useEffect(() => { if (mode?.potential) setWeaponLvl90(true); }, [mode?.potential]);
   useEffect(() => { setCopiedPlan(false); setErInputs({}); }, [entryId]);
   const parsedErFloors: Record<string, number> = {};
   for (const [k, raw] of Object.entries(erInputs)) {

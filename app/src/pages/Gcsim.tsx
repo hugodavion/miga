@@ -74,7 +74,6 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const { busy, busyPotential, startedAt, progress, error, epoch, optimize } = useAnalysisStore();
   const adviceBusy = useAnyAdviceRunning();
   const locked = !!busy || adviceBusy;
-  const maxLevels = potential;
   const showProgress = busy === "analyze" && progress && (busyPotential === null || busyPotential === potential);
   const etaText = (() => {
     if (!showProgress || !startedAt || progress.done < 6 || progress.done >= progress.total) return "";
@@ -179,7 +178,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     () => new Set((view?.extras.savedTeams ?? []).map((st) => [...st.characters].sort().join("|"))),
     [view],
   );
-  useEffect(() => { setPrecise({}); }, [potential, maxLevels]);
+  useEffect(() => { setPrecise({}); }, [potential]);
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
     // A new analysis replaces the precise runs of the old one.
     if (what === "analyze") setPrecise({});
@@ -187,7 +186,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   };
   const runPrecise = (id: string) => {
     setRunning(id);
-    api.gcsimSimulate(id, potential, potential && maxLevels).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
+    api.gcsimSimulate(id, potential).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
   };
 
   const ranked = saved?.analysis.ranked ?? [];
@@ -918,7 +917,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
       </div>
 
       <SourceBar t={t} lang={lang} entryId={r.entryId} fights={bigFights}
-        tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} maxLevels={potential} />
+        tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} />
 
       {potential && <p className="small muted">{build && !build.notOptimizable ? t.gc_potOptimisedNote : t.gc_potNote}</p>}
       {(() => {
@@ -1095,7 +1094,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           characterDps={Object.fromEntries(perChar)} fights={fights}
           shareBuild={potential ? pubLabel : t.gc_rotShareYours} element={element}
           builtAt={potential ? build?.created : undefined} />}
-        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} maxLevels={potential} />}
+        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} />}
         </>)}
       </div>
     </article>

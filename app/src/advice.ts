@@ -11,7 +11,6 @@ export type AdviceKind = "weapons" | "artifacts" | "sets" | "farm" | "progressio
 
 export interface AdviceMode {
   potential?: boolean;
-  maxLevels?: boolean;
   weaponLvl90?: boolean;
   onlyCharacter?: string;
   erFloors?: Record<string, number>;
@@ -43,7 +42,8 @@ const normalizeErFloors = (floors?: Record<string, number>): Record<string, numb
 
 const modeSuffix = (m?: AdviceMode) => {
   const pot = !!m?.potential;
-  const maxLv = pot && !!m?.maxLevels;
+  // Potential always simulates at level 90, so the key only needs `pot`.
+  const maxLv = pot;
   const w90 = m?.weaponLvl90 ?? maxLv;
   const only = m?.onlyCharacter ? `#${m.onlyCharacter}` : "";
   const floors = normalizeErFloors(m?.erFloors);
@@ -73,12 +73,12 @@ function listenProgress() {
 }
 
 const runners: Record<AdviceKind, (entryId: string, m?: AdviceMode) => Promise<unknown>> = {
-  weapons: (id, m) => api.gcsimWeapons(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
-  artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
-  sets: (id, m) => api.gcsimSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
-  farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
-  solver: (id, m) => api.gcsimSolve(id, !!m?.potential, !!m?.maxLevels, m?.weaponLvl90, m?.onlyCharacter, normalizeErFloors(m?.erFloors)),
-  progression: (id, m) => api.gcsimProgression(id, !!m?.potential, !!m?.maxLevels, m?.onlyCharacter),
+  weapons: (id, m) => api.gcsimWeapons(id, !!m?.potential, m?.onlyCharacter),
+  artifacts: (id, m) => api.gcsimArtifacts(id, !!m?.potential, m?.onlyCharacter),
+  sets: (id, m) => api.gcsimSets(id, !!m?.potential, m?.onlyCharacter),
+  farm: (id, m) => api.gcsimFarmSets(id, !!m?.potential, m?.onlyCharacter),
+  solver: (id, m) => api.gcsimSolve(id, !!m?.potential, m?.weaponLvl90, m?.onlyCharacter, normalizeErFloors(m?.erFloors)),
+  progression: (id, m) => api.gcsimProgression(id, !!m?.potential, m?.onlyCharacter),
 };
 
 /** Starts a test; its state is kept whatever screen is shown meanwhile. */
@@ -96,7 +96,7 @@ function load(kind: AdviceKind, entryId: string, mode?: AdviceMode) {
   const key = keyOf(kind, entryId, mode);
   if (asked.has(key)) return;
   asked.add(key);
-  api.gcsimSavedAdvice(kind, entryId, !!mode?.potential, !!mode?.maxLevels, mode?.weaponLvl90, mode?.onlyCharacter, normalizeErFloors(mode?.erFloors))
+  api.gcsimSavedAdvice(kind, entryId, !!mode?.potential, mode?.weaponLvl90, mode?.onlyCharacter, normalizeErFloors(mode?.erFloors))
     .then((s) => { if (s && !states.get(key)?.result) set(key, { result: s.result, created: s.created }); })
     .catch(() => {});
 }

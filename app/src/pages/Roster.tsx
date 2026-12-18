@@ -492,7 +492,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
   const isPot = usePot ? hasPot : (!hasCur && hasPot);
   const activeList = (isPot ? potTeams : curTeams) ?? [];
   const active = activeList.find((r) => r.entryId === pickedEntry) ?? activeList[0] ?? null;
-  const mode = { potential: isPot, maxLevels: isPot };
+  const mode = { potential: isPot };
   const shortK = (dps: number) => `${Math.round(dps / 1000)}k`;
 
   useEffect(() => {

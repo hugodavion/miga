@@ -8,7 +8,6 @@ export type BusyKind = "install" | "sync" | "analyze" | "optimize" | null;
 
 export interface AnalysisUiState {
   potential: boolean;
-  maxLevels: boolean;
   busy: BusyKind;
   /** Which tab ("current" vs "potential") triggered the active analysis, if any. */
   busyPotential: boolean | null;
@@ -24,7 +23,6 @@ export interface AnalysisUiState {
 
 let state: AnalysisUiState = {
   potential: sessionStorage.getItem("teams-potential") === "1",
-  maxLevels: true,
   busy: null,
   busyPotential: null,
   startedAt: null,
@@ -91,10 +89,6 @@ export function setPotentialMode(potential: boolean) {
   patch({ potential });
 }
 
-export function setMaxLevelsMode(maxLevels: boolean) {
-  sessionStorage.setItem("teams-max-levels", maxLevels ? "1" : "0");
-  patch({ maxLevels });
-}
 
 export function setAnalysisError(error: string | null) {
   patch({ error });
