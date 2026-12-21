@@ -27,6 +27,7 @@ fn main() {
             confirm_multi: 3,
             confirm_iterations: 1000,
             potential: a.iter().any(|x| x == "--potential"),
+            own_iterations: iterations,
             owned_weapons_only: a.iter().any(|x| x == "--owned-weapons"),
         };
         let r = analyze(

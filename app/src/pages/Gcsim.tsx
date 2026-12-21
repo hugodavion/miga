@@ -8,7 +8,7 @@ import { fill, tr, type Strings } from "../i18n";
 import { auraName, elementName, reactionName } from "../names";
 import { errorText, Loading, margin, Margin, notOptimizableText, onArrows, Step } from "../ui";
 import { FULL_ENERGY_KEY, fullEnergyOnly, startsFull } from "../energy";
-import { carryOf, groupByCarry, optimizeEta, PER_CARRY } from "../potential";
+import { carryOf, groupByCarry, optimizeEta, ownBest, PER_CARRY } from "../potential";
 import { GameIcon, iconUrl, useIcons } from "../icons_media";
 import { GearLines } from "./gcsim/GearLines";
 
@@ -184,9 +184,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     if (what === "analyze") setPrecise({});
     runAnalysisAction(what, f, (e) => errorText(t, e, name), what === "analyze" ? potential : null);
   };
-  const runPrecise = (id: string) => {
+  const runPrecise = (id: string, potentialGear: boolean) => {
     setRunning(id);
-    api.gcsimSimulate(id, potential).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
+    api.gcsimSimulate(id, potentialGear).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
   };
 
   const ranked = saved?.analysis.ranked ?? [];
@@ -348,6 +348,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const teamItem = (r: Ranked) => {
     const isFav = favorites.has(r.entryId);
     const b = builds[r.entryId];
+    const mine = potential ? ownBest(r, b) : null;
+    const optimised = !!b && !b.notOptimizable;
+    const pub = ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild;
     return (
       <li key={r.entryId} className="tm-li">
         <TeamRow r={r} rank={rankOf.get(r.entryId) ?? 0} best={best} t={t} lang={lang} name={name} element={element}
@@ -359,21 +362,21 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
         </button>
         {potential && (
           <div className="tm-pot-line small">
-            {b && !b.notOptimizable ? (
+            {optimised && mine ? (
               // Optimised: the DPS with the player's own gear first, the published build under it.
               <>
-                <span><strong className="tm-pot-gear">{fmt(b.dps / (r.targets ?? 1), lang)}</strong> <span className="muted">{t.gc_withGear}</span></span>
-                <span className="muted">{fmt(r.dps / (r.targets ?? 1), lang)} {ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</span>
+                <span><strong className="tm-pot-gear">{fmt(mine.dps / (r.targets ?? 1), lang)}</strong> <span className="muted">{mine.current ? t.gc_ownGear : t.gc_withGear}</span></span>
+                {!r.ownGear && <span className="muted">{fmt(r.dps / (r.targets ?? 1), lang)} {pub}</span>}
               </>
             ) : (
-              <span className="muted">{ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild}</span>
+              <span className="muted">{r.ownGear ? t.gc_ownGear : pub}</span>
             )}
             {b?.notOptimizable && <span className="warn">{notOptimizableText(t, b.notOptimizable, name)}</span>}
             {!b && <span className="muted">{t.gc_notOptimised}</span>}
             {!b && <button className="btn ghost small" disabled={locked} onClick={() => optimise([r.entryId])}>{t.gc_optimise}</button>}
           </div>
         )}
-        {potential && b && !b.notOptimizable && <GearLines gear={b.gear ?? []} name={name} title={t.gc_sameGearNote} />}
+        {optimised && mine && !mine.current && <GearLines gear={b.gear ?? []} name={name} title={t.gc_sameGearNote} />}
       </li>
     );
   };
@@ -700,7 +703,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
           <div className="tm-pane tm-detail-pane" ref={detailRef}>
             {current && (
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons} builds={view.builds}
-                precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId)}
+                precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId, potential && !ownBest(current, builds[current.entryId])?.current)}
                 others={counted.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
                 potential={potential} ownedMode={ownedMode} build={builds[current.entryId]} locked={locked}
                 onOptimise={() => optimise([current.entryId])}
@@ -796,9 +799,13 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [expandDesc, setExpandDesc] = useState(false);
   useEffect(() => { setCopiedSummary(false); setExpandDesc(false); }, [r.entryId]);
-  const adviceMode = { potential };
+  // Potential: the player's own number to show, if it is not the published build's.
+  const mine = potential ? ownBest(r, build) : null;
+  // When that number is the current gear's, the tools below work on it, as in "Current".
+  const potentialGear = potential && !mine?.current;
+  const adviceMode = { potential: potentialGear };
   // Potential: no gear is invented for a team that was not optimised (or cannot be).
-  const needsOptimise = potential && (!build || !!build.notOptimizable);
+  const needsOptimise = potentialGear && (!build || !!build.notOptimizable);
   const cachedTab: Partial<Record<Tab, boolean>> = {
     solver: useHasAdviceResult("solver", r.entryId, adviceMode),
     weapons: useHasAdviceResult("weapons", r.entryId, adviceMode),
@@ -816,9 +823,9 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
   const waits = Object.entries(precise?.result.waits ?? r.waits).flatMap(([k, w]) =>
     Object.entries(w).filter(([, s]) => s >= 0.5).map(([why, s]) => ({ k, why, s })));
   const tg = r.targets ?? 1;
-  // Potential: once optimised, the DPS with the player's own gear is the one that
-  // matters to them, so it is the big number, and the comparison and fight count follow it.
-  const gear = potential && build && !build.notOptimizable && !precise ? build : null;
+  // Potential: the DPS with the player's own gear is the one that matters to them, so
+  // it is the big number, and the comparison and fight count follow it.
+  const gear = !precise ? mine : null;
   const bigDps = gear?.dps ?? dps, bigSd = gear?.sd ?? sd, bigFights = gear?.iterations ?? fights;
   const pubLabel = ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild;
   // gcsim's DPS is the total over all targets; the published one is per target.
@@ -909,9 +916,9 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           )}
         </div>
         <div className="tm-detail-dps">
-          {potential && <div className="small muted">{gear || precise ? t.gc_withGear : pubLabel}</div>}
+          {potential && <div className="small muted">{mine?.current ? t.gc_ownGear : gear || precise ? t.gc_withGear : pubLabel}</div>}
           <div className="tm-big">{fmt(bigDps / tg, lang)}</div>
-          {gear && <div className="small"><strong>{fmt(dps / tg, lang)}</strong> <span className="muted">{pubLabel}</span></div>}
+          {gear && !r.ownGear && <div className="small"><strong>{fmt(dps / tg, lang)}</strong> <span className="muted">{pubLabel}</span></div>}
           <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(bigSd, bigFights) / tg, lang), total: fmt(bigDps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(bigSd, bigFights)} it={bigFights} /> · {fill(t.wp_fights, { n: fmt(bigFights, lang) })}</>}</div>
         </div>
       </div>
@@ -919,7 +926,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
       <SourceBar t={t} lang={lang} entryId={r.entryId} fights={bigFights}
         tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} />
 
-      {potential && <p className="small muted">{build && !build.notOptimizable ? t.gc_potOptimisedNote : t.gc_potNote}</p>}
+      {potential && <p className="small muted">{mine?.current ? t.gc_potOwnNote : mine ? t.gc_potOptimisedNote : t.gc_potNote}</p>}
       {(() => {
         const maxCd = Math.max(0, ...waits.filter((w) => w.why === "skill_cd" || w.why === "burst_cd").map((w) => w.s));
         return maxCd >= WAIT_NOTICE_S ? <p className="small warn">{fill(t.gc_cdWarn, { s: Math.round(maxCd), min: WAIT_NOTICE_S })}</p> : null;
@@ -1089,12 +1096,12 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
         {tab === "sets" && <SetTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "progression" && <ProgressionTest t={t} lang={lang} entryId={r.entryId} name={name} mode={adviceMode} />}
         {tab === "compare" && <Compare t={t} lang={lang} r={r} others={others} rankOf={rankOf} name={name} element={element} nav={nav} potential={potential} />}
-        {tab === "rotation" && <RotationTab t={t} lang={lang} entryId={r.entryId} potential={potential} author={potential && needsOptimise}
+        {tab === "rotation" && <RotationTab t={t} lang={lang} entryId={r.entryId} potential={potentialGear} author={needsOptimise}
           startEnergy={r.assumptions?.startEnergy} name={name} description={r.description}
           characterDps={Object.fromEntries(perChar)} fights={fights}
-          shareBuild={potential ? pubLabel : t.gc_rotShareYours} element={element}
-          builtAt={potential ? build?.created : undefined} />}
-        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potential} />}
+          shareBuild={potentialGear ? pubLabel : t.gc_rotShareYours} element={element}
+          builtAt={potentialGear ? build?.created : undefined} />}
+        {tab === "config" && <ConfigView t={t} entryId={r.entryId} name={name} potential={potentialGear} />}
         </>)}
       </div>
     </article>

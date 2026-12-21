@@ -1,6 +1,6 @@
 // Potential mode: how the ranking is grouped by main DPS and how long "Optimiser"
 // has left. Pure functions over what gcsim measured: nothing here scores anything.
-import type { PotentialBuild, Ranked } from "./api";
+import type { OwnMeasure, PotentialBuild, Ranked } from "./api";
 
 /** Teams kept per main DPS. */
 export const PER_CARRY = 3;
@@ -38,4 +38,18 @@ export function optimizeEta(finishedSeconds: number[], remaining: number): numbe
   if (finishedSeconds.length === 0 || remaining <= 0) return null;
   const mean = finishedSeconds.reduce((a, b) => a + b, 0) / finishedSeconds.length;
   return Math.round(mean * remaining);
+}
+
+/** Potential: what the team does with the player's own gear, when that is the number to
+ * show: the optimised build or the gear worn now, whichever gcsim measured higher
+ * (`current`: the gear worn now). Null when nothing was optimised and the published
+ * build is the better measure. */
+export function ownBest(r: Ranked, build: PotentialBuild | undefined): (OwnMeasure & { current: boolean }) | null {
+  const optimised = build && !build.notOptimizable ? build : null;
+  const now = r.own ?? null;
+  if (optimised && (!now || optimised.dps > now.dps)) {
+    return { dps: optimised.dps, sd: optimised.sd, iterations: optimised.iterations, current: false };
+  }
+  if (now && (optimised || r.ownGear)) return { ...now, current: true };
+  return null;
 }

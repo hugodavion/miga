@@ -268,6 +268,40 @@ describe("Potential detail", () => {
   });
 });
 
+describe("Potential keeps the best measure", () => {
+  // The player's current gear beats the published build: the ranking holds it.
+  const mine = (r: Ranked): Ranked => ({ ...r, ownGear: true, own: { dps: r.dps, sd: r.sd, iterations: 1000 } });
+
+  it("says the number is the current gear's, and its tools work on that gear", async () => {
+    mocks.analysisFor = () => analysis([mine(ALL[0])]);
+    sessionStorage.setItem("teams-tab", "weapons");
+    render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-big")?.textContent).toBe(num(100000, "fr")));
+    const box = document.querySelector(".tm-detail-dps")?.textContent ?? "";
+    expect(box).toContain(t.gc_ownGear);
+    expect(box).not.toContain(t.gc_pubBuild);
+    const line = document.querySelector(".tm-pot-line")?.textContent ?? "";
+    expect(line).toContain(t.gc_ownGear);
+    expect(line).not.toContain(t.gc_pubBuild);
+    // The gear is known: nothing to optimise before testing weapons.
+    expect(screen.queryByText(t.gc_optimizeFirst)).toBeNull();
+  });
+
+  it("an optimised build under the current gear does not replace it", async () => {
+    mocks.analysisFor = () => analysis([{ ...ALL[0], own: { dps: 90000, sd: 400, iterations: 1000 } }]);
+    mocks.builds = { a1: build("a1", 82000, null, GEAR) };
+    render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-big")?.textContent).toBe(num(90000, "fr")));
+    const box = document.querySelector(".tm-detail-dps")?.textContent ?? "";
+    expect(box).toContain(t.gc_ownGear);
+    // The published build did better still, and stays named next to it.
+    expect(box).toContain(num(100000, "fr"));
+    expect(box).toContain(t.gc_pubBuild);
+    // The optimised weapons are not what this number was measured with.
+    expect(document.querySelector(".tm-gear")).toBeNull();
+  });
+});
+
 describe("Potential elsewhere", () => {
   it("Home puts Recompute first when the ranking is out of date", async () => {
     mocks.analysisFor = () => ({ ...(analysis(ALL) as SavedAnalysis), current: false });

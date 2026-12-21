@@ -108,6 +108,7 @@ export function Home(p: Props) {
                 <span className="small muted">DPS</span>
               </div>
             </div>
+            {showingPotential && <span className="small muted">{best.ownGear ? t.gc_ownGear : t.gc_pubBuild}</span>}
             <h2 className="hm-best-team">{best.team.map(name).join(" · ")}</h2>
             <div className="hm-best-roster">
               {best.team.map((k) => {
@@ -167,6 +168,7 @@ export function Home(p: Props) {
                       </span>
                       <span className="hm-runner-dps">
                         <span className="tm-dps">{fmt(r.dps, lang)}</span>
+                        {showingPotential && <span className="small muted">{r.ownGear ? t.gc_ownGear : t.gc_pubBuild}</span>}
                         <span className="tm-track thin"><span className="tm-fill" style={{ width: `${(r.dps / Math.max(best.dps, 1)) * 100}%` }} /></span>
                       </span>
                     </button>

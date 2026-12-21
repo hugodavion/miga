@@ -63,6 +63,23 @@ pub struct Ranked {
     /// Published config assumptions (constellations, target level/resist, energy particles).
     #[serde(default)]
     pub assumptions: KqmAssumptions,
+    /// Potential only: `dps` was measured with the gear the player wears now, because
+    /// it did better than the published build.
+    #[serde(default)]
+    pub own_gear: bool,
+    /// Potential only: what the current gear measured, even when the published build
+    /// did better (an optimised build is compared with it).
+    #[serde(default)]
+    pub own: Option<OwnMeasure>,
+}
+
+/// gcsim's measure of a team with the gear the player wears now.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnMeasure {
+    pub dps: f64,
+    pub sd: f64,
+    pub iterations: u64,
 }
 
 fn one() -> u32 {
@@ -657,11 +674,60 @@ pub struct Options<'a> {
     pub confirm_multi: usize,
     pub confirm_iterations: u32,
     /// Potential mode: every variant is simulated as published (its own gear), with
-    /// the player's constellations only (see [`crate::potential`]).
+    /// the player's constellations only (see [`crate::potential`]), and also with
+    /// the gear the player wears now; the better measurement is kept.
     pub potential: bool,
+    /// With `potential`: fights per variant for the current gear. The same number as
+    /// the Current ranking, so both reuse each other's measurements.
+    pub own_iterations: u32,
     /// With `potential`: keep only the variants whose weapons the player owns, and
     /// simulate them with the player's weapons (level 90, own refinement).
     pub owned_weapons_only: bool,
+}
+
+/// Single target first, then 2, 3… targets; best DPS first within each.
+fn sort_ranked(ranked: &mut [Ranked]) {
+    ranked.sort_by(|x, y| x.targets.cmp(&y.targets).then(y.dps.total_cmp(&x.dps)));
+}
+
+/// Lifts a Potential ranking with a Current ranking of the same export: a team the
+/// player already does better with is shown with that measurement. Needed because
+/// Current may have been measured (with more fights) after Potential was computed.
+pub fn overlay_current(potential: &mut Analysis, current: &Analysis) {
+    let same = |a: &Ranked, b: &Ranked| {
+        let sorted = |r: &Ranked| {
+            let mut t = r.team.clone();
+            t.sort();
+            t
+        };
+        a.targets == b.targets && sorted(a) == sorted(b)
+    };
+    for c in &current.ranked {
+        let measure = OwnMeasure {
+            dps: c.dps,
+            sd: c.sd,
+            iterations: c.iterations,
+        };
+        let mine = Ranked {
+            own_gear: true,
+            own: Some(measure),
+            ..c.clone()
+        };
+        match potential.ranked.iter_mut().find(|r| same(r, c)) {
+            Some(r) => {
+                r.own = Some(measure);
+                if c.dps > r.dps {
+                    *r = Ranked {
+                        variants: r.variants,
+                        ..mine
+                    };
+                }
+            }
+            // Fielded with the current gear, absent from Potential (weapons box).
+            None => potential.ranked.push(mine),
+        }
+    }
+    sort_ranked(&mut potential.ranked);
 }
 
 /// Result of one variant: measured (and whether reused), or `true` if too long.
@@ -694,6 +760,22 @@ pub fn analyze(
         .enumerate()
         .flat_map(|(g, es)| es.iter().map(move |e| (g, *e)))
         .collect();
+    let by_key = crate::owned_key_map(acc);
+    // Potential: the variants Current would rank are also measured with the gear
+    // worn now (every member holds a weapon, and the one the rotation needs).
+    let own_jobs: Vec<(usize, &Entry)> = if opts.potential {
+        jobs.iter()
+            .copied()
+            .filter(|(_, e)| {
+                e.team
+                    .iter()
+                    .all(|k| by_key.get(k).is_some_and(|g| acc.weapon_of(g).is_some()))
+                    && absent_weapons(e, acc, &by_key).is_empty()
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     // Exact confirmation count: top `opts.confirm` for 1-target + `opts.confirm_multi` per
     // multi-target bucket actually present in `groups`.
     let mut target_buckets: BTreeMap<u32, usize> = BTreeMap::new();
@@ -706,12 +788,16 @@ pub fn analyze(
         .iter()
         .map(|(&tg, &cnt)| cnt.min(if tg == 1 { opts.confirm } else { opts.confirm_multi }))
         .sum();
-    let total = (jobs.len() + confirm_total).max(1);
+    let own_total = if own_jobs.is_empty() {
+        0
+    } else {
+        own_jobs.len() + confirm_total
+    };
+    let total = (jobs.len() + confirm_total + own_total).max(1);
     let next = AtomicUsize::new(0);
     let done = AtomicUsize::new(0);
     let emit_progress = |d: usize| progress(d.min(total), total);
     let results: Mutex<Vec<Outcome>> = Mutex::new(Vec::new());
-    let by_key = crate::owned_key_map(acc);
     let stopped = || opts.cancel.is_some_and(|c| c.load(Ordering::SeqCst));
 
     // The variant's exact gcsim configuration with `use_acc`'s builds, as a
@@ -843,6 +929,30 @@ pub fn analyze(
             });
         }
     });
+    // The current-gear fights (none outside Potential).
+    let own_results: Mutex<Vec<Outcome>> = Mutex::new(Vec::new());
+    let own_next = AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for w in 0..opts.workers.max(1) {
+            let (own_jobs, own_next, own_results, done) = (&own_jobs, &own_next, &own_results, &done);
+            let (stopped, config_for, emit_progress, run_cfg) =
+                (&stopped, &config_for, &emit_progress, &run_cfg);
+            s.spawn(move || {
+                while !stopped() {
+                    let i = own_next.fetch_add(1, Ordering::SeqCst);
+                    let Some(&(g, e)) = own_jobs.get(i) else { break };
+                    if let Some(cfg) = config_for(acc, e, opts.own_iterations) {
+                        let (key, r) = run_cfg(&cfg, w, &|_| true);
+                        own_results
+                            .lock()
+                            .expect("own results")
+                            .push((g, e, Some(key), r));
+                    }
+                    emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
+                }
+            });
+        }
+    });
     if stopped() {
         return None;
     }
@@ -901,11 +1011,42 @@ pub fn analyze(
         }
     }
 
+    // The current gear's best variant of each composition, chosen as Current does.
+    let mut own_best: BTreeMap<usize, (&Entry, Measured)> = BTreeMap::new();
+    for (g, e, key, r) in own_results.into_inner().expect("own results") {
+        let Some(key) = key else { continue };
+        let m = match r {
+            Ok((m, _)) => m,
+            Err(true) => {
+                measured.insert(key, Measured::timeout());
+                continue;
+            }
+            Err(false) => continue,
+        };
+        measured.insert(key, m.clone());
+        if exclusion(e, acc, &by_key, &m).is_some() {
+            continue;
+        }
+        if own_best.get(&g).is_none_or(|(_, b)| b.dps.mean < m.dps.mean) {
+            own_best.insert(g, (e, m));
+        }
+    }
+
     // Confirmation: the best compositions replayed at many fights (one gcsim at a
     // time, each already uses every core); reused like any other measurement.
-    let mut order: Vec<usize> = best.keys().copied().collect();
-    order.sort_by(|a, b| best[b].1.dps.mean.total_cmp(&best[a].1.dps.mean));
-    let targets_of = |g: &usize| best[g].0.target_count.max(1);
+    let top_dps = |g: &usize| {
+        let published = best.get(g).map(|b| b.1.dps.mean);
+        let own = own_best.get(g).map(|b| b.1.dps.mean);
+        published.into_iter().chain(own).fold(0.0, f64::max)
+    };
+    let targets_of = |g: &usize| {
+        let e = best.get(g).map(|b| b.0).unwrap_or_else(|| own_best[g].0);
+        e.target_count.max(1)
+    };
+    let mut order: Vec<usize> = best.keys().chain(own_best.keys()).copied().collect();
+    order.sort_unstable();
+    order.dedup();
+    order.sort_by(|a, b| top_dps(b).total_cmp(&top_dps(a)));
     let mut per_targets: BTreeMap<u32, usize> = BTreeMap::new();
     let order: Vec<usize> = order
         .into_iter()
@@ -919,52 +1060,84 @@ pub fn analyze(
             }
         })
         .collect();
+    let confirm = |cfg: &str, measured: &mut BTreeMap<String, Measured>| -> Option<Measured> {
+        let key = config_key(cfg);
+        let m = match opts.known.get(&key) {
+            Some(m) if !m.timed_out => Some(m.clone()),
+            Some(_) => None,
+            None => match crate::run::run_cancellable(
+                gcsim,
+                cfg,
+                &workdir.join("confirm"),
+                std::time::Duration::from_secs(120),
+                opts.cancel,
+            ) {
+                Ok(r) => Some(Measured::from(r)),
+                Err(crate::run::RunError::Timeout(_)) => {
+                    measured.insert(key.clone(), Measured::timeout());
+                    None
+                }
+                Err(_) => None,
+            },
+        };
+        if let Some(m) = &m {
+            measured.insert(key, m.clone());
+        }
+        m
+    };
     for g in order {
         if stopped() {
             return None;
         }
-        let e = best[&g].0;
-        let confirm_cfg = if opts.potential {
-            let mut c = crate::potential::published_config(e, acc, opts.confirm_iterations);
-            if opts.owned_weapons_only {
-                // Same weapon assignment as the ranking fights: by the damage of the
-                // published variant, which is kept under its own key.
-                let k1 = config_key(&crate::potential::published_config(e, acc, opts.iterations));
-                let m1 = measured.get(&k1).or_else(|| opts.known.get(&k1)).unwrap_or(&best[&g].1);
-                c = crate::potential::with_owned_weapons(&c, &e.team, &m1.character_dps, &m1.gear, acc);
-            }
-            Some(c)
-        } else {
-            config_for(acc, e, opts.confirm_iterations)
-        };
-        if let Some(cfg) = confirm_cfg {
-            let key = config_key(&cfg);
-            let m = match opts.known.get(&key) {
-                Some(m) if !m.timed_out => Some(m.clone()),
-                Some(_) => None,
-                None => match crate::run::run_cancellable(
-                    gcsim,
-                    &cfg,
-                    &workdir.join("confirm"),
-                    std::time::Duration::from_secs(120),
-                    opts.cancel,
-                ) {
-                    Ok(r) => Some(Measured::from(r)),
-                    Err(crate::run::RunError::Timeout(_)) => {
-                        measured.insert(key.clone(), Measured::timeout());
-                        None
-                    }
-                    Err(_) => None,
-                },
-            };
-            if let Some(m) = m {
-                measured.insert(key, m.clone());
-                if let Some(b) = best.get_mut(&g) {
-                    b.1 = m;
+        if let Some(e) = best.get(&g).map(|b| b.0) {
+            let confirm_cfg = if opts.potential {
+                let mut c = crate::potential::published_config(e, acc, opts.confirm_iterations);
+                if opts.owned_weapons_only {
+                    // Same weapon assignment as the ranking fights: by the damage of the
+                    // published variant, which is kept under its own key.
+                    let k1 = config_key(&crate::potential::published_config(e, acc, opts.iterations));
+                    let m1 = measured.get(&k1).or_else(|| opts.known.get(&k1)).unwrap_or(&best[&g].1);
+                    c = crate::potential::with_owned_weapons(&c, &e.team, &m1.character_dps, &m1.gear, acc);
                 }
+                Some(c)
+            } else {
+                config_for(acc, e, opts.confirm_iterations)
+            };
+            if let Some(m) = confirm_cfg.and_then(|cfg| confirm(&cfg, &mut measured))
+                && let Some(b) = best.get_mut(&g)
+            {
+                b.1 = m;
             }
+            emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
         }
-        emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
+        if let Some(e) = own_best.get(&g).map(|b| b.0) {
+            if let Some(m) = config_for(acc, e, opts.confirm_iterations)
+                .and_then(|cfg| confirm(&cfg, &mut measured))
+                && let Some(b) = own_best.get_mut(&g)
+            {
+                b.1 = m;
+            }
+            emit_progress(done.fetch_add(1, Ordering::SeqCst) + 1);
+        }
+    }
+    // Keep the better of the two measurements for each composition.
+    let own: BTreeMap<usize, OwnMeasure> = own_best
+        .iter()
+        .map(|(g, (_, m))| {
+            let measure = OwnMeasure {
+                dps: m.dps.mean,
+                sd: m.dps.sd,
+                iterations: m.iterations,
+            };
+            (*g, measure)
+        })
+        .collect();
+    let mut own_wins: std::collections::BTreeSet<usize> = Default::default();
+    for (g, (e, m)) in own_best {
+        if best.get(&g).is_none_or(|b| b.1.dps.mean < m.dps.mean) {
+            best.insert(g, (e, m, groups[g].len()));
+            own_wins.insert(g);
+        }
     }
     if stopped() {
         return None;
@@ -974,7 +1147,7 @@ pub fn analyze(
     let good = |k: &String| by_key.get(k).cloned().unwrap_or_else(|| k.clone());
     let mut ranked: Vec<Ranked> = best
         .into_iter()
-        .map(|(_, (e, m, n))| {
+        .map(|(g, (e, m, n))| {
             Ranked {
                 team: e.team.iter().map(good).collect(),
                 entry_id: e.id.clone(),
@@ -991,11 +1164,12 @@ pub fn analyze(
                 targets: e.target_count.max(1),
                 profile: m.profile,
                 assumptions: entry_assumptions(e, &by_key),
+                own_gear: own_wins.contains(&g),
+                own: own.get(&g).copied(),
             }
         })
         .collect();
-    // Single target first, then 2, 3… targets; best DPS first within each.
-    ranked.sort_by(|x, y| x.targets.cmp(&y.targets).then(y.dps.total_cmp(&x.dps)));
+    sort_ranked(&mut ranked);
     Some((
         Analysis {
             ranked,

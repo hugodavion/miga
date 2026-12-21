@@ -31,6 +31,31 @@ pub(super) fn fingerprint(
     format!("{h:016x}-{fetched_at}-{tag}-{ANALYSIS_FORMAT}")
 }
 
+/// What a saved ranking was computed from. Potential rankings also carry the rule
+/// they follow ("best of the current gear and the published build"), so one saved
+/// before it is shown as out of date.
+fn ranking_fingerprint(
+    potential: bool,
+    acc: &miga_account::Account,
+    fetched_at: u64,
+    tag: &str,
+    custom_ids: &[String],
+) -> String {
+    let fp = fingerprint(acc, fetched_at, tag, custom_ids);
+    if potential { format!("{fp}-own") } else { fp }
+}
+
+/// Lifts a Potential ranking with the saved Current ranking of the same export, rotations
+/// and gcsim (see [`miga_gcsim::analysis::overlay_current`]). `current_text` is the Current
+/// ranking file; anything computed from something else is ignored.
+fn lift_with_current(potential: &mut SavedAnalysis, current_text: &str, current_fingerprint: &str) {
+    if let Ok(current) = serde_json::from_str::<SavedAnalysis>(current_text)
+        && current.fingerprint == current_fingerprint
+    {
+        miga_gcsim::analysis::overlay_current(&mut potential.analysis, &current.analysis);
+    }
+}
+
 pub(super) fn custom_ids(app: &tauri::AppHandle) -> Vec<String> {
     read_custom_rotations(app)
         .into_iter()
@@ -193,7 +218,13 @@ pub fn gcsim_analysis(
     let guard = state.account.lock().map_err(|e| e.to_string())?;
     saved.current = guard
         .as_ref()
-        .is_some_and(|a| fingerprint(a, fetched, &tag, &cids) == saved.fingerprint);
+        .is_some_and(|a| ranking_fingerprint(pot, a, fetched, &tag, &cids) == saved.fingerprint);
+    if pot
+        && let Some(a) = guard.as_ref()
+        && let Ok(text) = std::fs::read_to_string(analysis_path(&app)?)
+    {
+        lift_with_current(&mut saved, &text, &fingerprint(a, fetched, &tag, &cids));
+    }
     // Analyses saved before a field existed (start_energy) get it from the configs.
     if let (Some(cache), Some(acc)) = (rotations(&app, &state)?, guard.as_ref()) {
         miga_gcsim::analysis::refresh_assumptions(
@@ -238,6 +269,7 @@ pub async fn gcsim_analyze(
     let work = data_dir(&app)?.join("gcsim").join("runs");
     let out = analysis_file(&app, potential, owned_only)?;
     let measured_out = measured_path(&app)?;
+    let current_out = analysis_path(&app)?;
     let tag = active_release(&app)?.tag;
     let cids = custom_ids(&app);
     let cancel = state.cancels.begin("analysis");
@@ -263,6 +295,7 @@ pub async fn gcsim_analyze(
             confirm_multi: CONFIRM_TOP_MULTI,
             confirm_iterations: PRECISE_ITERATIONS,
             potential,
+            own_iterations: RANK_ITERATIONS,
             owned_weapons_only: owned_only,
         };
         let (analysis, measured) = miga_gcsim::analysis::analyze(
@@ -282,8 +315,8 @@ pub async fn gcsim_analyze(
             &measured_out,
             &serde_json::to_string(&known).map_err(|e| e.to_string())?,
         )?;
-        let saved = SavedAnalysis {
-            fingerprint: fingerprint(&acc, cache.fetched_at, &tag, &cids),
+        let mut saved = SavedAnalysis {
+            fingerprint: ranking_fingerprint(potential, &acc, cache.fetched_at, &tag, &cids),
             created: now(),
             iterations: RANK_ITERATIONS,
             analysis,
@@ -293,6 +326,10 @@ pub async fn gcsim_analyze(
             &out,
             &serde_json::to_string(&saved).map_err(|e| e.to_string())?,
         )?;
+        if potential && let Ok(text) = std::fs::read_to_string(&current_out) {
+            let fp = fingerprint(&acc, cache.fetched_at, &tag, &cids);
+            lift_with_current(&mut saved, &text, &fp);
+        }
         Ok(saved)
     })
     .await
@@ -312,5 +349,13 @@ mod tests {
         assert_ne!(a, b);
         assert_ne!(b, c);
         assert_eq!(a, fingerprint(&acc, 1000, "v2.50.0", &[]));
+    }
+
+    #[test]
+    fn a_potential_ranking_saved_before_the_best_of_rule_is_out_of_date() {
+        let acc = miga_account::Account::default();
+        let old = fingerprint(&acc, 1000, "v2.50.0", &[]);
+        assert_ne!(ranking_fingerprint(true, &acc, 1000, "v2.50.0", &[]), old);
+        assert_eq!(ranking_fingerprint(false, &acc, 1000, "v2.50.0", &[]), old);
     }
 }

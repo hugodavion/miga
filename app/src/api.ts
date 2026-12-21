@@ -146,7 +146,13 @@ export interface Ranked { team: string[]; entryId: string; description: string; 
   /** Targets of the fight: dps is the total over all of them, publishedDps is per target. */
   targets?: number;
   /** Published config assumptions (constellations, target lvl/resist, free energy). */
-  assumptions?: KqmAssumptions; }
+  assumptions?: KqmAssumptions;
+  /** Potential only: dps was measured with the gear worn now (it beat the published build). */
+  ownGear?: boolean;
+  /** Potential only: what the gear worn now measured, whichever build won. */
+  own?: OwnMeasure | null; }
+/** gcsim's measure of a team with the gear the player wears now. */
+export interface OwnMeasure { dps: number; sd: number; iterations: number }
 export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; ownedWeaponsOnly?: boolean } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
