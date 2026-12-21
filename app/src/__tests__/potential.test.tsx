@@ -342,6 +342,13 @@ describe("Owned characters that cannot be in any team", () => {
   });
 });
 
+describe("The no-rotation reason", () => {
+  // Rotations appear on KQM all the time: the reason is only as fresh as the last read.
+  it("points at the button that reads them again, in both languages", () => {
+    for (const s of Object.values(strings)) expect(s.abs_noRotation).toContain(s.gc_resync);
+  });
+});
+
 describe("Potential elsewhere", () => {
   it("Home puts Recompute first when the ranking is out of date", async () => {
     mocks.analysisFor = () => ({ ...(analysis(ALL) as SavedAnalysis), current: false });
