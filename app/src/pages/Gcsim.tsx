@@ -842,6 +842,11 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
   const gear = !precise ? mine : null;
   const bigDps = gear?.dps ?? dps, bigSd = gear?.sd ?? sd, bigFights = gear?.iterations ?? fights;
   const pubLabel = ownedMode ? t.gc_pubBuildOwned : t.gc_pubBuild;
+  // Potential: which gear the big number was measured with.
+  const gearLabel = potential ? (mine?.current ? t.gc_ownGear : gear || precise ? t.gc_withGear : pubLabel) : null;
+  // The breakdown under it is the player's own only when measured on their gear: a
+  // precise run is, and so is the screening when the current gear won.
+  const yourBreakdown = !potential || !!precise || !!r.ownGear;
   // gcsim's DPS is the total over all targets; the published one is per target.
   const reach = dps / tg / Math.max(r.publishedDps, 1);
   const reactions = reactionsOf(profile);
@@ -852,9 +857,11 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
   const copySummary = () => {
     const ver = precise?.result.simVersion ?? simTag ?? "";
     const modeLabel = potential ? t.gc_modePotential : t.gc_modeCurrent;
+    // Who deals what is copied only when it was measured on the same gear as the total.
+    const samePlay = !gear || (gear.current && !!r.ownGear);
     const lines = [
-      `**${r.team.map(name).join(" · ")}** — ${fmt(dps / tg, lang)} DPS (#${rank} · ${modeLabel}${ver ? ` · gcsim ${ver}` : ""})`,
-      ...[...perChar].sort((a, b) => b[1] - a[1]).map(([k, v]) => `• ${name(k)}: ${fmt(v, lang)} DPS (${Math.round((v / Math.max(dps, 1)) * 100)}%)`),
+      `**${r.team.map(name).join(" · ")}** — ${fmt(bigDps / tg, lang)} DPS (#${rank} · ${modeLabel}${gearLabel ? ` · ${gearLabel}` : ""}${ver ? ` · gcsim ${ver}` : ""})`,
+      ...(samePlay ? [...perChar].sort((a, b) => b[1] - a[1]).map(([k, v]) => `• ${name(k)}: ${fmt(v, lang)} DPS (${Math.round((v / Math.max(dps, 1)) * 100)}%)`) : []),
       ...(r.entryId.startsWith("custom-") ? [] : [`https://db.kqm.gg/db/${r.entryId}`]),
     ];
     navigator.clipboard?.writeText(lines.join("\n")).then(() => {
@@ -930,7 +937,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
           )}
         </div>
         <div className="tm-detail-dps">
-          {potential && <div className="small muted">{mine?.current ? t.gc_ownGear : gear || precise ? t.gc_withGear : pubLabel}</div>}
+          {gearLabel && <div className="small muted">{gearLabel}</div>}
           <div className="tm-big">{fmt(bigDps / tg, lang)}</div>
           {gear && !r.ownGear && <div className="small"><strong>{fmt(dps / tg, lang)}</strong> <span className="muted">{pubLabel}</span></div>}
           <div className="small muted">{tg > 1 ? fill(t.gc_perTarget, { n: tg, sd: fmt(margin(bigSd, bigFights) / tg, lang), total: fmt(bigDps, lang) }) : <>DPS · <Margin t={t} lang={lang} pm={margin(bigSd, bigFights)} it={bigFights} /> · {fill(t.wp_fights, { n: fmt(bigFights, lang) })}</>}</div>
@@ -938,7 +945,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
       </div>
 
       <SourceBar t={t} lang={lang} entryId={r.entryId} fights={bigFights}
-        tag={precise?.result.simVersion ?? simTag ?? ""} potential={potential} />
+        tag={precise?.result.simVersion ?? simTag ?? ""} potential={potentialGear} canView={!needsOptimise} />
 
       {potential && <p className="small muted">{mine?.current ? t.gc_potOwnNote : mine ? t.gc_potOptimisedNote : t.gc_potNote}</p>}
       {(() => {
@@ -962,7 +969,7 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
             <h4>{t.gc_measuresTitle}</h4>
             {!known ? <p className="muted">{t.gc_noMeasuresLong}</p> : (
               <>
-                <p className="small muted">{fill(t.gc_measuresNote, { it: fights })}</p>
+                <p className="small muted">{fill(yourBreakdown ? t.gc_measuresNote : t.gc_measuresNotePub, { it: fights })}</p>
                 <div className="tm-facts">
                   <div>
                     <span className="tm-fact-head">{t.gc_reactionsPerFight}</span>
@@ -1029,8 +1036,11 @@ function TeamDetail({ r, rank, t, lang, name, element, ownedCons, builds, precis
             <div className="tm-box">
               <span className="small muted">{t.gc_authorBuilds}</span>
               <span className="tm-mid">{fmt(r.publishedDps, lang)} <span className="small muted">DPS</span></span>
-              <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, reach) * 100}%` }} /></span>
-              <span className="small">{fill(reach >= 1 ? t.gc_reachMore : t.gc_reach, { pct: pct(reach) })}</span>
+              {/* "You reach x %" only holds for a measure with the player's own gear. */}
+              {yourBreakdown && (<>
+                <span className="tm-track"><span className="tm-fill" style={{ width: `${Math.min(1, reach) * 100}%` }} /></span>
+                <span className="small">{fill(reach >= 1 ? t.gc_reachMore : t.gc_reach, { pct: pct(reach) })}</span>
+              </>)}
             </div>
             <div className="tm-box">
               <span className="small muted">

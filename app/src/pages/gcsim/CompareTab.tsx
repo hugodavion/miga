@@ -121,8 +121,10 @@ export function ConfigView({ t, entryId, name, potential = false }: {
 
 /** Where this team's figures come from: gcsim release, fights, the published rotation
  *  (link to its page on the KQM Sim Database) and gcsim's own viewer. */
-export function SourceBar({ t, lang, entryId, fights, tag, potential = false }: {
+export function SourceBar({ t, lang, entryId, fights, tag, potential = false, canView = true }: {
   t: Strings; lang: string; entryId: string; fights: number; tag: string; potential?: boolean;
+  /** False when the figures come from the published build: the viewer only plays the player's gear. */
+  canView?: boolean;
 }) {
   const [ask, setAsk] = useState(false);
   const [view, setView] = useState<"idle" | "starting" | "started">("idle");
@@ -134,7 +136,7 @@ export function SourceBar({ t, lang, entryId, fights, tag, potential = false }: 
   };
   return (
     <div className="tm-source">
-      <span className="tm-source-tag small" title={fill(t.src_help, { v: tag })}>
+      <span className="tm-source-tag small" title={canView ? fill(t.src_help, { v: tag }) : undefined}>
         {fill(t.src_tag, { v: tag, it: fmt(fights, lang) })}
       </span>
       {entryId.startsWith("custom-") ? (
@@ -142,8 +144,8 @@ export function SourceBar({ t, lang, entryId, fights, tag, potential = false }: 
       ) : (
         <button className="btn ghost small" onClick={() => api.kqmOpen(entryId).catch((e) => setError(errorText(t, e)))}>{t.src_kqm} ↗</button>
       )}
-      <button className="btn ghost small" onClick={() => setAsk(!ask)} aria-expanded={ask}>{t.src_view}</button>
-      {ask && (
+      {canView && <button className="btn ghost small" onClick={() => setAsk(!ask)} aria-expanded={ask}>{t.src_view}</button>}
+      {canView && ask && (
         <div className="tm-source-ask small">
           <p>{t.src_viewAsk}</p>
           {view === "started"

@@ -49,6 +49,7 @@ const mocks = vi.hoisted(() => ({
   optimize: undefined as unknown as ReturnType<typeof vi.fn>,
   analysisCalls: [] as unknown[][],
   weapons: undefined as unknown as ReturnType<typeof vi.fn>,
+  viewCalls: [] as unknown[][],
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
@@ -72,6 +73,7 @@ vi.mock("../api", () => {
       gcsimPotentialBuild: () => Promise.resolve(null),
       gcsimAnalyze: () => Promise.resolve(null),
       gcsimCancel: () => Promise.resolve(),
+      gcsimView: (...a: unknown[]) => { mocks.viewCalls.push(a); return Promise.resolve(); },
     },
   };
 });
@@ -100,6 +102,7 @@ beforeEach(() => {
   mocks.currentFor = () => null;
   mocks.absences = null;
   mocks.analysisCalls = [];
+  mocks.viewCalls = [];
   mocks.analysisFor = (owned) => analysis(owned ? OWNED_ONLY : ALL, owned);
   mocks.optimize.mockClear();
   mocks.weapons.mockClear();
@@ -302,6 +305,52 @@ describe("Potential keeps the best measure", () => {
     expect(box).toContain(t.gc_pubBuild);
     // The optimised weapons are not what this number was measured with.
     expect(document.querySelector(".tm-gear")).toBeNull();
+  });
+});
+
+describe("Potential detail says nothing about a gear it did not measure", () => {
+  // Measures to break down, and a published DPS to compare with.
+  const measured = (r: Ranked): Ranked => ({ ...r, publishedDps: 90000, profile: { ...r.profile, elements: { pyro: 1 } } });
+  const open = async () => {
+    render(<Gcsim t={t} lang="fr" view={view} potential entryId="a1" nav={nav} />);
+    await waitFor(() => expect(document.querySelector(".tm-big")).toBeTruthy());
+  };
+  const detail = () => document.querySelector(".tm-detail")?.textContent ?? "";
+  const viewer = () => screen.queryByText(t.src_view);
+
+  it("a published-build team is not 'your builds', 'you' or viewable", async () => {
+    mocks.analysisFor = () => analysis([measured(ALL[0])]);
+    await open();
+    expect(detail()).toContain(fill(t.gc_measuresNotePub, { it: ALL[0].iterations }));
+    expect(detail()).not.toContain(fill(t.gc_measuresNote, { it: ALL[0].iterations }));
+    expect(detail()).not.toContain(t.gc_reachMore.split("{")[0]);
+    // The viewer only plays the current or the optimised gear: there is neither here.
+    expect(viewer()).toBeNull();
+  });
+
+  it("a current-gear team opens in the viewer with that gear", async () => {
+    mocks.analysisFor = () => analysis([{ ...measured(ALL[0]), ownGear: true, own: { dps: ALL[0].dps, sd: 500, iterations: 1000 } }]);
+    await open();
+    expect(detail()).toContain(fill(t.gc_measuresNote, { it: ALL[0].iterations }));
+    expect(detail()).toContain(t.gc_reachMore.split("{")[0]);
+    fireEvent.click(viewer() as HTMLElement);
+    fireEvent.click(screen.getByText(t.src_viewGo));
+    expect(mocks.viewCalls).toEqual([["a1", false]]);
+  });
+
+  it("the copied summary carries the number on screen and says which gear it is", async () => {
+    const write = vi.fn((_text: string) => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: write }, configurable: true });
+    mocks.analysisFor = () => analysis([measured(ALL[0])]);
+    mocks.builds = { a1: build("a1", 182000, null, GEAR) };
+    await open();
+    await waitFor(() => expect(document.querySelector(".tm-big")?.textContent).toBe(num(182000, "fr")));
+    fireEvent.click(screen.getByText(t.gc_copySummary));
+    const text = write.mock.calls[0][0];
+    expect(text).toContain(num(182000, "fr"));
+    expect(text).toContain(t.gc_withGear);
+    // Who deals what was measured on another gear: not mixed with this number.
+    expect(text).not.toContain("•");
   });
 });
 
