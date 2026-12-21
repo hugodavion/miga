@@ -114,6 +114,15 @@ pub struct Analysis {
     pub owned_weapons_only: bool,
 }
 
+/// What makes two rotations the same team in the ranking. GOOD keys, so `aether*` and
+/// `lumine*` variants of a Traveler team merge; 2 targets are ranked apart from 1.
+fn composition(e: &Entry, by_key: &BTreeMap<String, String>) -> Vec<String> {
+    let mut k: Vec<String> = e.team.iter().map(|ck| by_key[ck].clone()).collect();
+    k.sort();
+    k.push(format!("targets={}", e.target_count.max(1)));
+    k
+}
+
 /// Fully owned, single-target published variants whose members all have a weapon
 /// equipped, grouped by composition; and, for compositions left out only because
 /// of unequipped members, how many each such member would unlock.
@@ -128,12 +137,7 @@ pub fn candidates<'a>(
         .iter()
         .filter(|e| e.valid && e.team.iter().all(|k| by_key.contains_key(k)))
     {
-        // Group by canonical GOOD keys so `aether*` and `lumine*` variants of
-        // the same Traveler team merge into one composition entry.
-        let mut k: Vec<String> = e.team.iter().map(|ck| by_key[ck].clone()).collect();
-        k.sort();
-        // A composition on 2 targets is ranked apart from the same one on 1.
-        k.push(format!("targets={}", e.target_count.max(1)));
+        let k = composition(e, &by_key);
         let missing: Vec<String> = e
             .team
             .iter()
@@ -279,10 +283,7 @@ pub fn candidates_all<'a>(entries: &'a [Entry], acc: &Account) -> Vec<Vec<&'a En
         .iter()
         .filter(|e| e.valid && e.team.iter().all(|k| by_key.contains_key(k)))
     {
-        let mut k: Vec<String> = e.team.iter().map(|ck| by_key[ck].clone()).collect();
-        k.sort();
-        k.push(format!("targets={}", e.target_count.max(1)));
-        groups.entry(k).or_default().push(e);
+        groups.entry(composition(e, &by_key)).or_default().push(e);
     }
     // Prefer variants whose published constellations the player actually owns
     // (avoiding C1/C2/C6-only rotations that stall at C0), then highest published DPS.
@@ -819,17 +820,21 @@ pub fn analyze(
         .flat_map(|(g, es)| es.iter().map(move |e| (g, *e)))
         .collect();
     let by_key = crate::owned_key_map(acc);
-    // Potential: the variants Current would rank are also measured with the gear
-    // worn now (every member holds a weapon, and the one the rotation needs).
+    // Potential: every variant Current would rank is also measured with the gear worn
+    // now (not only the published variants kept above), so its best one cannot be
+    // missed. Each goes under the group of the same composition.
     let own_jobs: Vec<(usize, &Entry)> = if opts.potential {
-        jobs.iter()
-            .copied()
-            .filter(|(_, e)| {
-                e.team
-                    .iter()
-                    .all(|k| by_key.get(k).is_some_and(|g| acc.weapon_of(g).is_some()))
-                    && absent_weapons(e, acc, &by_key).is_empty()
-            })
+        let group_of: BTreeMap<Vec<String>, usize> = groups
+            .iter()
+            .enumerate()
+            .map(|(g, es)| (composition(es[0], &by_key), g))
+            .collect();
+        candidates(entries, acc)
+            .0
+            .into_iter()
+            .flatten()
+            .filter(|e| absent_weapons(e, acc, &by_key).is_empty())
+            .filter_map(|e| group_of.get(&composition(e, &by_key)).map(|g| (*g, e)))
             .collect()
     } else {
         Vec::new()

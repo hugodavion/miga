@@ -118,3 +118,50 @@ fn a_current_ranking_measured_later_lifts_the_potential_one() {
     assert!(potential.ranked[0].own_gear);
     assert_eq!(potential.ranked[0].own.map(|o| o.dps), Some(3_500.0));
 }
+
+#[test]
+fn potential_tries_every_variant_current_would_rank_with_the_current_gear() {
+    // Potential only simulates the two best published variants of a team, but Current
+    // tries them all: the player's best one may be the third.
+    let acc = account();
+    let variants: Vec<Entry> = [(0.1, 9_000.0), (0.2, 8_000.0), (0.3, 7_000.0)]
+        .iter()
+        .enumerate()
+        .map(|(i, (resist, published))| {
+            let mut e = entry();
+            e.id = format!("v{i}");
+            e.published_dps = *published;
+            e.config = e.config.replace("resist=0.1", &format!("resist={resist}"));
+            e
+        })
+        .collect();
+    let own_key = |e: &Entry, iterations: u32| {
+        let cfg = with_account_builds(embedded(), &acc, e, &["Bennett".into()]).unwrap();
+        config_key(&with_iterations(&with_duration(&cfg, 90.0), iterations))
+    };
+    let mut known = BTreeMap::new();
+    for (i, e) in variants.iter().enumerate() {
+        let own = if i == 2 { 5_000.0 } else { 1_000.0 };
+        known.insert(own_key(e, OWN), measure(own));
+        known.insert(own_key(e, PRECISE), measure(own));
+        known.insert(config_key(&published_config(e, &acc, SCREEN)), measure(2_000.0));
+        known.insert(config_key(&published_config(e, &acc, PRECISE)), measure(2_000.0));
+    }
+    let opts = Options {
+        iterations: SCREEN,
+        own_iterations: OWN,
+        workers: 1,
+        cancel: None,
+        known: &known,
+        confirm: 10,
+        confirm_multi: 3,
+        confirm_iterations: PRECISE,
+        potential: true,
+        owned_weapons_only: false,
+    };
+    let dir = std::env::temp_dir().join("miga-potential-best-variants");
+    let (a, _) = analyze(embedded(), &acc, &variants, Path::new("no-gcsim-here"), &dir, &opts, &|_, _| {}).unwrap();
+    assert_eq!(a.ranked[0].dps, 5_000.0);
+    assert_eq!(a.ranked[0].entry_id, "v2");
+    assert!(a.ranked[0].own_gear);
+}
