@@ -1,4 +1,5 @@
 import { absenceText, useAbsences } from "../absences";
+import { ownBest } from "../potential";
 import { keepStart } from "../energy";
 import { SLOTS, activeSetsLabel, artifactCv, fmtCv, fmtValue, statName, totalCv } from "../build";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -453,6 +454,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav, versi
   const [pickedEntry, setPickedEntry] = useState<string>(charCtx?.entryId ?? "");
   const [optTab, setOptTab] = useState<"solver" | "weapons" | "artifacts" | "sets" | "progression">("solver");
   const [potBuild, setPotBuild] = useState<BuildView | null>(null);
+  const [builds, setBuilds] = useState<Record<string, PotentialBuild>>({});
   const [buildLoaded, setBuildLoaded] = useState(false);
 
   useEffect(() => {
@@ -495,7 +497,10 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav, versi
   const isPot = usePot ? hasPot : (!hasCur && hasPot);
   const activeList = (isPot ? potTeams : curTeams) ?? [];
   const active = activeList.find((r) => r.entryId === pickedEntry) ?? activeList[0] ?? null;
-  const mode = { potential: isPot };
+  // Potential, and the team's best measure is the gear worn now: the tools work on it,
+  // as on the teams page.
+  const onCurrentGear = isPot && !!active && !!ownBest(active, builds[active.entryId])?.current;
+  const mode = { potential: isPot && !onCurrentGear };
   const shortK = (dps: number) => `${Math.round(dps / 1000)}k`;
 
   useEffect(() => {
@@ -508,6 +513,7 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav, versi
     api.gcsimPotentialBuilds().catch((): Record<string, PotentialBuild> => ({}))
       .then((all) => {
         if (!live) return null;
+        setBuilds(all);
         const src = all[active.entryId] && !all[active.entryId].notOptimizable ? active
           : activeList.find((r) => all[r.entryId] && !all[r.entryId].notOptimizable);
         return src ? api.gcsimPotentialBuild(src.entryId, k) : null;
@@ -578,8 +584,9 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav, versi
             )}
           </div>
 
-          {isPot && buildLoaded && !potBuild && <p className="small muted">{t.ro_notOptimised}</p>}
-          {isPot && potBuild && (
+          {onCurrentGear && <p className="small muted">{t.gc_potOwnNote}</p>}
+          {mode.potential && buildLoaded && !potBuild && <p className="small muted">{t.ro_notOptimised}</p>}
+          {mode.potential && potBuild && (
             <div className="tm-box" style={{ borderColor: "rgba(232, 190, 86, 0.4)" }}>
               <h4 style={{ color: "var(--gold)" }}>{t.ro_potBuildTitle}</h4>
               <p className="small muted">{t.ro_potBuildNote}</p>

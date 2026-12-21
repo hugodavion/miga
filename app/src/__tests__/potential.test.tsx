@@ -305,6 +305,15 @@ describe("Potential keeps the best measure", () => {
   });
 });
 
+describe("Potential on the character sheet", () => {
+  it("works on the current gear when that is the team's best measure", async () => {
+    mocks.analysisFor = () => analysis([{ ...ALL[0], ownGear: true, own: { dps: ALL[0].dps, sd: 500, iterations: 1000 } }]);
+    render(<Roster t={t} lang="fr" view={view} selected="Furina" setSelected={() => {}} charCtx={{ entryId: "a1", potential: true }} nav={nav} />);
+    expect(await screen.findByText(t.gc_potOwnNote)).toBeTruthy();
+    expect(screen.queryByText(t.ro_notOptimised)).toBeNull();
+  });
+});
+
 describe("Owned characters that cannot be in any team", () => {
   const fetchedAt = 1700000000;
   const date = new Date(fetchedAt * 1000).toLocaleDateString("fr");
@@ -344,10 +353,14 @@ describe("Potential elsewhere", () => {
     setPotentialMode(false);
   });
 
-  it("Home top 5 in Potential is labelled as the published build", async () => {
+  it("Home top 5 in Potential says which build each number measures", async () => {
+    mocks.analysisFor = () => analysis(ALL.map((r, i) => (i === 1 ? { ...r, ownGear: true } : r)));
     setPotentialMode(true);
     render(<Home {...({ t, lang: "fr", view, nav } as unknown as Parameters<typeof Home>[0])} />);
     expect(await screen.findByText(t.hm_pubBuildNote)).toBeTruthy();
+    const runners = Array.from(document.querySelectorAll(".hm-top-row")).map((e) => e.textContent ?? "");
+    expect(runners[0]).toContain(t.gc_ownGear);
+    expect(runners[1]).toContain(t.gc_pubBuild);
     setPotentialMode(false);
   });
 
