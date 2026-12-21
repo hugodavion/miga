@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { absenceText, useAbsences } from "../absences";
 import { useAnyAdviceRunning, useHasAdviceResult } from "../advice";
 import type { Nav } from "../App";
 import { runAnalysisAction, runOptimize, setAnalysisError, useAnalysisStore } from "../analysis_store";
@@ -188,6 +189,9 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     setRunning(id);
     api.gcsimSimulate(id, potentialGear).then((r) => setPrecise((x) => ({ ...x, [id]: r }))).catch((e) => setAnalysisError(errorText(t, e, name))).finally(() => setRunning(null));
   };
+
+  // Read again when the rotations change (a sync, a custom one added or removed).
+  const absences = useAbsences(`${status?.fetchedAt}-${status?.cached}-${epoch}-${saved?.created}`);
 
   const ranked = saved?.analysis.ranked ?? [];
   const otherDpsByEntry = useMemo(
@@ -682,6 +686,16 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
                         })}</div>
                         )}
                       </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {absences && Object.keys(absences.characters).length > 0 && (
+                <details className="small muted">
+                  <summary>{fill(t.abs_title, { n: Object.keys(absences.characters).length })}</summary>
+                  <ul>
+                    {Object.entries(absences.characters).map(([k, a]) => (
+                      <li key={k}>{absenceText(t, lang, a, name(k), name, view.gcsimVersion, absences.fetchedAt)}</li>
                     ))}
                   </ul>
                 </details>

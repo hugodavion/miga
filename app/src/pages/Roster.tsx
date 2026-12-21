@@ -1,3 +1,4 @@
+import { absenceText, useAbsences } from "../absences";
 import { keepStart } from "../energy";
 import { SLOTS, activeSetsLabel, artifactCv, fmtCv, fmtValue, statName, totalCv } from "../build";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -385,7 +386,7 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
               </div>
             );
           })()}
-          <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} icons={icons} charCtx={charCtx} nav={nav} />
+          <SheetOptimizer t={t} lang={lang} k={k} charName={row?.name ?? k} name={name} icons={icons} charCtx={charCtx} nav={nav} version={view.gcsimVersion} />
           <GcsimStats t={t} lang={lang} k={k} build={b} name={name} version={view.gcsimVersion} />
           <h3>{t.ro_fromExport}</h3>
           <div className="facts">
@@ -438,10 +439,12 @@ function Drawer({ t, lang, view, k, icons, charCtx, onClose, onPrev, onNext, nav
 /** Dedicated character optimization hub directly inside the character drawer:
  *  runs Full Build (solver), Weapons, and Sets & Farming for this character in
  *  their best Current or Potential team. */
-function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
+function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav, version }: {
   t: Strings; lang: Lang; k: string; charName: string; name: (x: string) => string; icons: Record<string, string>;
-  charCtx?: CharacterContext | null; nav: Nav;
+  charCtx?: CharacterContext | null; nav: Nav; version: string;
 }) {
+  const absences = useAbsences(k);
+  const absence = absences?.characters[k];
   const [curTeams, setCurTeams] = useState<Ranked[] | undefined>(undefined);
   const [potTeams, setPotTeams] = useState<Ranked[] | undefined>(undefined);
   const [curCount, setCurCount] = useState(0);
@@ -532,7 +535,10 @@ function SheetOptimizer({ t, lang, k, charName, name, icons, charCtx, nav }: {
         <Loading text={t.loading} />
       ) : !active ? (
         <div className="row" style={{ marginTop: 0, justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <p className="small muted" style={{ margin: 0 }}>{fill(t.ro_optNoTeam, { name: charName })}</p>
+          {/* A character no rotation can field: say why, an analysis would not change it. */}
+          <p className="small muted" style={{ margin: 0 }}>{absences && absence
+            ? absenceText(t, lang, absence, charName, name, version, absences.fetchedAt)
+            : fill(t.ro_optNoTeam, { name: charName })}</p>
           <button className="btn ghost small" onClick={() => nav.go("gcsim")}>{t.ro_goTeams}</button>
         </div>
       ) : (

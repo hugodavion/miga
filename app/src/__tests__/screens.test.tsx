@@ -53,6 +53,7 @@ const mock = vi.hoisted(() => ({ saved: null as unknown }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
 vi.mock("../api", () => ({
   api: {
+    gcsimAbsences: () => Promise.resolve(null),
     gcsimAnalysis: () => Promise.resolve(mock.saved),
     gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
     about: () => Promise.resolve({ app: "0.1.0", gcsimTag: "v2.50.0", gcsimCommit: "b107b5dc", data: view.data }),

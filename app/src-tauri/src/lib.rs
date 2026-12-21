@@ -369,6 +369,7 @@ pub fn run() {
             gcsim_cmd::custom_rotation_add,
             gcsim_cmd::custom_rotation_remove,
             gcsim_cmd::simulate::gcsim_simulate,
+            gcsim_cmd::analysis::gcsim_absences,
             gcsim_cmd::analysis::gcsim_analysis,
             gcsim_cmd::analysis::gcsim_analyze,
             gcsim_cmd::analysis::gcsim_cancel,

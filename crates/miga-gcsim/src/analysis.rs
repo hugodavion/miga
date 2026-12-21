@@ -157,6 +157,64 @@ pub fn candidates<'a>(
     (groups.into_values().collect(), unequipped)
 }
 
+/// Why an owned character can appear in no ranking, whatever the gear.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum Absence {
+    /// The gcsim release in use does not know the character.
+    UnknownToGcsim,
+    /// No rotation (published or custom) holds the character.
+    NoRotation,
+    /// Every rotation holding the character needs others the player does not own:
+    /// `missing` (GOOD keys) is the shortest such list.
+    MissingTeammates { missing: Vec<String> },
+}
+
+/// The owned characters no rotation can field, with the reason (GOOD key → reason).
+/// A character in at least one fully owned team is left out: the ranking, or its
+/// lists of excluded and unequipped teams, speaks for them.
+pub fn absences(gd: &GameData, acc: &Account, entries: &[Entry]) -> BTreeMap<String, Absence> {
+    let by_key = crate::owned_key_map(acc);
+    let known = crate::config::keys();
+    // gcsim key → GOOD key for characters the player does not own.
+    let good_of = |k: &String| {
+        gd.characters
+            .keys()
+            .find(|g| crate::char_keys(g).contains(k))
+            .cloned()
+            .unwrap_or_else(|| k.clone())
+    };
+    let mut out = BTreeMap::new();
+    for c in &acc.characters {
+        let mine = crate::char_keys(&c.key);
+        if !mine.iter().any(|k| known.characters.contains(k)) {
+            out.insert(c.key.clone(), Absence::UnknownToGcsim);
+            continue;
+        }
+        let shortest = entries
+            .iter()
+            .filter(|e| e.valid && e.team.iter().any(|k| mine.contains(k)))
+            .map(|e| {
+                e.team
+                    .iter()
+                    .filter(|k| !by_key.contains_key(*k))
+                    .collect::<Vec<_>>()
+            })
+            .min_by_key(Vec::len);
+        match shortest {
+            None => {
+                out.insert(c.key.clone(), Absence::NoRotation);
+            }
+            Some(missing) if !missing.is_empty() => {
+                let missing = missing.into_iter().map(good_of).collect();
+                out.insert(c.key.clone(), Absence::MissingTeammates { missing });
+            }
+            Some(_) => {}
+        }
+    }
+    out
+}
+
 /// Parses the published constellation (`cons=N`) for each team member in a KQM config.
 pub fn entry_constellations(entry: &Entry) -> BTreeMap<String, u32> {
     let mut out = BTreeMap::new();

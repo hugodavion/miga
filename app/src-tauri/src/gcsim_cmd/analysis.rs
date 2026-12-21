@@ -192,6 +192,32 @@ pub fn gcsim_cache_clear(app: tauri::AppHandle) -> CmdResult<CacheInfo> {
     gcsim_cache_info(app)
 }
 
+/// The owned characters no rotation can field, and when the rotations were read.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Absences {
+    fetched_at: u64,
+    characters: std::collections::BTreeMap<String, miga_gcsim::analysis::Absence>,
+}
+
+/// Why owned characters are in no ranking; nothing before the rotations are read.
+#[tauri::command]
+pub fn gcsim_absences(
+    app: tauri::AppHandle,
+    state: tauri::State<AppState>,
+) -> CmdResult<Option<Absences>> {
+    let Some(cache) = rotations(&app, &state)? else {
+        return Ok(None);
+    };
+    let Ok(acc) = account(&state) else {
+        return Ok(None);
+    };
+    Ok(Some(Absences {
+        fetched_at: cache.fetched_at,
+        characters: miga_gcsim::analysis::absences(embedded(), &acc, &cache.entries),
+    }))
+}
+
 /// The last analysis, if any (flagged when the builds or rotations changed since).
 #[tauri::command]
 pub fn gcsim_analysis(

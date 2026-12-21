@@ -83,6 +83,7 @@ const view: ImportView = {
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
 vi.mock("../api", () => ({
   api: {
+    gcsimAbsences: () => Promise.resolve(null),
     gcsimAnalysis: () => Promise.resolve(saved),
     gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
     gcsimSavedAdvice: () => Promise.resolve(null),

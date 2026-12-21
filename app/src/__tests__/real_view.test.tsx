@@ -12,6 +12,7 @@ import snapshot from "./fixtures/view-beginner.json";
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
 vi.mock("../api", () => ({
   api: {
+    gcsimAbsences: () => Promise.resolve(null),
     gcsimAnalysis: () => Promise.resolve(null),
     gcsimCharacterStats: () => new Promise(() => {}),
   },

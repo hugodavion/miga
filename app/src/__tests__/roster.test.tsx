@@ -8,6 +8,7 @@ const mock = vi.hoisted(() => ({ stats: (_key: string): Promise<unknown> => new 
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
 vi.mock("../api", () => ({
   api: {
+    gcsimAbsences: () => Promise.resolve(null),
     gcsimAnalysis: () => Promise.resolve(null),
     gcsimCharacterStats: (key: string) => { mock.calls.push(key); return mock.stats(key); },
   },

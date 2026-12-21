@@ -45,6 +45,7 @@ const mocks = vi.hoisted(() => ({
   builds: {} as Record<string, unknown>,
   analysisFor: (_owned: boolean): unknown => null,
   currentFor: (): unknown => null,
+  absences: null as unknown,
   optimize: undefined as unknown as ReturnType<typeof vi.fn>,
   analysisCalls: [] as unknown[][],
   weapons: undefined as unknown as ReturnType<typeof vi.fn>,
@@ -64,6 +65,7 @@ vi.mock("../api", () => {
       gcsimSavedAdvice: () => Promise.resolve(null),
       gcsimCharacterStats: () => Promise.resolve({ stats: {}, simVersion: "v2.50.0" }),
       customRotationsList: () => Promise.resolve([]),
+      gcsimAbsences: () => Promise.resolve(mocks.absences),
       gcsimPotentialBuilds: () => Promise.resolve(mocks.builds),
       gcsimOptimize: (ids: string[]) => (mocks.optimize as unknown as (i: string[]) => unknown)(ids),
       gcsimWeapons: (...a: unknown[]) => (mocks.weapons as unknown as (...x: unknown[]) => unknown)(...a),
@@ -96,6 +98,7 @@ const toggleFilters = () => fireEvent.click(document.querySelector(".tm-filters-
 beforeEach(() => {
   mocks.builds = {};
   mocks.currentFor = () => null;
+  mocks.absences = null;
   mocks.analysisCalls = [];
   mocks.analysisFor = (owned) => analysis(owned ? OWNED_ONLY : ALL, owned);
   mocks.optimize.mockClear();
@@ -299,6 +302,34 @@ describe("Potential keeps the best measure", () => {
     expect(box).toContain(t.gc_pubBuild);
     // The optimised weapons are not what this number was measured with.
     expect(document.querySelector(".tm-gear")).toBeNull();
+  });
+});
+
+describe("Owned characters that cannot be in any team", () => {
+  const fetchedAt = 1700000000;
+  const date = new Date(fetchedAt * 1000).toLocaleDateString("fr");
+  const squash = (x: string) => x.replace(/\s+/g, " ");
+  const page = () => squash(document.body.textContent ?? "");
+
+  it("the teams page names them, each with its reason", async () => {
+    mocks.absences = { fetchedAt, characters: {
+      Zhongli: { kind: "noRotation" },
+      Bennett: { kind: "missingTeammates", missing: ["Xiangling"] },
+      Skirk: { kind: "unknownToGcsim" },
+    } };
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(page()).toContain(squash(fill(t.abs_title, { n: 3 }))));
+    expect(page()).toContain(squash(fill(t.abs_noRotation, { name: "Zhongli", date })));
+    expect(page()).toContain(squash(fill(t.abs_missing, { name: "Bennett", who: "Xiangling" })));
+    expect(page()).toContain(squash(fill(t.abs_unknown, { name: "Skirk", tag: "v2.50.0" })));
+  });
+
+  it("the character sheet gives the reason instead of asking to run an analysis", async () => {
+    mocks.absences = { fetchedAt, characters: { Furina: { kind: "noRotation" } } };
+    mocks.analysisFor = () => analysis([]);
+    render(<Roster t={t} lang="fr" view={view} selected="Furina" setSelected={() => {}} nav={nav} />);
+    await waitFor(() => expect(page()).toContain(squash(fill(t.abs_noRotation, { name: "Furina", date }))));
+    expect(page()).not.toContain(squash(fill(t.ro_optNoTeam, { name: "Furina" })));
   });
 });
 
