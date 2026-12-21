@@ -752,6 +752,8 @@ fn sort_ranked(ranked: &mut [Ranked]) {
 /// Lifts a Potential ranking with a Current ranking of the same export: a team the
 /// player already does better with is shown with that measurement. Needed because
 /// Current may have been measured (with more fights) after Potential was computed.
+/// When both measured the current gear, the number of fights decides, not which came
+/// out higher: the two screens must not show two values for the same gear.
 pub fn overlay_current(potential: &mut Analysis, current: &Analysis) {
     let same = |a: &Ranked, b: &Ranked| {
         let sorted = |r: &Ranked| {
@@ -774,8 +776,11 @@ pub fn overlay_current(potential: &mut Analysis, current: &Analysis) {
         };
         match potential.ranked.iter_mut().find(|r| same(r, c)) {
             Some(r) => {
-                r.own = Some(measure);
-                if c.dps > r.dps {
+                let better = |dps: f64, iterations: u64| c.iterations >= iterations || c.dps > dps;
+                if r.own.is_none_or(|o| better(o.dps, o.iterations)) {
+                    r.own = Some(measure);
+                }
+                if c.dps > r.dps || (r.own_gear && c.iterations >= r.iterations) {
                     *r = Ranked {
                         variants: r.variants,
                         ..mine

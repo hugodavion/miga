@@ -120,6 +120,26 @@ fn a_current_ranking_measured_later_lifts_the_potential_one() {
 }
 
 #[test]
+fn the_same_gear_is_shown_with_the_measure_that_has_the_most_fights() {
+    // Both rankings measured the current gear: a short run that came out higher by
+    // chance must not replace the long one "Current" displays.
+    let mut potential = run(true, 1_000.0, 2_000.0);
+    potential.ranked[0].iterations = u64::from(OWN);
+    let current = run(false, 1_000.0, 1_900.0);
+    overlay_current(&mut potential, &current);
+    assert_eq!(potential.ranked[0].dps, 1_900.0);
+    assert_eq!(potential.ranked[0].iterations, u64::from(PRECISE));
+    assert!(potential.ranked[0].own_gear);
+    // With fewer fights than what is shown, it does not take its place.
+    let mut longer = run(true, 1_000.0, 2_000.0);
+    let mut short = run(false, 1_000.0, 1_900.0);
+    short.ranked[0].iterations = u64::from(OWN);
+    overlay_current(&mut longer, &short);
+    assert_eq!(longer.ranked[0].dps, 2_000.0);
+    assert_eq!(longer.ranked[0].own.map(|o| o.dps), Some(2_000.0));
+}
+
+#[test]
 fn potential_tries_every_variant_current_would_rank_with_the_current_gear() {
     // Potential only simulates the two best published variants of a team, but Current
     // tries them all: the player's best one may be the third.
