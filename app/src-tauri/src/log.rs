@@ -63,16 +63,30 @@ fn tail_of(text: &str, n: usize, home: Option<&str>) -> Vec<String> {
     lines[lines.len().saturating_sub(n)..]
         .iter()
         .map(|l| {
-            // A bounded line: a gcsim message can be long.
-            let l: String = l.chars().take(400).collect();
-            match home.filter(|h| !h.is_empty()) {
-                Some(h) => l
-                    .replace(h, "~")
-                    .replace(&h.replace('\\', "/"), "~"),
-                None => l,
-            }
+            let l = match home.filter(|h| !h.is_empty()) {
+                // As written by Windows, with slashes, and escaped (`{:?}` of an error).
+                Some(h) => [h.replace('\\', "\\\\"), h.to_string(), h.replace('\\', "/")]
+                    .iter()
+                    .fold(l.to_string(), |l, h| hide(&l, h)),
+                None => l.to_string(),
+            };
+            // Cut last: a gcsim message can be long, and half a path would not be hidden.
+            l.chars().take(400).collect()
         })
         .collect()
+}
+
+/// `text` with every `folder` replaced by `~`, whatever the case (Windows paths).
+fn hide(text: &str, folder: &str) -> String {
+    let (low, folder) = (text.to_ascii_lowercase(), folder.to_ascii_lowercase());
+    let mut out = String::new();
+    let mut from = 0;
+    while let Some(i) = low[from..].find(&folder) {
+        out.push_str(&text[from..from + i]);
+        out.push('~');
+        from += i + folder.len();
+    }
+    out + &text[from..]
 }
 
 #[cfg(test)]
@@ -84,6 +98,16 @@ mod tests {
         let text = "1 a: old\n2 gcsim: C:\\Users\\jane\\AppData\\gcsim.exe failed\n3 b: C:/Users/jane/x\n";
         let out = tail_of(text, 2, Some("C:\\Users\\jane"));
         assert_eq!(out, vec!["2 gcsim: ~\\AppData\\gcsim.exe failed", "3 b: ~/x"]);
+    }
+
+    #[test]
+    fn the_user_folder_is_hidden_however_it_is_written() {
+        let home = Some("C:\\Users\\jane");
+        assert_eq!(tail_of("Io(\"C:\\\\Users\\\\jane\\\\x\")", 1, home), vec!["Io(\"~\\\\x\")"]);
+        assert_eq!(tail_of("é c:\\users\\JANE\\x", 1, home), vec!["é ~\\x"]);
+        // Crossing the length limit: the name must not be left half cut.
+        let long = format!("{}C:\\Users\\jane\\x", "a".repeat(388));
+        assert!(!tail_of(&long, 1, home)[0].contains("Users"));
     }
 
     #[test]

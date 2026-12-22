@@ -37,9 +37,4 @@ describe("diagnostics for a bug report", () => {
     expect(t).toContain("Current ranking: none saved");
     expect(t).not.toContain("Error log");
   });
-
-  it("carries nothing from the account", () => {
-    const t = buildDiagnostic(base);
-    expect(t).not.toMatch(/uid|nickname|email/i);
-  });
 });

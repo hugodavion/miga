@@ -17,6 +17,7 @@ export function About({ t, lang, onClose, onChanged, onImportJson }: {
   const [clearing, setClearing] = useState(false);
   const [cleared, setCleared] = useState(false);
   const [copiedDiag, setCopiedDiag] = useState(false);
+  const [diag, setDiag] = useState<Pick<Parameters<typeof buildDiagnostic>[0], "extra" | "current" | "potential" | "potentialOwned">>({ extra: null, current: null, potential: null, potentialOwned: null });
   const refresh = () => {
     api.gcsimStatus().then(setStatus).catch(() => {});
     api.gcsimCacheInfo?.().then(setCache).catch(() => {});
@@ -24,6 +25,11 @@ export function About({ t, lang, onClose, onChanged, onImportJson }: {
   useEffect(() => {
     api.about().then(setInfo).catch(() => {});
     refresh();
+    // Read when the box opens, not on the click: WebKit (macOS, Linux) only lets a page
+    // write to the clipboard during the click itself. A piece that fails stays empty.
+    const safe = <T,>(p?: Promise<T>) => (p ?? Promise.resolve(null)).catch(() => null);
+    Promise.all([safe(api.diagnosticExtra?.()), safe(api.gcsimAnalysis?.(false)), safe(api.gcsimAnalysis?.(true)), safe(api.gcsimAnalysis?.(true, true))])
+      .then(([extra, current, potential, potentialOwned]) => setDiag({ extra, current, potential, potentialOwned }));
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -76,16 +82,10 @@ export function About({ t, lang, onClose, onChanged, onImportJson }: {
           <button className="btn ghost small" onClick={() => api.openLogFolder()}>{t.ab_openFolder}</button>
           {info && (
             <button className="btn ghost small" onClick={() => {
-              // Each piece is optional: a failure of one must not lose the others.
-              const safe = <T,>(p?: Promise<T>) => (p ?? Promise.resolve(null)).catch(() => null);
-              Promise.all([safe(api.diagnosticExtra?.()), safe(api.gcsimAnalysis?.(false)), safe(api.gcsimAnalysis?.(true)), safe(api.gcsimAnalysis?.(true, true))])
-                .then(([extra, current, potential, potentialOwned]) =>
-                  buildDiagnostic({ info, status, cache, extra, lang, current, potential, potentialOwned }))
-                .then((text) => navigator.clipboard?.writeText(text))
-                .then(() => {
-                  setCopiedDiag(true);
-                  setTimeout(() => setCopiedDiag(false), 2000);
-                }).catch(() => {});
+              navigator.clipboard?.writeText(buildDiagnostic({ info, status, cache, lang, ...diag })).then(() => {
+                setCopiedDiag(true);
+                setTimeout(() => setCopiedDiag(false), 2000);
+              }).catch(() => {});
             }}>
               {copiedDiag ? t.ab_copiedDiag : t.ab_copyDiag}
             </button>

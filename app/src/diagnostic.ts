@@ -1,5 +1,6 @@
 // The diagnostics a player copies into a bug report. Only what the app itself knows
-// (versions, counts, dates, the end of the error log): nothing from the account.
+// (versions, counts, dates) and the end of the error log. That log can quote a line of a
+// simulated configuration (a build), never an identifier; the About box says so.
 import type { AboutInfo, CacheInfo, DiagnosticExtra, GcsimStatus, SavedAnalysis } from "./api";
 
 /** One saved ranking as a line: what it holds and whether it still matches the data. */
