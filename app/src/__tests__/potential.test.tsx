@@ -131,6 +131,15 @@ describe("a saved ranking without gcsim or rotations", () => {
     expect(screen.queryByText(t.gc_install)).toBeNull();
   });
 
+  it("names the gcsim the ranking was measured with, not the one in use now", async () => {
+    const old = mocks.analysisFor;
+    mocks.analysisFor = (owned) => ({ ...(old(owned) as object), current: false, gcsimTag: "v2.49.0" });
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    await waitFor(() => expect(document.body.textContent).toContain("gcsim v2.49.0"));
+    expect(document.querySelector(".tm-main, .tm-detail")?.textContent ?? "").not.toContain("gcsim v2.50.0");
+  });
+
   it("offers to fetch the rotations when there are none", async () => {
     mocks.cached = 0;
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);

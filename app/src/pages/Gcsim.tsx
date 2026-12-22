@@ -734,7 +734,7 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
             {current && (
               <TeamDetail r={current} rank={rankOf.get(current.entryId) ?? 0} t={t} lang={lang} name={name} element={element} ownedCons={ownedCons} builds={view.builds}
                 precise={precise[current.entryId]} running={running === current.entryId} onPrecise={() => runPrecise(current.entryId, potential && !ownBest(current, builds[current.entryId])?.current)}
-                others={counted.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={status?.tag}
+                others={counted.filter((x) => (x.targets ?? 1) === activeTargets && x.entryId !== current.entryId)} rankOf={rankOf} tab={tab} setTab={setTab} simTag={saved?.gcsimTag ?? undefined}
                 potential={potential} ownedMode={ownedMode} build={builds[current.entryId]} locked={locked}
                 onOptimise={() => optimise([current.entryId])}
                 otherDps={otherDpsByEntry.get(current.entryId)} nav={nav}

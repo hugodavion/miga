@@ -45,6 +45,16 @@ fn ranking_fingerprint(
     if potential { format!("{fp}-own") } else { fp }
 }
 
+/// The gcsim release in a [`ranking_fingerprint`] (`hash-fetched-TAG-format[-own]`), so
+/// a ranking measured before gcsim changed never shows the release in use now.
+fn measured_with(ranking_fingerprint: &str) -> Option<String> {
+    let fp = ranking_fingerprint
+        .strip_suffix("-own")
+        .unwrap_or(ranking_fingerprint);
+    let (head, _format) = fp.rsplit_once('-')?;
+    head.splitn(3, '-').nth(2).map(str::to_string)
+}
+
 /// Lifts a Potential ranking with the saved Current ranking of the same export, rotations
 /// and gcsim (see [`miga_gcsim::analysis::overlay_current`]). `current_text` is the Current
 /// ranking file; anything computed from something else is ignored.
@@ -81,6 +91,9 @@ pub struct SavedAnalysis {
     /// Whether it still matches the account and configurations loaded now.
     #[serde(default)]
     current: bool,
+    /// The gcsim release that measured it (read from the fingerprint when sent).
+    #[serde(default)]
+    gcsim_tag: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -238,6 +251,7 @@ pub fn gcsim_analysis(
             return Ok(None);
         }
     };
+    saved.gcsim_tag = measured_with(&saved.fingerprint);
     let fetched = rotations(&app, &state)?.map(|c| c.fetched_at).unwrap_or(0);
     let tag = active_release(&app)?.tag;
     let cids = custom_ids(&app);
@@ -347,6 +361,7 @@ pub async fn gcsim_analyze(
             iterations: RANK_ITERATIONS,
             analysis,
             current: true,
+            gcsim_tag: Some(tag.to_string()),
         };
         write_atomic(
             &out,
@@ -375,6 +390,18 @@ mod tests {
         assert_ne!(a, b);
         assert_ne!(b, c);
         assert_eq!(a, fingerprint(&acc, 1000, "v2.50.0", &[]));
+    }
+
+    #[test]
+    fn a_ranking_says_which_gcsim_measured_it() {
+        let acc = miga_account::Account::default();
+        for tag in ["v2.50.0", "v3.0.0-rc.1"] {
+            for potential in [false, true] {
+                let fp = ranking_fingerprint(potential, &acc, 1000, tag, &[]);
+                assert_eq!(measured_with(&fp).as_deref(), Some(tag), "{fp}");
+            }
+        }
+        assert_eq!(measured_with("unreadable"), None);
     }
 
     #[test]

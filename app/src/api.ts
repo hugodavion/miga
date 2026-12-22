@@ -157,7 +157,7 @@ export interface OwnMeasure { dps: number; sd: number; iterations: number }
 export type Absence = { kind: "unknownToGcsim" } | { kind: "noRotation" } | { kind: "missingTeammates"; missing: string[] };
 /** The owned characters concerned (GOOD keys), and when the rotations were read (Unix seconds). */
 export interface Absences { fetchedAt: number; characters: Record<string, Absence> }
-export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; ownedWeaponsOnly?: boolean } }
+export interface SavedAnalysis { fingerprint: string; created: number; iterations: number; current: boolean; /** The gcsim that measured it (can be older than the one in use). */ gcsimTag?: string | null; analysis: { ranked: Ranked[]; excluded?: Excluded[]; failed: number; timedOut: number; simulated: number; unequipped: Record<string, number>; seconds: number; reused?: number; ownedWeaponsOnly?: boolean } }
 /** One owned weapon tried on a team member (crates/miga-gcsim, `optimize`). */
 export interface WeaponTrial {
   weapon: string; refinement: number; level: number; current: boolean; heldBy: string | null;

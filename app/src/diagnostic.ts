@@ -11,6 +11,7 @@ function rankingLine(label: string, saved: SavedAnalysis | null): string {
   return [
     `${label}: ${a.ranked.length} teams`,
     `${saved.iterations} fights`,
+    `gcsim ${saved.gcsimTag ?? "unknown"}`,
     `saved ${when}`,
     saved.current ? "up to date" : "out of date",
     `${Math.round(a.seconds)} s`,

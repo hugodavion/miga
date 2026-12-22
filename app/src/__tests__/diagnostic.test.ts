@@ -8,7 +8,7 @@ const info: AboutInfo = {
 };
 const status: GcsimStatus = { installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 6025, fetchedAt: Date.UTC(2026, 11, 3) / 1000, durationsKnown: true };
 const saved = (current: boolean): SavedAnalysis => ({
-  fingerprint: "f", created: Date.UTC(2026, 11, 21) / 1000, iterations: 1000, current,
+  fingerprint: "f", created: Date.UTC(2026, 11, 21) / 1000, iterations: 1000, current, gcsimTag: "v2.50.0",
   analysis: { ranked: new Array(104).fill({}), excluded: [{} as never, {} as never], failed: 1, timedOut: 0, simulated: 0, unequipped: {}, seconds: 61.4 },
 });
 const base = { info, status, cache: { bytes: 5 * 1048576, files: 12 }, extra: { os: "windows", arch: "x86_64", log: [] as string[] }, lang: "fr", current: saved(true), potential: saved(false), potentialOwned: null };
@@ -19,8 +19,8 @@ describe("diagnostics for a bug report", () => {
     expect(t).toContain("M.I.G.A. 0.1.11 (windows x86_64), language fr");
     expect(t).toContain("gcsim: v2.50.0 (installed, shipped version)");
     expect(t).toContain("KQM rotations: 6025, fetched 2026-12-03");
-    expect(t).toContain("Current ranking: 104 teams, 1000 fights, saved 2026-12-21, up to date, 61 s, 2 excluded, 1 refused, 0 too long");
-    expect(t).toContain("Potential ranking: 104 teams, 1000 fights, saved 2026-12-21, out of date");
+    expect(t).toContain("Current ranking: 104 teams, 1000 fights, gcsim v2.50.0, saved 2026-12-21, up to date, 61 s, 2 excluded, 1 refused, 0 too long");
+    expect(t).toContain("Potential ranking: 104 teams, 1000 fights, gcsim v2.50.0, saved 2026-12-21, out of date");
     expect(t).toContain("Potential ranking (owned weapons): none saved");
     expect(t).toContain("Error log: empty");
   });
