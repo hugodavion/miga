@@ -50,19 +50,24 @@ const mocks = vi.hoisted(() => ({
   analysisCalls: [] as unknown[][],
   weapons: undefined as unknown as ReturnType<typeof vi.fn>,
   viewCalls: [] as unknown[][],
+  installed: true,
+  cached: 10,
+  install: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
 vi.mock("../api", () => {
   mocks.optimize = vi.fn(() => Promise.resolve([]));
   mocks.weapons = vi.fn(() => Promise.resolve([]));
+  mocks.install = vi.fn(() => { mocks.installed = true; return Promise.resolve(); });
   return {
     api: {
       gcsimAnalysis: (potential: boolean, owned?: boolean) => {
         mocks.analysisCalls.push([potential, owned]);
         return Promise.resolve(potential ? mocks.analysisFor(!!owned) : mocks.currentFor());
       },
-      gcsimStatus: () => Promise.resolve({ installed: true, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: 10, fetchedAt: 0, durationsKnown: true }),
+      gcsimStatus: () => Promise.resolve({ installed: mocks.installed, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: mocks.cached, fetchedAt: 0, durationsKnown: true }),
+      gcsimInstall: () => (mocks.install as unknown as () => unknown)(),
       gcsimSavedAdvice: () => Promise.resolve(null),
       gcsimCharacterStats: () => Promise.resolve({ stats: {}, simVersion: "v2.50.0" }),
       customRotationsList: () => Promise.resolve([]),
@@ -99,6 +104,8 @@ const toggleFilters = () => fireEvent.click(document.querySelector(".tm-filters-
 
 beforeEach(() => {
   mocks.builds = {};
+  mocks.installed = true;
+  mocks.cached = 10;
   mocks.currentFor = () => null;
   mocks.absences = null;
   mocks.analysisCalls = [];
@@ -109,6 +116,28 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
+
+// A new M.I.G.A. can ship another gcsim (or an antivirus can remove it): the saved
+// ranking is still shown, and the way to go on must be on the same screen.
+describe("a saved ranking without gcsim or rotations", () => {
+  it("offers to install gcsim, then to run the analysis again", async () => {
+    mocks.installed = false;
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    expect(screen.queryByText(t.gc_reanalyze)).toBeNull();
+    fireEvent.click(screen.getByText(t.gc_install));
+    expect(mocks.install).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByText(t.gc_reanalyze)).toBeTruthy());
+    expect(screen.queryByText(t.gc_install)).toBeNull();
+  });
+
+  it("offers to fetch the rotations when there are none", async () => {
+    mocks.cached = 0;
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    expect(screen.getByText(t.gc_sync)).toBeTruthy();
+  });
+});
 
 describe("Potential teams", () => {
   it("Potential groups teams by main DPS and shows three per carry", async () => {

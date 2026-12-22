@@ -315,6 +315,17 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
     </button>
   );
 
+  const installStep = (
+    <Step n={1} done={status.installed} now={!status.installed} title={t.gc_step1}
+      text={status.installed ? fill(t.gc_installed, { tag: status.tag }) : fill(t.gc_installAsk, { tag: status.tag, mb: (status.size / 1048576).toFixed(1) })}
+      action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
+  );
+  const syncStep = (
+    <Step n={2} done={status.cached > 0} now={status.installed && !status.cached} title={t.gc_step2}
+      text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
+      action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? syncLabel : status.cached ? t.gc_resync : t.gc_sync}</button>} />
+  );
+
   const ownedBox = potential && ready && (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <label className="small" style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
@@ -397,12 +408,8 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
 
           {!setupDone && (
             <section className="gc-steps">
-              <Step n={1} done={status.installed} now={!status.installed} title={t.gc_step1}
-                text={status.installed ? fill(t.gc_installed, { tag: status.tag }) : fill(t.gc_installAsk, { tag: status.tag, mb: (status.size / 1048576).toFixed(1) })}
-                action={!status.installed ? <button className="btn" disabled={!!busy} onClick={() => act("install", api.gcsimInstall)}>{busy === "install" ? t.gc_installing : t.gc_install}</button> : null} />
-              <Step n={2} done={status.cached > 0} now={status.installed && !status.cached} title={t.gc_step2}
-                text={status.cached ? fill(t.gc_cached, { n: status.cached.toLocaleString(lang), date: new Date((status.fetchedAt ?? 0) * 1000).toLocaleDateString(lang) }) : t.gc_syncAsk}
-                action={<button className={status.cached ? "btn ghost small" : "btn"} disabled={!!busy} onClick={() => act("sync", api.kqmSync)}>{busy === "sync" ? syncLabel : status.cached ? t.gc_resync : t.gc_sync}</button>} />
+              {installStep}
+              {syncStep}
               <Step n={3} done={!!saved?.current} now={ready && !saved?.current} title={t.gc_step3}
                 text={saved ? (saved.current ? fill(t.gc_analysisDone, { n: saved.analysis.ranked.length, date: new Date(saved.created * 1000).toLocaleDateString(lang) }) : t.gc_analysisStale) : t.gc_analysisAsk}
                 action={analyzeButton || null} />
@@ -423,6 +430,15 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
           {/* Left sidebar: compact controls, filters, and scrolling ranking list */}
           <aside className="tm-sidebar">
             <div className="tm-sidebar-controls">
+              {/* A saved ranking hides the first-run steps, but gcsim can be missing again (a
+                  new M.I.G.A. ships another release, an antivirus removed it): without this
+                  the page would ask to run the analysis again with no way to do it. */}
+              {!ready && (
+                <div className="gc-steps">
+                  {!status.installed && installStep}
+                  {!status.cached && syncStep}
+                </div>
+              )}
               {/* One row: recompute, optimise all, owned weapons only (help in a tooltip). */}
               <div className="row" style={{ marginTop: 0, gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {analyzeButton}
