@@ -888,20 +888,28 @@ pub fn analyze(
     // Runs (or reuses) one exact configuration; `usable` says whether a kept
     // measurement is good enough to reuse (measurements kept by older versions may
     // lack the gear names).
+    // Two rotations can give the same configuration: the second asker waits for the
+    // first one's measurement (counted as reused) instead of drawing its own fights.
+    let fresh: crate::once::Once<VariantResult> = crate::once::Once::new();
     let run_cfg = |cfg: &str, w: usize, usable: &dyn Fn(&Measured) -> bool| -> (String, VariantResult) {
         let key = config_key(cfg);
         let r = match opts.known.get(&key) {
             Some(m) if m.timed_out => Err(true),
             Some(m) if usable(m) => Ok((m.clone(), true)),
-            _ => crate::run::run_cancellable(
-                gcsim,
-                cfg,
-                &workdir.join(format!("w{w}")),
-                std::time::Duration::from_secs(60),
-                opts.cancel,
-            )
-            .map(|r| (Measured::from(r), false))
-            .map_err(|e| matches!(e, crate::run::RunError::Timeout(_))),
+            _ => {
+                let (r, shared) = fresh.get_or_run(&key, || {
+                    crate::run::run_cancellable(
+                        gcsim,
+                        cfg,
+                        &workdir.join(format!("w{w}")),
+                        std::time::Duration::from_secs(60),
+                        opts.cancel,
+                    )
+                    .map(|r| (Measured::from(r), false))
+                    .map_err(|e| matches!(e, crate::run::RunError::Timeout(_)))
+                });
+                r.map(|(m, _)| (m, shared))
+            }
         };
         (key, r)
     };
@@ -971,20 +979,7 @@ pub fn analyze(
                     let (key, r) = match config_for(acc, e, opts.iterations) {
                         None => (None, Err(false)),
                         Some(cfg) => {
-                            let key = config_key(&cfg);
-                            let r = match opts.known.get(&key) {
-                                Some(m) if m.timed_out => Err(true),
-                                Some(m) => Ok((m.clone(), true)),
-                                None => crate::run::run_cancellable(
-                                    gcsim,
-                                    &cfg,
-                                    &workdir.join(format!("w{w}")),
-                                    std::time::Duration::from_secs(60),
-                                    opts.cancel,
-                                )
-                                .map(|r| (Measured::from(r), false))
-                                .map_err(|e| matches!(e, crate::run::RunError::Timeout(_))),
-                            };
+                            let (key, r) = run_cfg(&cfg, w, &|_| true);
                             (Some(key), r)
                         }
                     };

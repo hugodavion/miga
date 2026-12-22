@@ -18,6 +18,7 @@ pub mod compat;
 pub mod config;
 pub mod kqm;
 pub mod net;
+mod once;
 pub mod optimize;
 pub mod potential;
 pub mod profile;
