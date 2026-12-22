@@ -113,12 +113,12 @@ fn adopted_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(gcsim_dir(app)?.join("release.json"))
 }
 
-/// The release in use: the one the player adopted, else the pinned one.
+/// The release in use: the one the player adopted if it is newer, else the pinned one.
 fn active_release(app: &tauri::AppHandle) -> Result<Release, String> {
-    Ok(std::fs::read_to_string(adopted_path(app)?)
+    let adopted = std::fs::read_to_string(adopted_path(app)?)
         .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(PINNED))
+        .and_then(|t| serde_json::from_str(&t).ok());
+    Ok(miga_gcsim::run::release_in_use(adopted))
 }
 
 /// Tag of the gcsim release currently active (adopted or pinned).

@@ -2,7 +2,7 @@
 
 use miga_gcsim::compat;
 use miga_gcsim::net::{ASSET, parse_release};
-use miga_gcsim::run::PINNED;
+use miga_gcsim::run::{PINNED, Release, release_in_use};
 
 /// The shape of GitHub's `/releases/latest` answer, cut to what is read.
 fn github(tag: &str, asset: &str, size: u64, url: &str, digest: Option<&str>, prerelease: bool) -> String {
@@ -30,6 +30,22 @@ fn reads_the_platform_program_with_its_published_sha256() {
         r, PINNED,
         "GitHub's description of the pinned release is the pinned release"
     );
+}
+
+#[test]
+fn an_adopted_release_is_used_only_when_newer_than_the_shipped_one() {
+    let adopted = |tag: &str| {
+        Some(Release {
+            tag: tag.to_string().into(),
+            ..PINNED
+        })
+    };
+    assert_eq!(release_in_use(None), PINNED);
+    // Adopted before M.I.G.A. shipped a newer one.
+    assert_eq!(release_in_use(adopted("v2.51.0")), PINNED);
+    assert_eq!(release_in_use(adopted("v2.9.0")), PINNED, "compared as numbers");
+    assert_eq!(release_in_use(adopted("v99.0.0")).tag, "v99.0.0");
+    assert_eq!(release_in_use(adopted("nightly")).tag, "nightly");
 }
 
 #[test]

@@ -19,6 +19,25 @@ pub struct Release {
     pub sha256: Cow<'static, str>,
 }
 
+/// `v2.52.1` → `(2, 52, 1)`; `None` for any other shape.
+fn version(tag: &str) -> Option<(u32, u32, u32)> {
+    let mut parts = tag.strip_prefix('v')?.split('.').map(|p| p.parse().ok());
+    let v = (parts.next()??, parts.next()??, parts.next()??);
+    parts.next().is_none().then_some(v)
+}
+
+/// The release to use: the one the player adopted, unless M.I.G.A. has since shipped a
+/// newer one (they would otherwise stay on an older gcsim than a new player). A tag
+/// that cannot be compared is kept: the player chose it.
+pub fn release_in_use(adopted: Option<Release>) -> Release {
+    adopted
+        .filter(|r| match (version(&r.tag), version(PINNED_TAG)) {
+            (Some(theirs), Some(ours)) => theirs > ours,
+            _ => true,
+        })
+        .unwrap_or(PINNED)
+}
+
 /// Local filename for a downloaded gcsim binary of `tag` (adds `.exe` on Windows).
 pub fn binary_filename(tag: &str) -> String {
     #[cfg(windows)]
