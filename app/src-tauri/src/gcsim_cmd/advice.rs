@@ -23,8 +23,8 @@ fn advice_saved_path(app: &tauri::AppHandle, kind: &str) -> Result<PathBuf, Stri
 pub struct SavedAdvice {
     /// Unix seconds.
     pub created: u64,
-    /// Builds, rotations and gcsim release it was measured with (see
-    /// [`super::analysis`]).
+    /// Builds, rotation and gcsim release it was measured with (see
+    /// [`super::analysis::RotationScope`]).
     pub fingerprint: String,
     pub result: serde_json::Value,
 }
@@ -103,7 +103,7 @@ fn saved_entry_key(
 }
 
 /// The last result of an advice test on a rotation, when it was measured with the
-/// account's current builds, the current rotations and the gcsim release in use.
+/// account's current builds, this rotation as it is now and the gcsim release in use.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub fn gcsim_saved_advice(
@@ -130,7 +130,12 @@ pub fn gcsim_saved_advice(
     };
     let tag = active_release(&app)?.tag;
     let cids = super::analysis::custom_ids(&app);
-    let now = super::analysis::fingerprint(&acc, cache.fetched_at, &tag, &cids);
+    let Some(entry) = cache.entries.iter().find(|e| e.id == entry_id) else {
+        return Ok(None);
+    };
+    let now = super::analysis::RotationScope::new(&acc, &tag).fingerprint(entry);
+    // Results saved before fingerprints were kept per rotation.
+    let before = super::analysis::fingerprint(&acc, cache.fetched_at, &tag, &cids);
     let pot = potential.unwrap_or(false);
     let max_lv = pot; // Potential always raises levels (level 90, talents 9)
     let w90 = weapon_lvl90.unwrap_or(max_lv);
@@ -148,7 +153,7 @@ pub fn gcsim_saved_advice(
     );
     Ok(read_saved(&advice_saved_path(&app, &kind)?)
         .remove(&cache_key)
-        .filter(|s| s.fingerprint == now))
+        .filter(|s| s.fingerprint == now || s.fingerprint == before))
 }
 
 #[derive(Serialize, Clone)]
@@ -208,13 +213,8 @@ async fn advice<T: Send + Serialize + 'static>(
     let work = data_dir(&app)?.join("gcsim").join("runs").join(kind);
     let (analysis_measured, saved_path) = (measured_path(&app)?, advice_measured_path(&app, kind)?);
     let results_path = advice_saved_path(&app, kind)?;
-    let cids = super::analysis::custom_ids(&app);
-    let fingerprint = super::analysis::fingerprint(
-        &raw_acc,
-        cache.fetched_at,
-        &active_release(&app)?.tag,
-        &cids,
-    );
+    let fingerprint = super::analysis::RotationScope::new(&raw_acc, &active_release(&app)?.tag)
+        .fingerprint(&entry);
     let cache_key = advice_cache_key(
         &entry_key,
         potential,

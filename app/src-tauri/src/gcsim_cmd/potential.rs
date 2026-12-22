@@ -1,39 +1,67 @@
 //! Potential mode in the app: the optimised build kept for each team, stored in
-//! `gcsim/potential-builds.json` and dropped when the export, the rotations or the
-//! gcsim release change.
+//! `gcsim/potential-builds.json` and dropped when the export, that team's rotation or
+//! the gcsim release change.
 
 use super::*;
 use miga_gcsim::potential::{MemberGear, PotentialBuild, build_from, member_gear};
 
-/// The file: the builds kept, with what they were computed from.
+/// One build, with what it was computed from (see [`super::analysis::RotationScope`]).
+#[derive(Clone, Serialize, Deserialize)]
+struct Kept {
+    fingerprint: String,
+    build: PotentialBuild,
+}
+
+/// The file: the builds kept, by rotation id.
 #[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct Stored {
+    kept: BTreeMap<String, Kept>,
+}
+
+/// The file before each build had its own fingerprint: one for all, which changed
+/// whenever the rotations were fetched again.
+#[derive(Deserialize)]
+struct StoredBefore {
     fingerprint: String,
     builds: BTreeMap<String, PotentialBuild>,
 }
+
+/// Reading may rewrite the file (see [`read_builds`]) while an optimisation adds to it.
+static FILE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn builds_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(gcsim_dir(app)?.join("potential-builds.json"))
 }
 
-fn stored_text(fingerprint: &str, builds: &BTreeMap<String, PotentialBuild>) -> String {
-    serde_json::to_string(&Stored {
-        fingerprint: fingerprint.to_string(),
-        builds: builds.clone(),
-    })
-    .unwrap_or_default()
+fn stored_text(kept: &BTreeMap<String, Kept>) -> String {
+    serde_json::to_string(&Stored { kept: kept.clone() }).unwrap_or_default()
 }
 
-/// The builds in `text` when they were computed from `fingerprint`; none otherwise
-/// (a new export, new rotations or another gcsim release make them stale, and their
-/// weapon and piece indexes would point at other gear).
-fn stored_builds(text: &str, fingerprint: &str) -> BTreeMap<String, PotentialBuild> {
-    serde_json::from_str::<Stored>(text)
+/// The builds in `text` that still hold: `now` gives a rotation's fingerprint today
+/// (`None` when it is no longer published). The others are left out (another export,
+/// another gcsim release or a changed rotation: their weapon and piece indexes would
+/// point at other gear, or their DPS at another fight). A file in the older format is
+/// read when nothing changed since (`before`); the flag then asks to rewrite it.
+fn kept_builds(
+    text: &str,
+    before: &str,
+    now: &dyn Fn(&str) -> Option<String>,
+) -> (BTreeMap<String, Kept>, bool) {
+    if let Ok(s) = serde_json::from_str::<Stored>(text) {
+        let holds = |id: &str, k: &Kept| now(id).as_deref() == Some(k.fingerprint.as_str());
+        return (s.kept.into_iter().filter(|(id, k)| holds(id, k)).collect(), false);
+    }
+    let old = serde_json::from_str::<StoredBefore>(text)
         .ok()
-        .filter(|s| s.fingerprint == fingerprint)
+        .filter(|s| s.fingerprint == before)
         .map(|s| s.builds)
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let kept: BTreeMap<String, Kept> = old
+        .into_iter()
+        .filter_map(|(id, build)| Some((id.clone(), Kept { fingerprint: now(&id)?, build })))
+        .collect();
+    let rewrite = !kept.is_empty();
+    (kept, rewrite)
 }
 
 /// The export as the tools see `entry_id` after "Optimiser"; an error when the team
@@ -52,31 +80,58 @@ fn account_for(
     Ok(miga_gcsim::potential::potential_account(raw, b))
 }
 
-/// What the kept builds depend on, for this export.
-fn current_fingerprint(
-    app: &tauri::AppHandle,
-    state: &AppState,
-    raw: &miga_account::Account,
-) -> CmdResult<String> {
-    let cache = rotations(app, state)?.ok_or(CmdError::NoRotations)?;
-    Ok(super::analysis::fingerprint(
-        raw,
-        cache.fetched_at,
-        &active_release(app)?.tag,
-        &super::analysis::custom_ids(app),
-    ))
+/// What tells which kept builds still hold, for this export and the rotations in use.
+struct Validity {
+    cache: Arc<Cache>,
+    scope: super::analysis::RotationScope,
+    /// The fingerprint of the older file format.
+    before: String,
 }
 
-/// The builds kept for this export (empty when none, or stale).
+impl Validity {
+    fn new(
+        app: &tauri::AppHandle,
+        state: &AppState,
+        raw: &miga_account::Account,
+    ) -> CmdResult<Self> {
+        let cache = rotations(app, state)?.ok_or(CmdError::NoRotations)?;
+        let tag = active_release(app)?.tag;
+        let custom = super::analysis::custom_ids(app);
+        Ok(Self {
+            before: super::analysis::fingerprint(raw, cache.fetched_at, &tag, &custom),
+            scope: super::analysis::RotationScope::new(raw, &tag),
+            cache,
+        })
+    }
+
+    fn of(&self, entry_id: &str) -> Option<String> {
+        let entry = self.cache.entries.iter().find(|e| e.id == entry_id)?;
+        Some(self.scope.fingerprint(entry))
+    }
+
+    fn read(&self, path: &std::path::Path) -> (BTreeMap<String, Kept>, bool) {
+        std::fs::read_to_string(path)
+            .map(|t| kept_builds(&t, &self.before, &|id| self.of(id)))
+            .unwrap_or_default()
+    }
+}
+
+/// The builds that still hold for this export (empty when none).
 pub(super) fn read_builds(
     app: &tauri::AppHandle,
     state: &AppState,
     raw: &miga_account::Account,
 ) -> CmdResult<BTreeMap<String, PotentialBuild>> {
-    let fp = current_fingerprint(app, state, raw)?;
-    Ok(std::fs::read_to_string(builds_path(app)?)
-        .map(|t| stored_builds(&t, &fp))
-        .unwrap_or_default())
+    let validity = Validity::new(app, state, raw)?;
+    let path = builds_path(app)?;
+    let _file = FILE.lock().map_err(|e| e.to_string())?;
+    let (kept, rewrite) = validity.read(&path);
+    if rewrite {
+        // At once: the older format does not survive the next fetch of the rotations.
+        // A failed write only means trying again next time, the builds are still good.
+        let _ = super::analysis::write_atomic(&path, &stored_text(&kept));
+    }
+    Ok(kept.into_iter().map(|(id, k)| (id, k.build)).collect())
 }
 
 /// The export as the tools see `entry`'s team in Potential mode: wearing the build
@@ -107,15 +162,16 @@ pub(super) fn build_stamp(
 /// Stores one finished team at once, so a stopped run keeps what it did.
 fn store_build(
     app: &tauri::AppHandle,
-    fingerprint: &str,
+    validity: &Validity,
     build: &PotentialBuild,
 ) -> Result<(), String> {
     let path = builds_path(app)?;
-    let mut builds = std::fs::read_to_string(&path)
-        .map(|t| stored_builds(&t, fingerprint))
-        .unwrap_or_default();
-    builds.insert(build.entry_id.clone(), build.clone());
-    super::analysis::write_atomic(&path, &stored_text(fingerprint, &builds))
+    let fingerprint = validity.of(&build.entry_id).ok_or("configuration not found")?;
+    let _file = FILE.lock().map_err(|e| e.to_string())?;
+    let (mut kept, _) = validity.read(&path);
+    let build = build.clone();
+    kept.insert(build.entry_id.clone(), Kept { fingerprint, build });
+    super::analysis::write_atomic(&path, &stored_text(&kept))
 }
 
 /// A kept build as the page shows it: the build, plus each member's weapon and set
@@ -186,7 +242,7 @@ pub async fn gcsim_optimize(
                 .ok_or(CmdError::from("configuration not found"))
         })
         .collect::<Result<_, _>>()?;
-    let fingerprint = current_fingerprint(&app, &state, &raw_acc)?;
+    let validity = Validity::new(&app, &state, &raw_acc)?;
     // Never next to an analysis: both use every core.
     if state
         .analyzing
@@ -261,7 +317,7 @@ pub async fn gcsim_optimize(
             )
             .ok_or(CmdError::Cancelled)?;
             let build = build_from(&entry.id, &advice, &solved, now());
-            store_build(&app2, &fingerprint, &build)?;
+            store_build(&app2, &validity, &build)?;
             saved.extend(measured.clone());
             known.extend(measured);
             done.push(build);
@@ -324,17 +380,42 @@ mod tests {
         assert_eq!(json["gear"][0]["weapon"], "SkywardBlade");
     }
 
+    fn kept(fingerprint: &str, id: &str) -> (String, Kept) {
+        let fingerprint = fingerprint.to_string();
+        (id.to_string(), Kept { fingerprint, build: build(id, vec![]) })
+    }
+
     #[test]
-    fn stored_builds_are_dropped_when_the_account_changes() {
-        let mut builds = BTreeMap::new();
-        builds.insert("e".to_string(), build("e", vec![]));
-        let text = stored_text("fp-1", &builds);
-        assert_eq!(stored_builds(&text, "fp-1").len(), 1, "same account: kept");
-        assert!(
-            stored_builds(&text, "fp-2").is_empty(),
-            "other account: dropped"
-        );
-        assert!(stored_builds("not json", "fp-1").is_empty());
+    fn each_build_is_kept_while_its_own_rotation_holds() {
+        let text = stored_text(&BTreeMap::from([
+            kept("fp-a", "a"),
+            kept("fp-b", "b"),
+            kept("fp-c", "c"),
+        ]));
+        // The rotations were fetched again: "b" changed, "c" is no longer published.
+        let now = |id: &str| match id {
+            "a" => Some("fp-a".to_string()),
+            "b" => Some("fp-b2".to_string()),
+            _ => None,
+        };
+        let (left, rewrite) = kept_builds(&text, "", &now);
+        assert_eq!(left.keys().collect::<Vec<_>>(), ["a"]);
+        assert!(!rewrite);
+        assert!(kept_builds("not json", "", &now).0.is_empty());
+    }
+
+    #[test]
+    fn a_file_in_the_older_format_is_taken_over_when_nothing_changed() {
+        let builds = BTreeMap::from([("a", build("a", vec![])), ("gone", build("gone", vec![]))]);
+        let text = serde_json::json!({ "fingerprint": "all-1", "builds": builds }).to_string();
+        let now = |id: &str| (id == "a").then(|| "fp-a".to_string());
+        let (left, rewrite) = kept_builds(&text, "all-1", &now);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left["a"].fingerprint, "fp-a");
+        assert!(rewrite);
+        // Rewritten, it no longer depends on the older fingerprint.
+        assert_eq!(kept_builds(&stored_text(&left), "all-2", &now).0.len(), 1);
+        assert!(kept_builds(&text, "all-2", &now).0.is_empty(), "something changed since");
     }
 
     #[test]

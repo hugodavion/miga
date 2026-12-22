@@ -50,6 +50,7 @@ const mocks = vi.hoisted(() => ({
   analysisCalls: [] as unknown[][],
   weapons: undefined as unknown as ReturnType<typeof vi.fn>,
   viewCalls: [] as unknown[][],
+  adviceReads: [] as string[],
   installed: true,
   cached: 10,
   install: undefined as unknown as ReturnType<typeof vi.fn>,
@@ -67,8 +68,9 @@ vi.mock("../api", () => {
         return Promise.resolve(potential ? mocks.analysisFor(!!owned) : mocks.currentFor());
       },
       gcsimStatus: () => Promise.resolve({ installed: mocks.installed, tag: "v2.50.0", pinnedTag: "v2.50.0", size: 1, cached: mocks.cached, fetchedAt: 0, durationsKnown: true }),
+      kqmSync: () => { mocks.cached = 11; return Promise.resolve(11); },
       gcsimInstall: () => (mocks.install as unknown as () => unknown)(),
-      gcsimSavedAdvice: () => Promise.resolve(null),
+      gcsimSavedAdvice: (kind: string) => { mocks.adviceReads.push(kind); return Promise.resolve(null); },
       gcsimCharacterStats: () => Promise.resolve({ stats: {}, simVersion: "v2.50.0" }),
       customRotationsList: () => Promise.resolve([]),
       gcsimAbsences: () => Promise.resolve(mocks.absences),
@@ -106,6 +108,7 @@ beforeEach(() => {
   mocks.builds = {};
   mocks.installed = true;
   mocks.cached = 10;
+  mocks.adviceReads = [];
   mocks.currentFor = () => null;
   mocks.absences = null;
   mocks.analysisCalls = [];
@@ -145,6 +148,22 @@ describe("a saved ranking without gcsim or rotations", () => {
     render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
     await waitFor(() => expect(rows()).toBe(4));
     expect(screen.getByText(t.gc_sync)).toBeTruthy();
+  });
+});
+
+describe("fetching the rotations again", () => {
+  it("asks again which builds and test results still hold", async () => {
+    mocks.builds = { a1: build("a1", 82000) };
+    sessionStorage.setItem("teams-tab", "weapons");
+    render(<Gcsim t={t} lang="fr" view={view} potential nav={nav} />);
+    await waitFor(() => expect(rows()).toBe(4));
+    await waitFor(() => expect(mocks.adviceReads.length).toBeGreaterThan(0));
+    // The rotation of a1 changed: its build no longer holds.
+    mocks.builds = {};
+    mocks.adviceReads = [];
+    fireEvent.click(screen.getAllByText(t.gc_resync)[0]);
+    await waitFor(() => expect(document.querySelector(".tm-list, .tm-page")?.textContent).not.toContain(t.gc_withGear));
+    await waitFor(() => expect(mocks.adviceReads.length).toBeGreaterThan(0));
   });
 });
 

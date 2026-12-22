@@ -23,12 +23,40 @@ pub(super) fn fingerprint(
     // period…) keeps the analysis current.
     let text = serde_json::to_string(&(&acc.characters, &acc.weapons, &acc.artifacts, custom_ids))
         .unwrap_or_default();
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in text.bytes() {
-        h ^= b as u64;
-        h = h.wrapping_mul(0x0100_0000_01b3);
+    format!("{:016x}-{fetched_at}-{tag}-{ANALYSIS_FORMAT}", hash(&text))
+}
+
+/// FNV-1a: stable from one version of the app to the next.
+fn hash(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |h: u64, b| {
+        (h ^ b as u64).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// What the results kept for one rotation (optimised build, advice tests) depend on:
+/// the export's builds, that rotation as gcsim plays it, and the gcsim release. The
+/// date the rotations were fetched is left out on purpose: fetching them again must
+/// not throw away hours of measurements on rotations that did not change.
+pub(super) struct RotationScope {
+    builds: u64,
+    tag: String,
+}
+
+impl RotationScope {
+    /// The export is read once here, then every rotation is cheap to check.
+    pub(super) fn new(acc: &miga_account::Account, tag: &str) -> Self {
+        let text = serde_json::to_string(&(&acc.characters, &acc.weapons, &acc.artifacts))
+            .unwrap_or_default();
+        Self {
+            builds: hash(&text),
+            tag: tag.to_string(),
+        }
     }
-    format!("{h:016x}-{fetched_at}-{tag}-{ANALYSIS_FORMAT}")
+
+    pub(super) fn fingerprint(&self, entry: &Entry) -> String {
+        let rotation = hash(&entry.simulated_text());
+        format!("{:016x}-r{rotation:016x}-{}-{ANALYSIS_FORMAT}", self.builds, self.tag)
+    }
 }
 
 /// What a saved ranking was computed from. Potential rankings also carry the rule
@@ -390,6 +418,43 @@ mod tests {
         assert_ne!(a, b);
         assert_ne!(b, c);
         assert_eq!(a, fingerprint(&acc, 1000, "v2.50.0", &[]));
+    }
+
+    #[test]
+    fn a_rotation_result_depends_on_what_gcsim_plays_and_nothing_else() {
+        let acc = miga_account::Account::default();
+        let entry = miga_gcsim::kqm::parse_custom_entry(
+            "id".into(),
+            "before".into(),
+            "bennett char lvl=90/90 cons=0 talent=9,9,9;\nactive bennett;\nbennett attack;\n",
+        )
+        .unwrap();
+        let of = |e: &Entry| RotationScope::new(&acc, "v2.52.1").fingerprint(e);
+        let base = of(&entry);
+        // What the database rewrites without changing the fight.
+        let mut same = entry.clone();
+        same.description = "after".into();
+        same.published_dps += 10.0;
+        same.sim_duration = 90.004;
+        assert_eq!(of(&same), base);
+        // What changes the fight, the player's gear or the simulator.
+        let mut other = entry.clone();
+        other.config = other.config.replace("bennett attack", "bennett skill");
+        assert_ne!(of(&other), base);
+        let mut longer = entry.clone();
+        longer.sim_duration = 120.0;
+        assert_ne!(of(&longer), base);
+        assert_ne!(RotationScope::new(&acc, "v2.53.0").fingerprint(&entry), base);
+        let mut richer = acc.clone();
+        richer.weapons.push(miga_account::model::Weapon {
+            key: "AquilaFavonia".into(),
+            level: 90,
+            ascension: 6,
+            refinement: 1,
+            lock: false,
+            equipped_by: None,
+        });
+        assert_ne!(RotationScope::new(&richer, "v2.52.1").fingerprint(&entry), base);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { absenceText, useAbsences } from "../absences";
-import { useAnyAdviceRunning, useHasAdviceResult } from "../advice";
+import { forgetAdvice, useAnyAdviceRunning, useHasAdviceResult } from "../advice";
 import type { Nav } from "../App";
 import { runAnalysisAction, runOptimize, setAnalysisError, useAnalysisStore } from "../analysis_store";
 import { api, type CustomRotation, type GcsimStatus, type ImportView, type PotentialBuild, type Ranked, type SavedAnalysis, type SimView } from "../api";
@@ -183,7 +183,10 @@ export function Gcsim({ t, lang, view, withCharacter = null, entryId = null, pot
   const act = (what: "install" | "sync" | "analyze", f: () => Promise<unknown>) => {
     // A new analysis replaces the precise runs of the old one.
     if (what === "analyze") setPrecise({});
-    runAnalysisAction(what, f, (e) => errorText(t, e, name), what === "analyze" ? potential : null);
+    // A rotation may have changed: its test results are read again, and those that no
+    // longer hold are not sent back.
+    const run = what === "sync" ? () => f().then((n) => { forgetAdvice(); setPrecise({}); return n; }) : f;
+    runAnalysisAction(what, run, (e) => errorText(t, e, name), what === "analyze" ? potential : null);
   };
   const runPrecise = (id: string, potentialGear: boolean) => {
     setRunning(id);

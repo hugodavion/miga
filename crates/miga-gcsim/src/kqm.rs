@@ -48,6 +48,26 @@ pub struct Entry {
     pub sim_duration: f64,
 }
 
+impl Entry {
+    /// How long its fights last: the published length, or 90 s when unknown.
+    pub fn fight_seconds(&self) -> f64 {
+        if self.sim_duration > 0.0 {
+            self.sim_duration
+        } else {
+            90.0
+        }
+    }
+
+    /// Everything of the rotation that reaches gcsim: the team and the script with its
+    /// fight length. Two versions of an entry with the same text give the same
+    /// measurements, whatever else the database changed (description, published DPS,
+    /// a length a few milliseconds off).
+    pub fn simulated_text(&self) -> String {
+        let script = crate::with_duration(&self.config, self.fight_seconds());
+        format!("{}\n{script}", self.team.join("/"))
+    }
+}
+
 /// Parses the database answer (`{ "data": [ … ] }`).
 pub fn parse_entries(json: &str) -> Result<Vec<Entry>, String> {
     let v: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;

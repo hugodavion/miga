@@ -99,11 +99,7 @@ fn entry_config(
         .collect();
     let cfg = with_account_builds(embedded(), &acc, entry, &yours)
         .map_err(|problems| CmdError::NotSimulable { problems })?;
-    let secs = if entry.sim_duration > 0.0 {
-        entry.sim_duration
-    } else {
-        90.0
-    };
+    let secs = entry.fight_seconds();
     let cfg = miga_gcsim::with_iterations(&miga_gcsim::with_duration(&cfg, secs), iterations);
     Ok((cfg, owned))
 }

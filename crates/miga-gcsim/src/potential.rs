@@ -76,11 +76,7 @@ pub fn published_config(entry: &Entry, acc: &Account, iterations: u32) -> String
             Some((ck.clone(), acc.character(good)?.constellation))
         })
         .collect();
-    let secs = if entry.sim_duration > 0.0 {
-        entry.sim_duration
-    } else {
-        90.0
-    };
+    let secs = entry.fight_seconds();
     let cfg = crate::kqm::with_constellations(&entry.config, &entry.team, &cons);
     crate::with_iterations(&crate::with_duration(&cfg, secs), iterations)
 }

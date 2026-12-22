@@ -876,11 +876,7 @@ pub fn analyze(
             .iter()
             .filter_map(|k| by_key.get(k).cloned())
             .collect();
-        let secs = if e.sim_duration > 0.0 {
-            e.sim_duration
-        } else {
-            90.0
-        };
+        let secs = e.fight_seconds();
         with_account_builds(gd, use_acc, e, &mine)
             .ok()
             .map(|cfg| with_iterations(&with_duration(&cfg, secs), iterations))

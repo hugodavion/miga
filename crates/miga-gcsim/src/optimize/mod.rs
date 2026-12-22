@@ -59,11 +59,7 @@ fn fight_config(
         .iter()
         .filter_map(|k| owned.get(k).cloned())
         .collect();
-    let secs = if entry.sim_duration > 0.0 {
-        entry.sim_duration
-    } else {
-        90.0
-    };
+    let secs = entry.fight_seconds();
     with_account_builds(gd, acc, entry, &mine)
         .map(|cfg| with_iterations(&with_duration(&cfg, secs), iterations))
 }
