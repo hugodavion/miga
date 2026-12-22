@@ -317,6 +317,24 @@ fn about() -> About {
     }
 }
 
+/// What a bug report needs besides the versions: the system and the end of the log.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DiagnosticExtra {
+    os: &'static str,
+    arch: &'static str,
+    log: Vec<String>,
+}
+
+#[tauri::command]
+fn diagnostic_extra() -> DiagnosticExtra {
+    DiagnosticExtra {
+        os: std::env::consts::OS,
+        arch: std::env::consts::ARCH,
+        log: log::tail(20),
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut updater = tauri_plugin_updater::Builder::new();
@@ -356,6 +374,7 @@ pub fn run() {
             about,
             icons::icon_catalog,
             open_log_folder,
+            diagnostic_extra,
             log_ui_error,
             gcsim_cmd::gcsim_status,
             gcsim_cmd::gcsim_install,

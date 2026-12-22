@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type AboutInfo, type AppUpdate, type CacheInfo, type GcsimRelease, type GcsimStatus } from "./api";
 import { errorText } from "./ui";
+import { buildDiagnostic } from "./diagnostic";
 import { fill, type Lang, type Strings } from "./i18n";
 import { IconClose } from "./Icons";
 import { WatchFolderCard } from "./WatchFolderCard";
@@ -75,17 +76,16 @@ export function About({ t, lang, onClose, onChanged, onImportJson }: {
           <button className="btn ghost small" onClick={() => api.openLogFolder()}>{t.ab_openFolder}</button>
           {info && (
             <button className="btn ghost small" onClick={() => {
-              const lines = [
-                `M.I.G.A. ${info.app}`,
-                `gcsim: ${status?.tag ?? info.gcsimTag} (${status?.installed ? "installed" : "not installed"})`,
-                `KQM rotations: ${status?.cached ?? 0}`,
-                `Game data: v${info.data.gameVersion} (${info.data.source.name} ${info.data.source.commit.slice(0, 7)})`,
-                cache ? `Cache: ${(cache.bytes / 1048576).toFixed(1)} MB (${cache.files} files)` : null,
-              ].filter(Boolean).join("\n");
-              navigator.clipboard?.writeText(lines).then(() => {
-                setCopiedDiag(true);
-                setTimeout(() => setCopiedDiag(false), 2000);
-              }).catch(() => {});
+              // Each piece is optional: a failure of one must not lose the others.
+              const safe = <T,>(p?: Promise<T>) => (p ?? Promise.resolve(null)).catch(() => null);
+              Promise.all([safe(api.diagnosticExtra?.()), safe(api.gcsimAnalysis?.(false)), safe(api.gcsimAnalysis?.(true)), safe(api.gcsimAnalysis?.(true, true))])
+                .then(([extra, current, potential, potentialOwned]) =>
+                  buildDiagnostic({ info, status, cache, extra, lang, current, potential, potentialOwned }))
+                .then((text) => navigator.clipboard?.writeText(text))
+                .then(() => {
+                  setCopiedDiag(true);
+                  setTimeout(() => setCopiedDiag(false), 2000);
+                }).catch(() => {});
             }}>
               {copiedDiag ? t.ab_copiedDiag : t.ab_copyDiag}
             </button>

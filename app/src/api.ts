@@ -215,6 +215,8 @@ export interface CharacterStats { stats: Record<string, number>; simVersion: str
 export interface CustomRotation { id: string; description: string; team: string[]; targetCount: number; simDuration: number }
 /** Versions of everything the app relies on (app/src-tauri/src/lib.rs, `About`). */
 export interface CacheInfo { bytes: number; files: number }
+/** The system and the end of the error log, for the copied diagnostics. */
+export interface DiagnosticExtra { os: string; arch: string; log: string[] }
 export interface AboutInfo {
   app: string; gcsimTag: string; gcsimCommit: string;
   data: { gameVersion: string; source: { name: string; commit: string; license: string } };
@@ -225,6 +227,7 @@ export const api = {
   about: () => invoke<AboutInfo>("about"),
   iconCatalog: () => invoke<Record<string, string>>("icon_catalog"),
   openLogFolder: () => invoke<void>("open_log_folder"),
+  diagnosticExtra: () => invoke<DiagnosticExtra>("diagnostic_extra"),
   logUiError: (detail: string) => invoke<void>("log_ui_error", { detail }),
   saveAccount: (json: string) => invoke<void>("save_account", { json }),
   loadAccount: () => invoke<string | null>("load_account"),
