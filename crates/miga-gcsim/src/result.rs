@@ -122,6 +122,13 @@ fn final_stats(snapshot: &serde_json::Value) -> BTreeMap<String, f64> {
 }
 
 impl SimResult {
+    /// The same result naming the release that made it. gcsim itself only writes the
+    /// commit it was built from; the program run is checked against `tag`'s SHA-256.
+    pub fn from_release(mut self, tag: &str) -> Self {
+        self.sim_version = tag.to_string();
+        self
+    }
+
     /// The same result with gcsim character keys replaced by the account's keys
     /// (`keys`: gcsim key → GOOD key); keys not in the map are kept.
     pub fn keyed_by(mut self, keys: &BTreeMap<String, String>) -> Self {

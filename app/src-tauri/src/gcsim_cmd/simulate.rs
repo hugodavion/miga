@@ -26,6 +26,7 @@ pub async fn gcsim_character_stats(
     key: String,
 ) -> CmdResult<CharacterStats> {
     let gcsim = gcsim(&app, &state)?;
+    let tag = active_release(&app)?.tag;
     let acc = account(&state)?;
     // One folder per character, so two sheets opened in a row never share a result file.
     let work = data_dir(&app)?
@@ -47,7 +48,8 @@ pub async fn gcsim_character_stats(
             &settings,
         )
         .map_err(|problems| CmdError::NotSimulable { problems })?;
-        let r = miga_gcsim::run::run_with_timeout(&gcsim, &cfg, &work, STATS_TIMEOUT)?;
+        let r = miga_gcsim::run::run_with_timeout(&gcsim, &cfg, &work, STATS_TIMEOUT)?
+            .from_release(&tag);
         let stats = r
             .final_stats
             .into_values()
@@ -131,6 +133,7 @@ pub async fn gcsim_simulate(
     potential: Option<bool>,
 ) -> CmdResult<SimView> {
     let gcsim = gcsim(&app, &state)?;
+    let tag = active_release(&app)?.tag;
     let (cfg, owned) = entry_config(
         &app,
         &state,
@@ -144,7 +147,9 @@ pub async fn gcsim_simulate(
         entry_id.replace(|c: char| !c.is_ascii_alphanumeric(), "_")
     ));
     tauri::async_runtime::spawn_blocking(move || {
-        let result = miga_gcsim::run::run(&gcsim, &cfg, &work)?.keyed_by(&owned);
+        let result = miga_gcsim::run::run(&gcsim, &cfg, &work)?
+            .keyed_by(&owned)
+            .from_release(&tag);
         Ok(SimView { result })
     })
     .await

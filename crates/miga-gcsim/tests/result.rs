@@ -42,6 +42,12 @@ fn reads_the_weapon_and_sets_gcsim_equipped() {
 }
 
 #[test]
+fn a_result_names_the_release_that_made_it_not_gcsims_commit() {
+    let r = read_result(&result()).unwrap().from_release("v2.52.1");
+    assert_eq!(serde_json::to_value(&r).unwrap()["simVersion"], "v2.52.1");
+}
+
+#[test]
 fn reads_final_stats_in_percent_points() {
     let r = read_result(&result()).unwrap();
     assert_eq!(r.final_stats["ayaka"]["hp"], 20000.0);
