@@ -183,6 +183,20 @@ fn stamp(p: &std::path::Path) -> Option<(u64, std::time::SystemTime)> {
     Some((m.len(), m.modified().ok()?))
 }
 
+/// Removes the gcsim programs left by older releases (about 37 MB each).
+fn remove_obsolete_programs(dir: &std::path::Path, in_use: &str) {
+    let names: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|f| f.file_name().into_string().ok())
+        .collect();
+    for name in miga_gcsim::run::obsolete_programs(&names, in_use) {
+        // One still running cannot be removed on Windows: it goes next time.
+        let _ = std::fs::remove_file(dir.join(name));
+    }
+}
+
 /// The gcsim in use, checked (size and SHA-256) once and again whenever the file
 /// changes; `None` when it is missing or does not match.
 fn checked_gcsim(app: &tauri::AppHandle, state: &AppState) -> Result<Option<PathBuf>, String> {
@@ -195,6 +209,10 @@ fn checked_gcsim(app: &tauri::AppHandle, state: &AppState) -> Result<Option<Path
     let mut ok = state.gcsim_checked.lock().map_err(|e| e.to_string())?;
     if ok.as_ref() != Some(&now) {
         *ok = net::verify(&p, &release).then_some(now);
+        // Only once the one in use is known to be good.
+        if ok.is_some() {
+            remove_obsolete_programs(&gcsim_dir(app)?, &release.tag);
+        }
     }
     Ok(ok.is_some().then_some(p))
 }

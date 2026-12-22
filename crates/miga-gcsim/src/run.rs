@@ -50,6 +50,28 @@ pub fn binary_filename(tag: &str) -> String {
     }
 }
 
+/// Files of `names` that are gcsim programs M.I.G.A. no longer runs: older than the
+/// release in use, and not the shipped one (it stays, the player can go back to it).
+/// A newer program is left alone: it may be the one an update is checking right now.
+pub fn obsolete_programs<'a>(names: &'a [String], in_use: &str) -> Vec<&'a str> {
+    let Some(current) = version(in_use) else {
+        return Vec::new();
+    };
+    names
+        .iter()
+        .filter(|name| {
+            name.strip_prefix("gcsim_")
+                .map(|n| n.strip_suffix(".exe").unwrap_or(n))
+                .is_some_and(|tag| {
+                    version(tag).is_some_and(|v| v < current)
+                        && tag != PINNED_TAG
+                        && **name == binary_filename(tag)
+                })
+        })
+        .map(String::as_str)
+        .collect()
+}
+
 /// The release M.I.G.A. ships with: every table that reads gcsim's result was
 /// checked against it. Digests come directly from GitHub's v2.52.1 release API.
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]

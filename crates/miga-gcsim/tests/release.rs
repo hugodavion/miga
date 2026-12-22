@@ -2,7 +2,7 @@
 
 use miga_gcsim::compat;
 use miga_gcsim::net::{ASSET, parse_release};
-use miga_gcsim::run::{PINNED, Release, release_in_use};
+use miga_gcsim::run::{PINNED, Release, binary_filename, obsolete_programs, release_in_use};
 
 /// The shape of GitHub's `/releases/latest` answer, cut to what is read.
 fn github(tag: &str, asset: &str, size: u64, url: &str, digest: Option<&str>, prerelease: bool) -> String {
@@ -46,6 +46,34 @@ fn an_adopted_release_is_used_only_when_newer_than_the_shipped_one() {
     assert_eq!(release_in_use(adopted("v2.9.0")), PINNED, "compared as numbers");
     assert_eq!(release_in_use(adopted("v99.0.0")).tag, "v99.0.0");
     assert_eq!(release_in_use(adopted("nightly")).tag, "nightly");
+}
+
+#[test]
+fn only_programs_that_can_no_longer_run_are_obsolete() {
+    let names: Vec<String> = [
+        binary_filename("v2.49.1"),
+        binary_filename("v2.50.0"),
+        binary_filename(&PINNED.tag),
+        binary_filename("v99.0.0"),
+        binary_filename("v100.0.0"),
+        // Not a program M.I.G.A. installed, or not one it can compare.
+        binary_filename("nightly"),
+        "gcsim_v2.50.0.download".into(),
+        "gcsim_v2.50.0 - copy.exe".into(),
+        "measured-v2.50.0.json".into(),
+        "potential-builds.json".into(),
+    ]
+    .into();
+    let old = [binary_filename("v2.49.1"), binary_filename("v2.50.0")];
+    // On the shipped release, a newer program may be the one being checked for an update.
+    assert_eq!(obsolete_programs(&names, &PINNED.tag), old);
+    // On an adopted one, the shipped program stays: "back to the shipped release" runs it.
+    assert_eq!(
+        obsolete_programs(&names, "v100.0.0"),
+        [old[0].clone(), old[1].clone(), binary_filename("v99.0.0")]
+    );
+    // A release that cannot be compared says nothing about the others.
+    assert!(obsolete_programs(&names, "nightly").is_empty());
 }
 
 #[test]
