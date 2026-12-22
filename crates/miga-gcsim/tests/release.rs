@@ -28,7 +28,7 @@ fn reads_the_platform_program_with_its_published_sha256() {
     .unwrap();
     assert_eq!(
         r, PINNED,
-        "GitHub's description of v2.50.0 is the pinned release"
+        "GitHub's description of the pinned release is the pinned release"
     );
 }
 
@@ -53,7 +53,7 @@ fn refuses_what_cannot_be_checked() {
 }
 
 /// The pinned release passes its own check (runs only where it is installed:
-/// `MIGA_GCSIM` = path of gcsim_v2.50.0.exe).
+/// `MIGA_GCSIM` = path of the pinned gcsim program).
 #[test]
 fn pinned_release_passes_the_compatibility_check() {
     let Ok(gcsim) = std::env::var("MIGA_GCSIM") else {

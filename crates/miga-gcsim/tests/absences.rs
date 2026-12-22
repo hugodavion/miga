@@ -35,10 +35,11 @@ fn entry(team: &[&str], valid: bool) -> Entry {
 
 #[test]
 fn says_why_each_owned_character_is_in_no_team() {
-    // Vodyanitsa: newer than the bundled gcsim v2.50.0. Zibai: in no rotation.
+    // Vesna: newer than the bundled gcsim v2.52.1. Zibai: in no rotation.
+    // Vodyanitsa: known to gcsim since v2.51.0 but in no published rotation.
     // Bennett: only in a team needing characters the player does not own.
     // Furina and Kaeya: fielded together, nothing to say.
-    let acc = account(&["Vodyanitsa", "Zibai", "Bennett", "Furina", "Kaeya"]);
+    let acc = account(&["Vesna", "Vodyanitsa", "Zibai", "Bennett", "Furina", "Kaeya"]);
     let entries = [
         entry(&["furina", "kaeya"], true),
         entry(&["bennett", "xiangling", "xingqiu", "zhongli"], true),
@@ -47,7 +48,8 @@ fn says_why_each_owned_character_is_in_no_team() {
         entry(&["zibai"], false),
     ];
     let a = absences(embedded(), &acc, &entries);
-    assert_eq!(a.get("Vodyanitsa"), Some(&Absence::UnknownToGcsim));
+    assert_eq!(a.get("Vesna"), Some(&Absence::UnknownToGcsim));
+    assert_eq!(a.get("Vodyanitsa"), Some(&Absence::NoRotation));
     assert_eq!(a.get("Zibai"), Some(&Absence::NoRotation));
     // The team missing the fewest characters is the one named.
     assert_eq!(

@@ -32,72 +32,72 @@ pub fn binary_filename(tag: &str) -> String {
 }
 
 /// The release M.I.G.A. ships with: every table that reads gcsim's result was
-/// checked against it. Digests come directly from GitHub's v2.50.0 release API.
+/// checked against it. Digests come directly from GitHub's v2.52.1 release API.
 #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 pub const PINNED: Release = Release {
     tag: Cow::Borrowed(PINNED_TAG),
     url: Cow::Borrowed(
-        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_windows_amd64.exe",
+        "https://github.com/genshinsim/gcsim/releases/download/v2.52.1/gcsim_windows_amd64.exe",
     ),
-    size: 37_637_120,
-    sha256: Cow::Borrowed("7e56578ab46799107563399f919dd9758f25f7fbb31b3de7fed758b5a81c203a"),
+    size: 37_919_744,
+    sha256: Cow::Borrowed("527c42d45b77d367e90916748138a5f742a96b3261296fd796833b6e55a4c44d"),
 };
 
 #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
 pub const PINNED: Release = Release {
     tag: Cow::Borrowed(PINNED_TAG),
     url: Cow::Borrowed(
-        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_windows_arm64.exe",
+        "https://github.com/genshinsim/gcsim/releases/download/v2.52.1/gcsim_windows_arm64.exe",
     ),
-    size: 34_810_880,
-    sha256: Cow::Borrowed("916282d43f8284bae6805b48725338575c5368130528858e6cd2d4fd3e6eaa97"),
+    size: 35_079_680,
+    sha256: Cow::Borrowed("f21b4130a33809037e0e6406391e23721c77ad6f4b8b1238f04a8e4d44970d5d"),
 };
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 pub const PINNED: Release = Release {
     tag: Cow::Borrowed(PINNED_TAG),
     url: Cow::Borrowed(
-        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_darwin_arm64",
+        "https://github.com/genshinsim/gcsim/releases/download/v2.52.1/gcsim_darwin_arm64",
     ),
-    size: 35_978_578,
-    sha256: Cow::Borrowed("48c1aad28ac56667bbba31176e16dc4eab8fccac22826fa7c12d94649df94840"),
+    size: 36_261_218,
+    sha256: Cow::Borrowed("87c71a668385045bbc82018226a1cd2e41793341c9add2bbf1cbef88f8607b47"),
 };
 
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
 pub const PINNED: Release = Release {
     tag: Cow::Borrowed(PINNED_TAG),
     url: Cow::Borrowed(
-        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_darwin_amd64",
+        "https://github.com/genshinsim/gcsim/releases/download/v2.52.1/gcsim_darwin_amd64",
     ),
-    size: 38_172_672,
-    sha256: Cow::Borrowed("2dbf2e1f268995e3a19a611e3992074e7637cc56dbc5e23ddf7765f9e33c49fd"),
+    size: 38_447_440,
+    sha256: Cow::Borrowed("a0cf2ae74cc80f6ef8027fe38c90ffb7699ea582096786de109fdddb5bccec0b"),
 };
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 pub const PINNED: Release = Release {
     tag: Cow::Borrowed(PINNED_TAG),
     url: Cow::Borrowed(
-        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_linux_amd64",
+        "https://github.com/genshinsim/gcsim/releases/download/v2.52.1/gcsim_linux_amd64",
     ),
-    size: 37_375_784,
-    sha256: Cow::Borrowed("81ca5405aa88f861474c9e124aed5f416d5e2394f2c1ee3364e4b4a06a0d6214"),
+    size: 37_656_636,
+    sha256: Cow::Borrowed("4791935c078e2db61735dac835305438af15258a82465a23b115faa073cd6025"),
 };
 
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
 pub const PINNED: Release = Release {
     tag: Cow::Borrowed(PINNED_TAG),
     url: Cow::Borrowed(
-        "https://github.com/genshinsim/gcsim/releases/download/v2.50.0/gcsim_linux_arm64",
+        "https://github.com/genshinsim/gcsim/releases/download/v2.52.1/gcsim_linux_arm64",
     ),
-    size: 34_953_065,
-    sha256: Cow::Borrowed("6e160d088836b414b232187dde4fdd06f3615593a8bfdb8d433729547895c445"),
+    size: 35_233_973,
+    sha256: Cow::Borrowed("227e3442c798b3141ca8dccf6c35a229fb24922a14a842e326b098279d7c0fb3"),
 };
 
 /// Tag of [`PINNED`].
-pub const PINNED_TAG: &str = "v2.50.0";
+pub const PINNED_TAG: &str = "v2.52.1";
 
 /// Commit of [`PINNED`] in gcsim's repository.
-pub const PINNED_COMMIT: &str = "b107b5dc5cb88977bed5270e5d83e64934730d4d";
+pub const PINNED_COMMIT: &str = "f562f01bdb2e4caadcf0ce70faf0a0a03aa79a3b";
 
 #[derive(Debug)]
 pub enum RunError {
